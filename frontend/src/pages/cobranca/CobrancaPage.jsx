@@ -97,6 +97,7 @@ export default function CobrancaPage() {
               className={`flex items-center gap-1.5 px-5 py-3.5 text-sm font-medium border-b-2 whitespace-nowrap ${tab === k ? 'border-green-500 text-green-600' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
               {l}
               {k === 'fila' && pend > 0 && <span className="ml-1 px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs">{pend}</span>}
+              {k === 'fila' && (r?.contagem?.conferir || 0) > 0 && <span title="Conferir com o ciclo" className="ml-1 px-1.5 py-0.5 bg-orange-100 text-orange-800 rounded-full text-xs">{r.contagem.conferir}</span>}
               {k === 'boletos' && (r?.contagem?.sem_boleto || 0) > 0 && <span className="ml-1 px-1.5 py-0.5 bg-red-100 text-red-700 rounded-full text-xs">{r.contagem.sem_boleto}</span>}
             </button>
           ))}

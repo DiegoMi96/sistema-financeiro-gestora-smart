@@ -161,6 +161,7 @@ export const cobrancaApi = {
   previaEnvio:   (id)          => api.get(`/cobranca/envios/${id}/previa`),
   aprovar:       (body)        => api.post('/cobranca/envios/aprovar', body),
   cancelar:      (body)        => api.post('/cobranca/envios/cancelar', body),
+  validarCiclo:  (body)        => api.post('/cobranca/envios/validar-ciclo', body),
   reenviar:      (body)        => api.post('/cobranca/envios/reenviar', body),
   concluir:      (body)        => api.post('/cobranca/envios/concluir', body),
   etapas:        ()            => api.get('/cobranca/etapas'),

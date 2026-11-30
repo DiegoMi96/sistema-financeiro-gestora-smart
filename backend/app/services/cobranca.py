@@ -853,6 +853,8 @@ def gerar_fila(db: Session, hoje: date = None) -> dict:
     invalidos = {r[0] for r in db.execute(_t("SELECT email FROM cobranca_emails_invalidos WHERE NOT COALESCE(liberado, false)"))}
     consent = {r[0]: r[1] for r in db.execute(_t("SELECT id_smart, status FROM cobranca_whatsapp_consent"))}
     pedido_ja = {r[0] for r in db.execute(_t("SELECT id_smart FROM cobranca_envios WHERE etapa = :e AND NOT COALESCE(modo_teste, false)"), {"e": ETAPA_CONSENTIMENTO})}
+    from app.services import conferencia_ciclo as cc
+    conf_ciclo = cc.conferir(db)                          # boleto × ciclo aprovado (valor/CNPJ exatos) — pedido do Diego, 30/11/2026
 
     criados = {e.chave: 0 for e in etapas}
     criados[ETAPA_CONSENTIMENTO] = 0
@@ -884,6 +886,7 @@ def gerar_fila(db: Session, hoje: date = None) -> dict:
             devolvido = bool(bruta and not lista)          # todos os endereços já devolveram antes
             base = dict(origem=b["origem"], id_smart=b["id_smart"], cnpj=b["cnpj"], nome=(b["nome"] or "")[:300],
                         venc=b["venc"], valor=b["valor"], link=b["link"], desc=b["desc"])
+            conf_ok, conf_mot = cc.situacao(conf_ciclo, [b["ref"]])
             for canal in canais_b:
                 if canal == "whatsapp":
                     tel = telefones.get(b["id_smart"]) or telefones.get(b["cnpj"])
@@ -895,7 +898,8 @@ def gerar_fila(db: Session, hoje: date = None) -> dict:
                     elif st == "aceitou":
                         if not et.wa_template_id:
                             sem_template += 1
-                        elif _inserir(db, etapa=et.chave, canal="whatsapp", ref=b["ref"], status="pendente", telefone=tel, destino=tel, **base):
+                        elif _inserir(db, etapa=et.chave, canal="whatsapp", ref=b["ref"], status="pendente" if conf_ok else "conferir",
+                                      erro=None if conf_ok else conf_mot, telefone=tel, destino=tel, **base):
                             criados[et.chave] += 1
                     elif st is None and b["id_smart"] not in pedido_ja:
                         if not (et_consent and et_consent.ativa and et_consent.wa_template_id):
@@ -912,13 +916,16 @@ def gerar_fila(db: Session, hoje: date = None) -> dict:
                 if canal == "email":
                     if not lista:
                         status = "sem_contato"
+                    elif not conf_ok:                                     # não bate com o ciclo: o analista confere/valida antes
+                        status, erro_novo = "conferir", conf_mot
                     elif et.anexa_boleto and not b.get("boleto_ok", True):   # etapa que leva boleto: Itaú = PDF, Asaas = link da fatura
                         status = "sem_boleto"
                         erro_novo = ("boleto do Itaú ainda não foi enviado ao sistema (aba Boletos Itaú)" if b["origem"] == "itau"
                                      else "fatura do Asaas sem link — conferir o boleto no Asaas")
                     # item que esperava contato/boleto e agora está completo (ou o contrário) é reavaliado
                     db.execute(_t("""UPDATE cobranca_envios SET status=:st, destino=COALESCE(:d, destino), destino_origem=COALESCE(:o, destino_origem), erro=:er
-                                      WHERE etapa=:e AND boleto_ref=:r AND canal='email' AND status IN ('sem_contato','sem_boleto') AND status <> :st"""),
+                                      WHERE etapa=:e AND boleto_ref=:r AND canal='email' AND status IN ('sem_contato','sem_boleto','conferir')
+                                        AND (status <> :st OR COALESCE(erro,'') <> COALESCE(:er,''))"""),
                                {"st": status, "d": (destino[:400] if destino else None), "o": c.get("origem") if lista else None, "er": erro_novo, "e": et.chave, "r": b["ref"]})
                 if _inserir(db, etapa=et.chave, canal=canal, ref=b["ref"], status=status, destino=destino or (", ".join(bruta) if devolvido else None),
                             destino_origem=c.get("origem") if (lista or devolvido) else None,
@@ -926,9 +933,14 @@ def gerar_fila(db: Session, hoje: date = None) -> dict:
                     criados[et.chave] += 1
                     if status == "sem_contato":
                         sem_contato += 1
+    # WhatsApp parado em "conferir" que passou a bater (ou foi validado) volta a pendente
+    for (eid, ref) in db.execute(_t("SELECT id, boleto_ref FROM cobranca_envios WHERE canal='whatsapp' AND status='conferir'")).fetchall():
+        ok_w, mot_w = cc.situacao(conf_ciclo, [ref])
+        db.execute(_t("UPDATE cobranca_envios SET status=:st, erro=:er WHERE id=:i AND status='conferir'"),
+                   {"st": "pendente" if ok_w else "conferir", "er": None if ok_w else mot_w, "i": eid})
     # aviso de lançamento (1 e-mail por cliente com todos os boletos novos) + reavaliação dos que esperavam PDF/link/e-mail
-    criados[ETAPA_LANCAMENTO] = gerar_lancamento(db, hoje, cfg, fresco, contatos, excl, pausados, invalidos)
-    reavaliar_lancamentos(db)
+    criados[ETAPA_LANCAMENTO] = gerar_lancamento(db, hoje, cfg, fresco, contatos, excl, pausados, invalidos, conf_ciclo)
+    reavaliar_lancamentos(db, conf_ciclo)
     db.commit()
     return {"data": hoje.isoformat(), "criados": criados, "total_criados": sum(criados.values()),
             "sem_contato": sem_contato, "ignorados": ignorados, "sem_telefone": sem_telefone, "sem_template": sem_template,
@@ -961,7 +973,7 @@ def _estado_boleto_lanc(db: Session, b) -> dict:
     return {"aberto": True, "ok": anexo is not None, "motivo": motivo, "link": None, "anexo": anexo, "valor": float(r.valor_titulo or 0), "venc": r.data_vencimento}
 
 
-def _recalcular_grupo(db: Session, envio_id: int, emails: list, devolvido: bool = False) -> None:
+def _recalcular_grupo(db: Session, envio_id: int, emails: list, devolvido: bool = False, conf: dict = None) -> None:
     """Atualiza valor total, vencimento, descrição e situação do item de lançamento (só se ainda não foi aprovado)."""
     from app.models.extra import CobrancaEnvio
     e = db.get(CobrancaEnvio, envio_id)
@@ -977,16 +989,23 @@ def _recalcular_grupo(db: Session, envio_id: int, emails: list, devolvido: bool 
     e.valor = round(total, 2)
     e.vencimento = min(b["vencimento"] for b in rows if b["vencimento"])
     e.descricao = f"{len(rows)} boleto(s)"
-    if e.status in ("pendente", "sem_contato", "sem_boleto"):
+    if e.status in ("pendente", "sem_contato", "sem_boleto", "conferir"):
+        from app.services import conferencia_ciclo as cc
+        refs = [r[0] for r in db.execute(_t("SELECT boleto_ref FROM cobranca_envio_boletos WHERE envio_id = :i"), {"i": envio_id})]
+        if conf is None:
+            conf = cc.conferir(db, {e.cnpj} | {cc.ref_cnpj(db, r) for r in refs})
+        conf_ok, conf_mot = cc.situacao(conf, refs)
         if not emails:
             e.status, e.erro = "sem_contato", ("e-mail devolvido anteriormente" if devolvido else None)
+        elif not conf_ok:                                  # não bate com o ciclo: o analista confere/valida antes
+            e.status, e.erro = "conferir", conf_mot
         elif faltam:
             e.status, e.erro = "sem_boleto", "; ".join(sorted(set(faltam)))[:300]
         else:
             e.status, e.erro = "pendente", None
 
 
-def gerar_lancamento(db: Session, hoje: date, cfg: dict, fresco: dict, contatos: dict, excl: set, pausados: set, invalidos: set) -> int:
+def gerar_lancamento(db: Session, hoje: date, cfg: dict, fresco: dict, contatos: dict, excl: set, pausados: set, invalidos: set, conf: dict = None) -> int:
     """Um e-mail por CLIENTE com todos os boletos novos dele (parcelamento = vários boletos). Só boletos EMITIDOS a partir de
     `regua_lancamento_desde` (vazio = desligado) e nos últimos N dias, ainda em aberto e a vencer. Cada boleto entra em UM aviso só."""
     from app.models.extra import CobrancaEtapa
@@ -1026,7 +1045,7 @@ def gerar_lancamento(db: Session, hoje: date, cfg: dict, fresco: dict, contatos:
         bruta = emails_validos(c.get("email"))
         lista = [x for x in bruta if x not in invalidos]
         grupo = db.execute(_t("""SELECT id FROM cobranca_envios WHERE etapa = :e AND id_smart = :s AND canal = 'email'
-                                  AND status IN ('pendente','sem_contato','sem_boleto') ORDER BY id DESC LIMIT 1"""), {"e": ETAPA_LANCAMENTO, "s": id_smart}).scalar()
+                                  AND status IN ('pendente','sem_contato','sem_boleto','conferir') ORDER BY id DESC LIMIT 1"""), {"e": ETAPA_LANCAMENTO, "s": id_smart}).scalar()
         if grupo is None:
             n = (db.execute(_t("SELECT count(*) FROM cobranca_envios WHERE etapa = :e AND id_smart = :s"), {"e": ETAPA_LANCAMENTO, "s": id_smart}).scalar() or 0) + 1
             ok = _inserir(db, etapa=ETAPA_LANCAMENTO, canal="email", ref=f"lanc:{id_smart}:{hoje.isoformat()}:{n}", status="pendente", origem="lancamento",
@@ -1044,19 +1063,22 @@ def gerar_lancamento(db: Session, hoje: date, cfg: dict, fresco: dict, contatos:
                                 {"i": grupo, "r": b["ref"], "o": b["origem"], "f": b["ref_id"], "v": b["venc"], "val": b["valor"], "l": b["link"]}).rowcount
         if lista:
             db.execute(_t("UPDATE cobranca_envios SET destino = :d, destino_origem = :o WHERE id = :i"), {"d": ", ".join(lista)[:400], "o": c.get("origem"), "i": grupo})
-        _recalcular_grupo(db, grupo, lista, devolvido=bool(bruta and not lista))
+        _recalcular_grupo(db, grupo, lista, devolvido=bool(bruta and not lista), conf=conf)
     return criados
 
 
-def reavaliar_lancamentos(db: Session) -> None:
+def reavaliar_lancamentos(db: Session, conf: dict = None) -> None:
     """Itens de lançamento ainda não aprovados voltam a 'pendente' quando o PDF/link/e-mail aparece (e o contrário)."""
+    if conf is None:
+        from app.services import conferencia_ciclo as cc
+        conf = cc.conferir(db)
     contatos = mapa_contatos(db)
     invalidos = {r[0] for r in db.execute(_t("SELECT email FROM cobranca_emails_invalidos WHERE NOT COALESCE(liberado, false)"))}
     for (eid, id_smart, cnpj) in db.execute(_t("""SELECT id, id_smart, cnpj FROM cobranca_envios WHERE etapa = :e AND canal = 'email'
-                                                   AND status IN ('pendente','sem_contato','sem_boleto')"""), {"e": ETAPA_LANCAMENTO}).fetchall():
+                                                   AND status IN ('pendente','sem_contato','sem_boleto','conferir')"""), {"e": ETAPA_LANCAMENTO}).fetchall():
         c = contatos.get(id_smart) or contatos.get(cnpj) or {}
         bruta = emails_validos(c.get("email"))
-        _recalcular_grupo(db, eid, [x for x in bruta if x not in invalidos], devolvido=bool(bruta and all(x in invalidos for x in bruta)))
+        _recalcular_grupo(db, eid, [x for x in bruta if x not in invalidos], devolvido=bool(bruta and all(x in invalidos for x in bruta)), conf=conf)
 
 
 def preparar_lancamento(db: Session, e, hoje: date) -> tuple:
@@ -1459,6 +1481,12 @@ def processar_aprovados(db: Session, limite: int = 500) -> dict:
                 lista = [x for x in emails_validos(e.destino) if x not in invalidos]
                 if not lista:
                     e.status, e.erro = "sem_contato", "sem e-mail válido (ou e-mail devolvido antes)"; db.commit(); continue
+                from app.services import conferencia_ciclo as cc
+                conf_ok, conf_mot = cc.conferir_item(db, e)          # reconfere boleto × ciclo na hora de enviar
+                if not conf_ok:
+                    e.status, e.erro = "conferir", conf_mot
+                    e.tentativas = max(0, (e.tentativas or 1) - 1)
+                    db.commit(); res["descartados"] += 1; continue
                 if lancamento:
                     # aviso de lançamento: um e-mail com TODOS os boletos novos do cliente (PDF do Itaú anexado / link do Asaas)
                     est, dado = preparar_lancamento(db, e, hoje)
@@ -1648,6 +1676,12 @@ def processar_whatsapp(db: Session, limite: int = 500) -> dict:
                         e.status, e.erro = "cancelado", "cliente não autorizou WhatsApp"; res["descartados"] += 1; db.commit(); continue
                     if not (fresco["asaas_ok"] if e.origem == "asaas" else fresco["itau_ok"]):
                         devolve("dados de pagamento desatualizados — envio adiado"); continue
+                    from app.services import conferencia_ciclo as cc
+                    conf_ok, conf_mot = cc.conferir_item(db, e)      # reconfere boleto × ciclo na hora de enviar
+                    if not conf_ok:
+                        e.status, e.erro = "conferir", conf_mot
+                        e.tentativas = max(0, (e.tentativas or 1) - 1)
+                        db.commit(); res["descartados"] += 1; continue
                     ok, mot = etapa_ainda_vale(et, e, etapas, hoje, janela)
                     if not ok:
                         e.status, e.erro = "resolvido", mot; res["descartados"] += 1; db.commit(); continue

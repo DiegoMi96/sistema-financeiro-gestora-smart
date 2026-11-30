@@ -6,7 +6,7 @@ import { cobrancaApi } from '../../services/api'
 import { Chip, EntregaChip, Modal, Confirmar, brl, dataBR, horaBR } from './ui'
 
 const FILTROS = [
-  ['pendente', 'Aguardando aprovação'], ['aprovado,enviando', 'Aprovados'], ['enviado', 'Enviados'],
+  ['pendente', 'Aguardando aprovação'], ['conferir', 'Conferir com o ciclo'], ['aprovado,enviando', 'Aprovados'], ['enviado', 'Enviados'],
   ['sem_boleto', 'Aguardando boleto'], ['sem_contato', 'Sem e-mail'], ['devolvido', 'Devolvidos'], ['falhou', 'Falhas'], ['resolvido,cancelado,concluido', 'Resolvidos / removidos'],
 ]
 
@@ -23,6 +23,8 @@ export default function FilaTab({ resumo, onChange }) {
   const [ocupado, setOcupado] = useState(false)
   const [pausar, setPausar] = useState(null)
   const [motivo, setMotivo] = useState('')
+  const [validar, setValidar] = useState(null)     // ids dos itens "conferir com o ciclo" que o analista vai liberar
+  const [motivoVal, setMotivoVal] = useState('')
 
   const { data: et } = useQuery({ queryKey: ['cobranca-etapas'], queryFn: () => cobrancaApi.etapas().then(r => r.data), staleTime: 60000 })
   const nomes = Object.fromEntries((et?.etapas || []).map(e => [e.chave, e.nome]))
@@ -61,7 +63,7 @@ export default function FilaTab({ resumo, onChange }) {
     try { setPrevia((await cobrancaApi.previaEnvio(id)).data) } catch { toast.error('Não foi possível abrir a prévia') }
   }
 
-  const marcarTodos = e => setSel(e.target.checked ? Object.fromEntries(itens.filter(i => ['pendente', 'falhou', 'sem_contato', 'sem_boleto', 'aprovado'].includes(i.status)).map(i => [i.id, true])) : {})
+  const marcarTodos = e => setSel(e.target.checked ? Object.fromEntries(itens.filter(i => ['pendente', 'falhou', 'sem_contato', 'sem_boleto', 'conferir', 'aprovado'].includes(i.status)).map(i => [i.id, true])) : {})
 
   return (
     <div className="p-5 space-y-4">
@@ -99,12 +101,19 @@ export default function FilaTab({ resumo, onChange }) {
         </div>
       </div>
 
+      {status === 'conferir' && (
+        <p className="text-xs bg-orange-50 text-orange-800 rounded-lg px-3 py-2">
+          Estes boletos não batem exatamente com o ciclo de faturamento aprovado (valor, CNPJ/CPF ou ciclo) e não são enviados.
+          Corrija o boleto no banco ou o ciclo e clique em “Atualizar fila”, ou, se estiver certo assim, selecione e clique em <b>Validar</b> (com o motivo).
+        </p>
+      )}
       {ids.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap text-xs bg-gray-50 rounded-lg px-3 py-2">
           <span className="text-gray-600">{ids.length} selecionado(s)</span>
           {status === 'pendente' && <button onClick={() => aprovar({ ids }, ids.length)} className="px-3 py-1.5 rounded-lg bg-green-600 text-white">Aprovar selecionados</button>}
           {status === 'falhou' && <button onClick={() => setConf({ titulo: 'Reenviar', texto: 'Antes de reenviar, confirme que a mensagem NÃO saiu: para e-mail, olhe a caixa de enviados; para WhatsApp, a conversa na Umbler. Reenviar sem conferir pode duplicar a cobrança.', rotulo: 'Reenviar', ok: () => rodar(() => cobrancaApi.reenviar({ ids }), d => `${d.reenfileirados} reenfileirado(s)`) })} className="px-3 py-1.5 rounded-lg border border-gray-300 flex items-center gap-1"><RotateCcw size={12} /> Reenviar</button>}
-          {['pendente', 'aprovado', 'sem_contato', 'sem_boleto', 'falhou'].some(s => status.includes(s)) &&
+          {status === 'conferir' && <button onClick={() => { setValidar(ids); setMotivoVal('') }} className="px-3 py-1.5 rounded-lg bg-orange-600 text-white">Validar selecionados</button>}
+          {['pendente', 'aprovado', 'sem_contato', 'sem_boleto', 'conferir', 'falhou'].some(s => status.includes(s)) &&
             <button onClick={() => setConf({ titulo: 'Remover da fila', texto: `Remover ${ids.length} item(ns)? Eles não serão enviados.`, rotulo: 'Remover', perigo: true, ok: () => rodar(() => cobrancaApi.cancelar({ ids, motivo: 'removido pelo analista' }), d => `${d.cancelados} removido(s)`) })} className="px-3 py-1.5 rounded-lg border border-gray-300 flex items-center gap-1"><Trash2 size={12} /> Remover</button>}
         </div>
       )}
@@ -113,7 +122,7 @@ export default function FilaTab({ resumo, onChange }) {
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs text-gray-500">
             <tr>
-              <th className="w-8 px-3 py-2"><input type="checkbox" onChange={marcarTodos} checked={itens.length > 0 && itens.filter(i => ['pendente', 'falhou', 'sem_contato', 'sem_boleto', 'aprovado'].includes(i.status)).every(i => sel[i.id]) && ids.length > 0} /></th>
+              <th className="w-8 px-3 py-2"><input type="checkbox" onChange={marcarTodos} checked={itens.length > 0 && itens.filter(i => ['pendente', 'falhou', 'sem_contato', 'sem_boleto', 'conferir', 'aprovado'].includes(i.status)).every(i => sel[i.id]) && ids.length > 0} /></th>
               <th className="text-left px-3 py-2">Etapa</th><th className="text-left px-3 py-2">Cliente</th><th className="text-left px-3 py-2">Enviar para</th>
               <th className="text-left px-3 py-2">Vencimento</th><th className="text-right px-3 py-2">Valor</th><th className="text-left px-3 py-2">Situação</th><th className="w-24 px-3 py-2"></th>
             </tr>
@@ -122,13 +131,15 @@ export default function FilaTab({ resumo, onChange }) {
             {itens.length === 0 && <tr><td colSpan={8} className="px-3 py-10 text-center text-gray-400">{isFetching ? 'Carregando…' : 'Nada por aqui.'}</td></tr>}
             {itens.map(i => (
               <tr key={i.id} className="border-t border-gray-100 hover:bg-gray-50/60">
-                <td className="px-3 py-2"><input type="checkbox" checked={!!sel[i.id]} disabled={!['pendente', 'falhou', 'sem_contato', 'sem_boleto', 'aprovado'].includes(i.status)} onChange={e => setSel(s => ({ ...s, [i.id]: e.target.checked }))} /></td>
+                <td className="px-3 py-2"><input type="checkbox" checked={!!sel[i.id]} disabled={!['pendente', 'falhou', 'sem_contato', 'sem_boleto', 'conferir', 'aprovado'].includes(i.status)} onChange={e => setSel(s => ({ ...s, [i.id]: e.target.checked }))} /></td>
                 <td className="px-3 py-2 whitespace-nowrap"><span className="inline-flex items-center gap-1.5">{i.canal === 'whatsapp' ? <MessageCircle size={14} className="text-green-600" /> : i.canal === 'email' ? <Mail size={14} className="text-gray-400" /> : null}{nomes[i.etapa] || i.etapa}</span></td>
                 <td className="px-3 py-2"><p className="truncate max-w-[240px] text-gray-800">{i.nome}</p><p className="text-xs text-gray-400">{i.id_smart} · {i.origem === 'lancamento' ? i.descricao : (i.origem === 'itau' ? 'Itaú' : 'Asaas')}</p></td>
                 <td className="px-3 py-2 text-gray-600"><p className="truncate max-w-[220px]">{i.canal === 'whatsapp' ? (i.telefone || <span className="text-red-600">sem telefone válido</span>) : (i.destino || <span className="text-red-600">sem e-mail válido</span>)}</p>{i.destino_efetivo && i.destino_efetivo !== i.destino ? <p className="text-xs text-amber-700 truncate max-w-[220px]">modo teste: enviado para {i.destino_efetivo}</p> : i.destino_origem && <p className="text-xs text-gray-400">do {i.destino_origem}</p>}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{dataBR(i.vencimento)}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">{brl(i.valor)}</td>
-                <td className="px-3 py-2"><Chip status={i.status} />{i.canal === 'whatsapp' && i.status === 'enviado' && <span className="ml-1"><EntregaChip entrega={i.entrega} erro={i.entrega_erro} /></span>}{i.entrega_erro && <p className="text-xs text-red-600 mt-0.5 max-w-[200px] truncate" title={i.entrega_erro}>{i.entrega_erro}</p>}{i.erro && <p className="text-xs text-gray-500 mt-0.5 max-w-[200px] truncate" title={i.erro}>{i.erro}</p>}{i.enviado_em && <p className="text-xs text-gray-400">{horaBR(i.enviado_em)}</p>}</td>
+                <td className="px-3 py-2"><Chip status={i.status} />{i.canal === 'whatsapp' && i.status === 'enviado' && <span className="ml-1"><EntregaChip entrega={i.entrega} erro={i.entrega_erro} /></span>}{i.entrega_erro && <p className="text-xs text-red-600 mt-0.5 max-w-[200px] truncate" title={i.entrega_erro}>{i.entrega_erro}</p>}{i.erro && (i.status === 'conferir'
+                  ? <p className="text-xs text-orange-800 mt-0.5 max-w-[320px] whitespace-normal">{i.erro.replace(/^Conferir com o ciclo: /, '')}</p>
+                  : <p className="text-xs text-gray-500 mt-0.5 max-w-[200px] truncate" title={i.erro}>{i.erro}</p>)}{i.enviado_em && <p className="text-xs text-gray-400">{horaBR(i.enviado_em)}</p>}</td>
                 <td className="px-3 py-2">
                   <div className="flex gap-1.5 justify-end text-gray-400">
                     {i.canal !== 'tarefa' && <button title="Ver mensagem" onClick={() => abrirPrevia(i.id)} className="hover:text-gray-800"><Eye size={15} /></button>}
@@ -163,6 +174,17 @@ export default function FilaTab({ resumo, onChange }) {
         </Modal>
       )}
       {conf && <Confirmar {...conf} ocupado={ocupado} onClose={() => setConf(null)} onOk={conf.ok} />}
+      {validar && (
+        <Modal titulo={`Validar ${validar.length} item(ns) com divergência do ciclo`} onClose={() => setValidar(null)}>
+          <p className="text-sm text-gray-600">Você confirma que conferiu e que estes boletos podem ser cobrados mesmo sem bater com o ciclo. A validação fica registrada com o seu nome e vale só para o valor atual de cada boleto: se o valor mudar, volta para conferência.</p>
+          <textarea rows={3} value={motivoVal} onChange={e => setMotivoVal(e.target.value)} placeholder="Motivo (ex.: renegociação de outubro, parcela 2/3 com arredondamento)" className="w-full border border-gray-200 rounded-lg p-2 text-sm mt-3" />
+          <div className="flex justify-end gap-2 mt-4">
+            <button onClick={() => setValidar(null)} className="text-sm px-3 py-1.5 rounded-lg border border-gray-200">Cancelar</button>
+            <button disabled={ocupado || motivoVal.trim().length < 5} onClick={() => rodar(() => cobrancaApi.validarCiclo({ ids: validar, motivo: motivoVal.trim() }), d => `${d.validados} validado(s) — agora em “Aguardando aprovação”`).then(() => setValidar(null))}
+              className="text-sm px-3 py-1.5 rounded-lg bg-orange-600 text-white disabled:opacity-50">Validar</button>
+          </div>
+        </Modal>
+      )}
       {pausar && (
         <Modal titulo={`Pausar ${pausar.nome}`} onClose={() => setPausar(null)}>
           <p className="text-sm text-gray-600">O cliente sai da régua e os itens pendentes dele são removidos. Você pode retomar na aba Pausas.</p>

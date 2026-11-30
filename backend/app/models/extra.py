@@ -301,6 +301,19 @@ class CobrancaBoletoItau(Base):
     enviado_em     = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class CobrancaConferenciaValidada(Base):
+    """Boleto que NÃO bate com o ciclo (valor/cliente/ciclo) e que o analista conferiu e liberou (pedido do Diego, 30/11/2026).
+    Vale só para o valor validado: se o boleto mudar de valor, volta a pedir conferência."""
+    __tablename__ = "cobranca_conferencia_validada"
+
+    boleto_ref  = Column(String(120), primary_key=True)                # asaas:<id>:<venc> | itau:<nosso>:<venc>
+    valor       = Column(Float, nullable=False)
+    motivo      = Column(String(400), nullable=False)
+    divergencia = Column(String(400))                                  # o que o sistema apontou na hora
+    usuario_id  = Column(Integer)
+    validado_em = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class CobrancaEnvioBoleto(Base):
     """Boletos incluídos num e-mail de LANÇAMENTO (um e-mail por cliente com todos os boletos novos dele).
     boleto_ref único: o mesmo boleto nunca entra em dois avisos de lançamento."""

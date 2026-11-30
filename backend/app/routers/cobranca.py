@@ -253,11 +253,51 @@ def aprovar(body: IdsIn, background_tasks: BackgroundTasks, current_user=_ler, d
     return {"aprovados": len(itens), "expirados": expirados, "enviando_agora": enviando and svc.dentro_do_horario(cfg), "aviso": aviso}
 
 
+class ValidarCicloIn(BaseModel):
+    ids: List[int]
+    motivo: str = Field(..., min_length=5, max_length=400)
+
+
+@router.post("/envios/validar-ciclo")
+def validar_ciclo(body: ValidarCicloIn, current_user=_ler, db: Session = Depends(get_db)):
+    """O analista conferiu o boleto que NÃO bate com o ciclo e libera (motivo obrigatório, auditado).
+    A liberação vale para o valor atual de cada boleto; o item volta para 'Aguardando aprovação'."""
+    from app.services import conferencia_ciclo as cc
+    from app.models.extra import CobrancaConferenciaValidada
+    if not body.ids:
+        raise HTTPException(400, "Informe os itens.")
+    motivo = re.sub(r"[\x00-\x1f<>]", " ", body.motivo).strip()[:400]
+    if len(motivo) < 5:
+        raise HTTPException(400, "Escreva o motivo da validação.")
+    itens = db.query(CobrancaEnvio).filter(CobrancaEnvio.id.in_(body.ids), CobrancaEnvio.status == "conferir").all()
+    validados = 0
+    for e in itens:
+        refs = cc.refs_do_item(db, e)
+        conf = cc.conferir(db, {e.cnpj} | {cc.ref_cnpj(db, r) for r in refs})
+        for r in refs:
+            v = conf.get(r)
+            if v is None or v["ok"]:
+                continue
+            reg = db.get(CobrancaConferenciaValidada, r) or CobrancaConferenciaValidada(boleto_ref=r)
+            reg.valor, reg.motivo, reg.divergencia, reg.usuario_id = v["valor"], motivo, (v["motivo"] or "")[:400], current_user.id
+            reg.validado_em = datetime.now(timezone.utc)
+            db.add(reg)
+        db.flush()
+        e.status, e.erro = "pendente", None
+        if e.etapa == svc.ETAPA_LANCAMENTO:            # reavalia o aviso inteiro (PDF/link/e-mail) com a validação nova
+            c = svc.mapa_contatos(db).get(e.id_smart) or {}
+            svc._recalcular_grupo(db, e.id, svc.emails_validos(c.get("email")) or svc.emails_validos(e.destino))
+        validados += 1
+    _audit(db, current_user, "cobranca.validar_ciclo", {"qtd": validados, "ids": body.ids[:50], "motivo": motivo})
+    db.commit()
+    return {"validados": validados}
+
+
 @router.post("/envios/cancelar")
 def cancelar(body: IdsIn, current_user=_ler, db: Session = Depends(get_db)):
     if not body.ids:
         raise HTTPException(400, "Informe os itens.")
-    n = (db.query(CobrancaEnvio).filter(CobrancaEnvio.id.in_(body.ids), CobrancaEnvio.status.in_(["pendente", "aprovado", "sem_contato", "sem_boleto", "falhou"]))
+    n = (db.query(CobrancaEnvio).filter(CobrancaEnvio.id.in_(body.ids), CobrancaEnvio.status.in_(["pendente", "aprovado", "sem_contato", "sem_boleto", "conferir", "falhou"]))
          .update({"status": "cancelado", "erro": (body.motivo or "removido pelo analista")[:300]}, synchronize_session=False))
     _audit(db, current_user, "cobranca.cancelar", {"qtd": n, "ids": body.ids[:50], "motivo": body.motivo})
     db.commit()
