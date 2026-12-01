@@ -74,6 +74,9 @@ src = open(SRC, encoding="utf-8").read()
 i = src.find("<head>")
 assert i != -1, "index.html sem <head>"
 out = src[: i + len("<head>")] + "\n" + SHIM + src[i + len("<head>"):]
+# o título "Sistema" do menu só agrupa Configurações, que não existe na apresentação (pedido do Diego, 01/12/2026)
+assert out.count('<div class="nav-section">Sistema</div>') == 1, "título 'Sistema' do menu mudou no index.html"
+out = out.replace('<div class="nav-section">Sistema</div>', '', 1)
 os.makedirs(os.path.dirname(DST), exist_ok=True)
 open(DST, "w", encoding="utf-8").write(out)
 print(f"gerado: {os.path.relpath(DST)} ({len(out):,} bytes)")
