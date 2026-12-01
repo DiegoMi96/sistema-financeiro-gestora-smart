@@ -78,3 +78,15 @@ def aba(token: str, tab: str, db: Session = Depends(get_db)):
     with _LOCK:
         _CACHE[tab] = (agora, csv)
     return PlainTextResponse(csv, media_type="text/csv; charset=utf-8", headers=_HDR)
+
+
+@router.get("/{token}/previsao")
+def previsao(token: str, db: Session = Depends(get_db)):
+    """Previsão carregada da planilha do Diego (services/previsao_apresentacao.py) — só leitura."""
+    _checa(db, token)
+    from fastapi.responses import Response
+    from app.services.previsao_apresentacao import CHAVE
+    js = db.execute(text("SELECT value FROM system_settings WHERE key = :k"), {"k": CHAVE}).scalar()
+    if not js:
+        raise HTTPException(404, "Previsão ainda não carregada")
+    return Response(js, media_type="application/json", headers=_HDR)
