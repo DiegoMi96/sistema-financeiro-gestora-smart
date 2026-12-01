@@ -58,6 +58,7 @@ SHIM = r"""<script>
     if (p.indexOf('/api/auth/users') === 0) return J([]);
     if (p.indexOf('/api/cache/clear') === 0) return J({ ok: true });
     if (p.indexOf('/api/settings/public') === 0) return real(u, o);
+    if (p.indexOf(BASE + '/') === 0) return real(u, o);        // rotas do próprio link (ex.: /previsao)
     if (p.indexOf('/api/') === 0) return J({ detail: 'indisponível na apresentação' }, 403);
     return real(u, o);
   };
