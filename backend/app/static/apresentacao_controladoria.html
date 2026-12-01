@@ -2241,6 +2241,18 @@ body.logged-out > .sidebar, body.logged-out > .main { display: none; }
           <table class="dfc-tbl" id="prevTbl"><thead id="prevThead"></thead><tbody id="prevTbody"><tr><td class="cat">Carregando…</td></tr></tbody></table>
         </div>
       </div>
+      <!-- Indicadores em card separado, como os Indicadores de Caixa do DFC Gerencial -->
+      <div class="chart-card" style="margin-top:16px;display:none" id="prevIndCard">
+        <div class="chart-head">
+          <div>
+            <div class="chart-title">INDICADORES — PREVISÃO</div>
+            <div class="chart-sub">Margem de contribuição e EBITDA projetados, mês a mês</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;margin-top:4px">
+          <table class="dfc-tbl" id="prevIndTbl"><thead id="prevIndThead"></thead><tbody id="prevIndTbody"></tbody></table>
+        </div>
+      </div>
     </section>
     <section class="page" data-page="settings">
       <div class="page-head">
@@ -8569,12 +8581,13 @@ function buildWaterfall() {
     var n = d.meses.length;
     var th = '<tr><th class="cat">DESCRIÇÃO</th>' + d.meses.map(function (m) { var p = m.split('-'); return '<th class="num">' + MES[+p[1] - 1] + '/' + p[0].slice(2) + '</th>'; }).join('') + '</tr>';
     document.getElementById('prevThead').innerHTML = th;
-    var html = '', indic = false;
+    var html = '', ind = '', indic = false;
     d.linhas.forEach(function (l, i) {
       var lw = l.label.toLowerCase();
-      if (!indic && (lw.indexOf('margem') === 0 || lw.indexOf('ebitda') === 0)) {
-        indic = true;
-        html += '<tr class="dfc-section"><td class="cat">Indicadores</td><td colspan="' + n + '"></td></tr>';
+      if (!indic && (lw.indexOf('margem') === 0 || lw.indexOf('ebitda') === 0)) indic = true;
+      if (indic) {                                   // indicadores vão para o card de baixo
+        ind += '<tr><td class="cat">' + esc(l.label) + '</td>' + l.valores.map(function (v) { return num(v, l.pct); }).join('') + '</tr>';
+        return;
       }
       var subs = l.subs || [], g = 'prev-grp-' + i;
       var btn = subs.length ? '<button class="dfc-expand-btn" onclick="toggleDFCGroup(this,\'' + g + '\')" title="Expandir">▶</button>' : '';
@@ -8584,6 +8597,11 @@ function buildWaterfall() {
       });
     });
     document.getElementById('prevTbody').innerHTML = html;
+    if (ind) {
+      document.getElementById('prevIndThead').innerHTML = th.replace('DESCRIÇÃO', 'INDICADOR');
+      document.getElementById('prevIndTbody').innerHTML = ind;
+      document.getElementById('prevIndCard').style.display = '';
+    }
     var a = d.meses[0].split('-'), b = d.meses[n - 1].split('-');
     document.getElementById('prevSub').textContent = 'Projeção mensal do fluxo de caixa · ' + MES[+a[1]-1].toLowerCase() + '/' + a[0].slice(2) + ' a ' + MES[+b[1]-1].toLowerCase() + '/' + b[0].slice(2);
   }
