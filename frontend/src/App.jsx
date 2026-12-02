@@ -30,6 +30,7 @@ const ControladoriaDashboard   = lazy(() => import('./pages/controladoria/Contro
 const AnalystCommissionPage = lazy(() => import('./pages/billing/AnalystCommissionPage'))
 const ComissionamentoDashboard = lazy(() => import('./pages/comissionamento/ComissionamentoDashboard'))
 const AcessosPage              = lazy(() => import('./pages/acessos/AcessosPage'))
+const LancamentoAsaasPage      = lazy(() => import('./pages/billing/LancamentoAsaasPage'))
 
 // staleTime padrão: 5 min — dados financeiros não mudam a cada 30s
 const queryClient = new QueryClient({
@@ -173,6 +174,16 @@ function AppRoutes() {
             element={
               <PrivateRoute permission="can_manage_users">
                 <UsersPage />
+              </PrivateRoute>
+            }
+          />
+
+          {/* Lançamento de boletos no Asaas (planilha → API) */}
+          <Route
+            path="/lancamento-asaas"
+            element={
+              <PrivateRoute permission="can_approve_billing">
+                <LancamentoAsaasPage />
               </PrivateRoute>
             }
           />

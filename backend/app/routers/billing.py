@@ -2108,6 +2108,27 @@ async def remessa_da_importacao(
 
 # ── Criar cobranças no Asaas (etapa 2 da aba Importação) ─────────────────────────────────
 
+def _nao_lancados(db, job):
+    """Linhas da planilha que NÃO viraram cobrança no Asaas nesta execução: {linha: (id_smart, motivo)}.
+    Criada ou já existente = lançada. Simulação: conta como não lançada o que daria erro de verdade
+    (ex.: cliente sem cadastro no Asaas em produção)."""
+    import json as _json
+    from app.models import AsaasRemessaItem
+    try:
+        params = _json.loads(job.params or "{}")
+    except ValueError:
+        params = {}
+    out = {f["linha"]: (f.get("id_smart"), f.get("motivo") or "não enviada") for f in params.get("fora") or []}
+    for it in db.query(AsaasRemessaItem).filter(AsaasRemessaItem.job_id == job.id).all():
+        if it.status in ("criada", "existente"):
+            continue
+        if it.status == "simulada" and (it.asaas_customer_id or job.ambiente != "producao"):
+            continue
+        motivo = it.erro or {"pendente": "não processada (execução interrompida ou cancelada)"}.get(it.status, it.status)
+        out[it.linha] = (it.id_smart, motivo)
+    return out
+
+
 def _job_dict(db, job):
     from app.models import AsaasRemessaItem
     erros = (db.query(AsaasRemessaItem)
@@ -2124,6 +2145,7 @@ def _job_dict(db, job):
         "terminado_em": job.finished_at.isoformat() if job.finished_at else None,
         "lista_erros": [{"linha": e.linha, "id_smart": e.id_smart, "valor": e.valor, "erro": e.erro} for e in erros],
         "lista_avisos": [{"linha": e.linha, "id_smart": e.id_smart, "aviso": e.erro} for e in avisos],
+        "nao_lancados": len(_nao_lancados(db, job)) if job.status != "rodando" else None,
     }
 
 
@@ -2222,11 +2244,19 @@ async def criar_cobrancas_asaas(
     if not enviar:
         raise HTTPException(status_code=422, detail="Nenhuma cobrança para criar: todas as linhas estão com erro ou foram desmarcadas.")
 
+    # Para a planilha de inconsistências (pedido do Diego, 02/12/2026): guarda a planilha original e o
+    # motivo de cada linha que NÃO foi enviada (erro na validação ou desmarcada).
+    import base64 as _b64
+    enviadas = {i["linha"] for i in enviar}
+    fora = [{"linha": i["linha"], "id_smart": i.get("id_smart"),
+             "motivo": ("; ".join(i.get("mensagens") or []) or ("desmarcada na revisão" if i["linha"] in lin_excluir else "não enviada"))[:400]}
+            for i in res["itens"] if i["linha"] not in enviadas]
     job = AsaasRemessaJob(
         cycle_id=cycle_id, ambiente=ambiente, simular=so_simular, status="rodando", total=len(enviar),
         created_by=current_user.id,
         params=_json.dumps({"arquivo": planilha.filename, "descricao": descricao, "forma": forma_pagamento,
-                            "juros": ov_juros, "multa": ov_multa, "tipo_multa": multa_tipo}),
+                            "juros": ov_juros, "multa": ov_multa, "tipo_multa": multa_tipo, "fora": fora,
+                            "arquivo_b64": _b64.b64encode(content).decode() if len(content) <= 5 * 1024 * 1024 else None}),
     )
     db.add(job)
     db.flush()
@@ -2302,6 +2332,44 @@ async def repetir_job_asaas(
     db.commit()
     background_tasks.add_task(executar_job, job.id)
     return {"job_id": job.id, "refazendo": pend, "erros_reabertos": n}
+
+
+@router.get("/asaas-jobs/{job_id}/inconsistencias")
+def inconsistencias_job_asaas(
+    job_id: int,
+    current_user: User = Depends(require_permission("can_approve_billing")),
+    db: Session = Depends(get_db),
+):
+    """A MESMA planilha enviada, só com as linhas que NÃO viraram cobrança, e uma coluna a mais com o motivo."""
+    import io as _io, json as _json, base64 as _b64
+    import openpyxl
+    from fastapi.responses import StreamingResponse
+    from app.models import AsaasRemessaJob
+    job = db.query(AsaasRemessaJob).filter(AsaasRemessaJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Execução não encontrada")
+    if job.status == "rodando":
+        raise HTTPException(status_code=409, detail="A execução ainda está em andamento.")
+    b64 = (_json.loads(job.params or "{}") or {}).get("arquivo_b64")
+    if not b64:
+        raise HTTPException(status_code=404, detail="A planilha original desta execução não foi guardada (execução antiga).")
+    content = _b64.b64decode(b64)
+    _wb, _ws, hdr_linha, linhas, _cols = _ler_planilha_importacao(content)
+    falta = _nao_lancados(db, job)
+    wb = openpyxl.load_workbook(_io.BytesIO(content))          # mantém formatação e fórmulas da planilha original
+    ws = wb.worksheets[0]
+    col_motivo = ws.max_column + 1
+    ws.cell(row=hdr_linha, column=col_motivo, value="Motivo (não lançado no Asaas)")
+    for ln, (_id, motivo) in falta.items():
+        ws.cell(row=ln, column=col_motivo, value=motivo)
+    for ln in sorted({l["linha"] for l in linhas} - set(falta), reverse=True):   # de baixo para cima
+        ws.delete_rows(ln, 1)
+    buf = _io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    nome = f"Inconsistencias_Asaas_execucao_{job.id}.xlsx"
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f'attachment; filename="{nome}"', "X-Linhas": str(len(falta))})
 
 
 @router.post("/asaas-jobs/{job_id}/cancel")

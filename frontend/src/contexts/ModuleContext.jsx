@@ -33,6 +33,7 @@ export const MODULES = [
       { to: '/cobranca',           label: 'Cobrança',         permission: 'can_edit_billing' },
       { to: '/comissao-analistas',  label: 'Comissionamento',  permission: 'can_view_fat_comissao' },
       { to: '/configuracoes',      label: 'Configurações',    permission: 'can_manage_users' },
+      { to: '/lancamento-asaas',   label: 'Lançamento Asaas', permission: 'can_approve_billing' },
     ],
   },
   /* Contestação — removida do grid "por enquanto" (31/07/2026). Descomentar

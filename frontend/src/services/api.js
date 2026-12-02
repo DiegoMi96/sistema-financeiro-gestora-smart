@@ -74,6 +74,7 @@ export const billingApi = {
   asaasJobs:            (cycleId)           => api.get(`/billing/cycles/${cycleId}/asaas-jobs`),
   asaasRetry:           (jobId)             => api.post(`/billing/asaas-jobs/${jobId}/retry`),
   asaasCancel:          (jobId)             => api.post(`/billing/asaas-jobs/${jobId}/cancel`),
+  asaasInconsistencias: (jobId)             => api.get(`/billing/asaas-jobs/${jobId}/inconsistencias`, { responseType: 'blob' }),
   exportVencimentos:  (cycleId)              => api.get(`/billing/cycles/${cycleId}/export/vencimentos`, { responseType: 'blob' }),
   breakdown:          (cycleId)              => api.get(`/billing/cycles/${cycleId}/breakdown`),
   clientLines:        (cycleId, idSmart, params) => api.get(`/billing/cycles/${cycleId}/clients/${idSmart}/lines`, { params }),

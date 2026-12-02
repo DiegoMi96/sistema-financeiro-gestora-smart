@@ -8,7 +8,7 @@ import {
   LayoutDashboard, FileText, Users, LogOut,
   LayoutGrid, AlertCircle, TrendingUp,
   Settings, SlidersHorizontal, Menu, ChevronRight, ChevronLeft,
-  Truck, BarChart2, LineChart, Contact, UserCog, AlertTriangle, Percent, Send
+  Truck, BarChart2, LineChart, Contact, UserCog, AlertTriangle, Percent, Send, Receipt
 } from 'lucide-react'
 
 const NAV_ICONS = {
@@ -24,6 +24,7 @@ const NAV_ICONS = {
   '/dashboard':       LayoutDashboard,
   '/usuarios':        Users,
   '/configuracoes':   Settings,
+  '/lancamento-asaas': Receipt,
   '/organograma':                Users,
   '/organograma/gerenciar':      UserCog,
   '/controladoria/indicadores':  LineChart,
@@ -42,6 +43,7 @@ const NAV_SECTIONS = {
   '/controladoria':               'MÓDULOS',
   '/usuarios':                    'CONFIGURAÇÕES',
   '/configuracoes':               'CONFIGURAÇÕES',
+  '/lancamento-asaas':            'CONFIGURAÇÕES',
 }
 
 const PAGE_TITLES = {
@@ -51,6 +53,7 @@ const PAGE_TITLES = {
   '/dashboard':       'Dashboard',
   '/usuarios':        'Usuários',
   '/configuracoes':   'Configurações',
+  '/lancamento-asaas': 'Lançamento de boletos (Asaas)',
   '/contestacao':     'Contestação',
 }
 
