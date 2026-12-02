@@ -1029,6 +1029,71 @@ def _run_billing_engine(cycle_id: int, year: int, month: int, file_paths: dict, 
 # CLIENTES NO CICLO
 # ─────────────────────────────────────────────
 
+_SIT_ASAAS = {"PENDING": "A vencer", "OVERDUE": "Vencido", "RECEIVED": "Pago", "CONFIRMED": "Pago",
+              "RECEIVED_IN_CASH": "Pago", "REFUNDED": "Estornado", "REFUND_REQUESTED": "Estorno pedido",
+              "DUNNING_REQUESTED": "Em negativação", "DUNNING_RECEIVED": "Pago"}
+_SIT_ITAU = {"paga": "Pago", "a vencer": "A vencer", "vencida": "Vencido", "cancelada": "Cancelado"}
+
+
+def _boletos_do_ciclo(db, cycle, ids_smart):
+    """Boletos (Asaas e Itaú) de cada cliente VINCULADOS a este ciclo — pedido do Diego, 02/12/2026.
+    Vínculo = referência do sistema "<id>|AAAA-MM" OU boleto do mesmo CNPJ/CPF emitido depois do fim deste ciclo
+    e até o fim do ciclo seguinte (mesma regra da conferência da régua). {id_smart: [boletos]}."""
+    import calendar as _cal, re as _re
+    from datetime import date as _d, timedelta as _td
+    from sqlalchemy import text as _t
+    if not ids_smart:
+        return {}
+    fim = lambda c: c.data_fim or _d(c.year, c.month, _cal.monthrange(c.year, c.month)[1])
+    ini = fim(cycle)
+    prox = (db.query(BillingCycle).filter(BillingCycle.status.in_([BillingStatus.APROVADO, BillingStatus.FECHADO]))
+            .all())
+    prox = sorted((fim(c) for c in prox if fim(c) > ini))
+    ate = prox[0] if prox else ini + _td(days=45)
+    dig = lambda x: _re.sub(r"\D", "", str(x or ""))
+    por_doc = {dig(i): i for i in ids_smart if dig(i)}
+    refs = {f"{i}|{cycle.year}-{cycle.month:02d}": i for i in ids_smart}
+    out = {i: [] for i in ids_smart}
+    vistos = set()
+    for r in db.execute(_t("""
+        SELECT asaas_id, external_reference, regexp_replace(COALESCE(customer_cpf_cnpj,''), '\\D', '', 'g') AS doc,
+               value, due_date, status, invoice_url
+          FROM asaas_payments_sync
+         WHERE COALESCE(status,'') <> 'DELETED'
+           AND (external_reference = ANY(:refs)
+                OR (regexp_replace(COALESCE(customer_cpf_cnpj,''), '\\D', '', 'g') = ANY(:docs)
+                    AND date_created::date > :ini AND date_created::date <= :ate))
+         ORDER BY due_date"""), {"refs": list(refs), "docs": list(por_doc), "ini": ini, "ate": ate}):
+        cli = refs.get(r.external_reference) or por_doc.get(r.doc)
+        if cli and r.asaas_id not in vistos:
+            vistos.add(r.asaas_id)
+            out[cli].append({"banco": "Asaas", "numero": r.asaas_id, "valor": round(float(r.value or 0), 2),
+                             "vencimento": r.due_date.isoformat() if r.due_date else None,
+                             "situacao": _SIT_ASAAS.get(r.status, r.status), "url": r.invoice_url})
+    # criados pelo sistema e ainda não sincronizados (a sincronização com o Asaas é de hora em hora)
+    for r in db.execute(_t("""SELECT id_smart, asaas_payment_id, valor, vencimento, invoice_url FROM asaas_remessa_itens
+                               WHERE cycle_id = :c AND ambiente = 'producao' AND status IN ('criada','existente')
+                                 AND asaas_payment_id IS NOT NULL AND id_smart = ANY(:ids)"""),
+                        {"c": cycle.id, "ids": list(ids_smart)}):
+        if r.asaas_payment_id not in vistos and r.id_smart in out:
+            vistos.add(r.asaas_payment_id)
+            out[r.id_smart].append({"banco": "Asaas", "numero": r.asaas_payment_id, "valor": round(float(r.valor or 0), 2),
+                                    "vencimento": r.vencimento.isoformat() if r.vencimento else None,
+                                    "situacao": "Criado (sincronizando)", "url": r.invoice_url})
+    for r in db.execute(_t("""
+        SELECT nosso_numero, regexp_replace(COALESCE(cpf_cnpj,''), '\\D', '', 'g') AS doc, valor_titulo, data_vencimento, status
+          FROM itau_boletos
+         WHERE regexp_replace(COALESCE(cpf_cnpj,''), '\\D', '', 'g') = ANY(:docs)
+           AND data_emissao > :ini AND data_emissao <= :ate
+         ORDER BY data_vencimento"""), {"docs": list(por_doc), "ini": ini, "ate": ate}):
+        cli = por_doc.get(r.doc)
+        if cli:
+            out[cli].append({"banco": "Itaú", "numero": str(r.nosso_numero), "valor": round(float(r.valor_titulo or 0), 2),
+                             "vencimento": r.data_vencimento.isoformat() if r.data_vencimento else None,
+                             "situacao": _SIT_ITAU.get((r.status or "").lower(), r.status), "url": None})
+    return out
+
+
 @router.get("/cycles/{cycle_id}/clients")
 def list_cycle_clients(
     cycle_id: int,
@@ -1097,6 +1162,12 @@ def list_cycle_clients(
             return f"{d[:3]}.{d[3:6]}.{d[6:9]}-{d[9:]}"
         return raw
 
+    cyc = db.query(BillingCycle).filter(BillingCycle.id == cycle_id).first()
+    try:
+        boletos = _boletos_do_ciclo(db, cyc, [r["id_smart"] for r in rows]) if cyc else {}
+    except Exception:                       # o vínculo com o boleto nunca derruba a lista do ciclo
+        logger.exception("boletos do ciclo %s", cycle_id)
+        boletos = {}
     items = []
     for r in rows:
         d = dict(r)
@@ -1119,6 +1190,7 @@ def list_cycle_clients(
             "due_date":          d["due_date"].isoformat() if d.get("due_date") else None,
             "boleto_url":        d.get("boleto_url"),
             "boleto_status":     d.get("boleto_status"),
+            "boletos":           boletos.get(d.get("id_smart"), []),
             "qtd_linhas_ativas": d.get("qtd_linhas_ativas"),
             "qtd_ativacoes":     d.get("qtd_ativacoes"),
             "qtd_cancelamentos": d.get("qtd_cancelamentos"),

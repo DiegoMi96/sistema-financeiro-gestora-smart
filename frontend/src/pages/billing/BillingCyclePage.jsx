@@ -353,6 +353,7 @@ export default function BillingCyclePage() {
                 { key: 'total_frete',        label: 'Frete' },
                 { key: 'total_mensageria',   label: 'Mensageria' },
                 { key: 'total_final',        label: 'Total' },
+                { key: 'boletos',            label: 'Boleto', boleto: true },
               ]
               const handleSort = (key) => {
                 if (sortCol === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -365,11 +366,11 @@ export default function BillingCyclePage() {
                 return sortDir === 'asc' ? av - bv : bv - av
               })
               return (<>
-            <div className="flex border-b border-gray-100 min-w-[1900px]" style={{background:'#F9FAFB'}}>
+            <div className="flex border-b border-gray-100 min-w-[2100px]" style={{background:'#F9FAFB'}}>
               {COLS.map(({ key, label, fixed }) => (
                 <div key={key}
-                  className={`${fixed ? 'w-56 shrink-0' : 'flex-1 min-w-0'} gs-th cursor-pointer select-none hover:text-gray-600`}
-                  onClick={() => handleSort(key)}>
+                  className={`${fixed ? 'w-56 shrink-0' : key === 'boletos' ? 'w-56 shrink-0' : 'flex-1 min-w-0'} gs-th cursor-pointer select-none hover:text-gray-600`}
+                  onClick={() => key !== 'boletos' && handleSort(key)}>
                   <span className="inline-flex items-center justify-center gap-1 w-full truncate">
                     <span className="text-gray-400 text-xs invisible">↕</span>
                     {label}
@@ -383,7 +384,7 @@ export default function BillingCyclePage() {
             {items.map(c => (
               <div key={c.id_smart}
                 onClick={() => navigate(`/faturamento/${cycleId}/cliente/${encodeURIComponent(c.id_smart)}`)}
-                className="flex px-0 py-3.5 border-b border-gray-100 last:border-0 hover:bg-gray-50 cursor-pointer text-sm items-center min-w-[1900px]">
+                className="flex px-0 py-3.5 border-b border-gray-100 last:border-0 hover:bg-gray-50 cursor-pointer text-sm items-center min-w-[2100px]">
                 <div className="w-56 shrink-0 px-4">
                   <p className="font-medium text-gray-800 truncate">{c.client_nome || c.id_smart}</p>
                   <p className="text-xs text-gray-400 font-mono">{c.id_smart}</p>
@@ -397,6 +398,22 @@ export default function BillingCyclePage() {
                 <div className="flex-1 min-w-0 text-center text-gray-700 truncate">{fmt(c.total_frete)}</div>
                 <div className="flex-1 min-w-0 text-center text-gray-700 truncate">{fmt(c.total_mensageria)}</div>
                 <div className="flex-1 min-w-0 text-center font-semibold text-gray-900 truncate">{fmt(c.total_final)}</div>
+                <div className="w-56 shrink-0 px-2 text-xs">
+                  {(c.boletos || []).length === 0
+                    ? <span className="text-gray-400" title="Nenhum boleto do Asaas ou do Itaú vinculado a este ciclo">Sem boleto</span>
+                    : (c.boletos || []).slice(0, 2).map(b => {
+                        const cor = b.situacao === 'Pago' ? 'bg-green-100 text-green-700' : b.situacao === 'Vencido' ? 'bg-red-100 text-red-700' : b.situacao === 'A vencer' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600'
+                        return (
+                          <div key={b.banco + b.numero} className="flex items-center gap-1.5 whitespace-nowrap" title={`${b.banco} nº ${b.numero} · vence ${b.vencimento ? b.vencimento.split('-').reverse().join('/') : '—'}`}>
+                            <span className="font-semibold text-gray-600">{b.banco}</span>
+                            <span className={`px-1.5 py-0.5 rounded-full font-bold ${cor}`}>{b.situacao}</span>
+                            <span className="text-gray-500">{fmt(b.valor)}</span>
+                            {b.url && <a href={b.url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="text-green-700 underline">ver</a>}
+                          </div>
+                        )
+                      })}
+                  {(c.boletos || []).length > 2 && <span className="text-gray-400">+{c.boletos.length - 2} boleto(s)</span>}
+                </div>
                 <div className="w-8 shrink-0 flex justify-end pr-2">
                   <ChevronRight size={16} className="text-gray-300" />
                 </div>
