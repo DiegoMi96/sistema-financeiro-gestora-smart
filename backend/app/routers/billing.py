@@ -1968,7 +1968,9 @@ def _validar_core(db, cycle_id, linhas):
         if no_asaas:
             avisos.append("já existe cobrança no Asaas no mês (" + ", ".join(f"R$ {p.value:,.2f}" for p in no_asaas[:2]).replace(",", "X").replace(".", ",").replace("X", ".") + ")")
         if d and d not in cli_asaas:
-            avisos.append("cliente não encontrado no Asaas (precisa estar cadastrado)")
+            from app.services.asaas_remessa import _documentos      # mesma busca do lançamento (ID ou CNPJ/CPF, com zero à esquerda)
+            if not any(x in cli_asaas for x in _documentos(cid or l["id"], l["cpf"])):
+                avisos.append("cliente não encontrado no Asaas nem pelo ID nem pelo CNPJ/CPF (precisa estar cadastrado)")
 
         situacao = "erro" if erros else ("atencao" if avisos else "ok")
         # Já tem boleto no Itaú ou cobrança no Asaas no mês → nasce desmarcado (risco de cobrança em duplicidade)
@@ -2268,6 +2270,7 @@ async def criar_cobrancas_asaas(
             "juros": ov_juros if ov_juros is not None else l["juros"],
             "multa": ov_multa if ov_multa is not None else l["multa"],
             "tmulta": (multa_tipo.strip() or l["tmulta"] or "PORCENTAGEM"),
+            "cpf": l.get("cpf") or "",
         }
         db.add(AsaasRemessaItem(
             job_id=job.id, cycle_id=cycle_id, id_smart=i["id_smart"], linha=i["linha"], ambiente=ambiente,

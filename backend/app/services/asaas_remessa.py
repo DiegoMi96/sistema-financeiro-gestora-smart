@@ -40,18 +40,39 @@ def _recontar(db, job):
     job.feitos = job.total - c.get("pendente", 0)
 
 
-async def _cliente_asaas(db, cliente, ambiente, it, nome, simular):
-    """Id do cliente no Asaas. Devolve (id, aviso). Produção: só usa quem já está cadastrado."""
-    dig = re.sub(r"\D", "", it.id_smart)
+def _documentos(id_smart: str, cpf_planilha: str = "") -> list:
+    """CNPJ/CPF candidatos do cliente: os dígitos do próprio ID (ss_<documento>) e a coluna "CPF ou CNPJ" da
+    planilha. Completa o zero à esquerda que o Excel corta (10 → CPF de 11, 13 → CNPJ de 14)."""
+    out = []
+    for raw in (id_smart, cpf_planilha):
+        d = re.sub(r"\D", "", str(raw or ""))
+        if len(d) in (10, 13):
+            d = d.zfill(len(d) + 1)
+        if len(d) in (11, 14) and d not in out:
+            out.append(d)
+    return out
+
+
+async def _cliente_asaas(db, cliente, ambiente, it, nome, simular, cpf_planilha=""):
+    """Id do cliente no Asaas. Devolve (id, aviso). Procura pelo ID (externalReference = ss_…) e, se não achar,
+    pelo CNPJ/CPF (pedido do Diego, 02/12/2026: a importação em massa do Asaas só lê o ID e não acha quem está
+    cadastrado sem ele). Produção: só usa quem já está cadastrado."""
+    docs = _documentos(it.id_smart, cpf_planilha)
+    ref = (it.id_smart or "").strip()
     cid = None
     if ambiente == "producao":
         row = db.execute(text("""
             SELECT asaas_id FROM asaas_customers_sync
-             WHERE external_reference = :e OR regexp_replace(cpf_cnpj, '\\D', '', 'g') = :d
-             ORDER BY synced_at DESC LIMIT 1"""), {"e": it.id_smart, "d": dig}).fetchone()
+             WHERE lower(external_reference) = lower(:e) OR regexp_replace(cpf_cnpj, '\\D', '', 'g') = ANY(:d)
+             ORDER BY (lower(external_reference) = lower(:e)) DESC, synced_at DESC LIMIT 1"""), {"e": ref, "d": docs or [""]}).fetchone()
         cid = row[0] if row else None
-    if not cid:
-        c = await cliente.find_customer(cpf_cnpj=dig)
+    for d in docs:
+        if cid:
+            break
+        c = await cliente.find_customer(cpf_cnpj=d)
+        cid = c["id"] if c else None
+    if not cid and ref:
+        c = await cliente.find_customer(external_reference=ref)
         cid = c["id"] if c else None
     if cid:
         return cid, None
@@ -59,11 +80,11 @@ async def _cliente_asaas(db, cliente, ambiente, it, nome, simular):
         if simular:
             return None, "cliente não existe no sandbox (seria criado só para o teste)"
         novo = await cliente.create_customer({
-            "name": (nome or f"Cliente {it.id_smart}")[:100], "cpfCnpj": dig,
+            "name": (nome or f"Cliente {it.id_smart}")[:100], "cpfCnpj": (docs or [re.sub(r"\D", "", it.id_smart)])[0],
             "externalReference": it.id_smart, "notificationDisabled": True,
         })
         return novo["id"], None
-    return None, "cliente não encontrado no Asaas (precisa estar cadastrado)"
+    return None, "cliente não encontrado no Asaas nem pelo ID nem pelo CNPJ/CPF (precisa estar cadastrado)"
 
 
 async def _processar_item(db, cliente, ambiente, job, cycle, it, nomes):
@@ -83,7 +104,7 @@ async def _processar_item(db, cliente, ambiente, job, cycle, it, nomes):
         it.erro = "já criada em execução anterior"
         return
 
-    cid, aviso = await _cliente_asaas(db, cliente, ambiente, it, nomes.get(it.id_smart), job.simular)
+    cid, aviso = await _cliente_asaas(db, cliente, ambiente, it, nomes.get(it.id_smart), job.simular, dados.get("cpf", ""))
     it.asaas_customer_id = cid
 
     # 2) já existe no Asaas com esta referência?
