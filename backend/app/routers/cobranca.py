@@ -184,6 +184,7 @@ def _env_dict(e: CobrancaEnvio) -> dict:
 
 @router.get("/envios")
 def listar_envios(status: Optional[str] = None, etapa: Optional[str] = None, canal: Optional[str] = None, search: str = "",
+                  origem: Optional[str] = None, hoje: bool = False, ordem: str = "vencimento", desc: bool = False,
                   page: int = Query(1, ge=1), limit: int = Query(50, ge=1, le=200),
                   current_user=_ler, db: Session = Depends(get_db)):
     q = db.query(CobrancaEnvio)
@@ -193,12 +194,18 @@ def listar_envios(status: Optional[str] = None, etapa: Optional[str] = None, can
         q = q.filter(CobrancaEnvio.etapa == etapa)
     if canal:
         q = q.filter(CobrancaEnvio.canal == canal)
+    if origem in ("asaas", "itau", "lancamento"):          # filtro "Banco" da Fila (v2)
+        q = q.filter(CobrancaEnvio.origem == origem)
+    if hoje:                                               # "Enviados hoje" (horário de Brasília)
+        q = q.filter(text("(cobranca_envios.enviado_em AT TIME ZONE 'America/Sao_Paulo')::date = :hj")).params(hj=svc.hoje_br())
     if search.strip():
         like = f"%{search.strip()}%"
         q = q.filter(CobrancaEnvio.nome.ilike(like) | CobrancaEnvio.id_smart.ilike(like) | CobrancaEnvio.destino.ilike(like))
     total = q.count()
     soma = q.with_entities(func.coalesce(func.sum(CobrancaEnvio.valor), 0)).scalar() if total else 0
-    itens = q.order_by(CobrancaEnvio.vencimento, CobrancaEnvio.id).offset((page - 1) * limit).limit(limit).all()
+    col = {"nome": CobrancaEnvio.nome, "valor": CobrancaEnvio.valor, "etapa": CobrancaEnvio.etapa, "status": CobrancaEnvio.status,
+           "destino": CobrancaEnvio.destino}.get(ordem, CobrancaEnvio.vencimento)
+    itens = q.order_by(col.desc().nulls_last() if desc else col.asc().nulls_last(), CobrancaEnvio.id).offset((page - 1) * limit).limit(limit).all()
     return {"total": total, "valor": round(float(soma or 0), 2), "page": page, "pages": max(1, -(-total // limit)),
             "itens": [_env_dict(e) for e in itens]}
 
@@ -221,7 +228,7 @@ def previa_envio(envio_id: int, current_user=_ler, db: Session = Depends(get_db)
         if est != "ok":
             return {"assunto": et.assunto, "corpo": f"Este aviso não será enviado agora: {dado}", "para": e.destino, "enviado": False, "anexo": None, "sem_boleto": est == "segurar"}
         m = svc.montar_email_lancamento(e, et, cfg, svc.hoje_br(), dado)
-        return {"assunto": m["assunto"], "corpo": m["texto"], "para": e.destino, "enviado": False,
+        return {"assunto": m["assunto"], "corpo": m["texto"], "html": svc.html_com_imagens(m["html"], m["inline"]), "para": e.destino, "enviado": False,
                 "anexo": ", ".join(a[0] for a in m["anexos"]) or None, "sem_boleto": False}
     anexo = None
     if e.origem == "itau" and et.anexa_boleto:
@@ -229,7 +236,7 @@ def previa_envio(envio_id: int, current_user=_ler, db: Session = Depends(get_db)
         if r:
             anexo = {"bytes": b"x", "linha": r[0]}
     m = svc.montar_email(e, et, cfg, svc.hoje_br(), anexo)
-    return {"assunto": m["assunto"], "corpo": m["texto"], "para": e.destino, "enviado": False,
+    return {"assunto": m["assunto"], "corpo": m["texto"], "html": svc.html_com_imagens(m["html"], m["inline"]), "para": e.destino, "enviado": False,
             "anexo": m["anexos"][0][0] if m["anexos"] else None,
             "sem_boleto": bool(et.anexa_boleto) and (e.status == "sem_boleto" or (e.origem == "itau" and not anexo) or (e.origem != "itau" and not (e.link or "").startswith("http")))}
 

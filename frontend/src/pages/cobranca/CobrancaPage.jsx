@@ -94,8 +94,8 @@ export default function CobrancaPage() {
 
       {tab === 'carteira' && <CarteiraTab key={preset?._k || 0} preset={preset} onChange={refresh} />}
       {tab === 'pend' && <div className="neutro"><PendenciasTab irCarteira={irCarteira} irAba={irAba} onChange={refresh} /></div>}
-      {!['carteira', 'pend'].includes(tab) && <div className="gs-card overflow-hidden">
-        {tab === 'fila' && <FilaTab resumo={r} onChange={refresh} />}
+      {tab === 'fila' && <div className="neutro"><FilaTab resumo={r} onChange={refresh} irAba={irAba} /></div>}
+      {!['carteira', 'pend', 'fila'].includes(tab) && <div className="gs-card overflow-hidden">
         {tab === 'regua' && <ReguaTab admin={admin} />}
         {tab === 'boletos' && <BoletosItauTab onChange={refresh} />}
         {tab === 'whatsapp' && <WhatsAppTab resumo={r} />}
