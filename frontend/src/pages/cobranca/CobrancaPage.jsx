@@ -95,13 +95,11 @@ export default function CobrancaPage() {
       {tab === 'carteira' && <CarteiraTab key={preset?._k || 0} preset={preset} onChange={refresh} />}
       {tab === 'pend' && <div className="neutro"><PendenciasTab irCarteira={irCarteira} irAba={irAba} onChange={refresh} /></div>}
       {tab === 'fila' && <div className="neutro"><FilaTab resumo={r} onChange={refresh} irAba={irAba} /></div>}
-      {!['carteira', 'pend', 'fila'].includes(tab) && <div className="gs-card overflow-hidden">
-        {tab === 'regua' && <ReguaTab admin={admin} />}
-        {tab === 'boletos' && <BoletosItauTab onChange={refresh} />}
-        {tab === 'whatsapp' && <WhatsAppTab resumo={r} />}
-        {tab === 'pausas' && <PausasTab onChange={refresh} />}
-        {tab === 'config' && admin && <ConfigTab onChange={refresh} />}
-      </div>}
+      {tab === 'regua' && <div className="gs-card overflow-hidden"><ReguaTab admin={admin} /></div>}
+      {tab === 'boletos' && <div className="neutro"><BoletosItauTab onChange={refresh} /></div>}
+      {tab === 'whatsapp' && <div className="neutro"><WhatsAppTab resumo={r} /></div>}
+      {tab === 'pausas' && <div className="neutro"><PausasTab onChange={refresh} /></div>}
+      {tab === 'config' && admin && <div className="neutro"><div className="card" style={{ padding: 0 }}><ConfigTab onChange={refresh} /></div></div>}
     </div>
   )
 }

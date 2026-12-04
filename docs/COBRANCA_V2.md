@@ -33,17 +33,20 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
 - [x] Coluna "Boleto" na lista de clientes do ciclo (commit eb2aa66, já pronto) sobe junto.
 
 ## PARTE 2 — Fila, Pendências e visual das outras abas
-- [ ] Fila de envios agrupada por cliente com coluna "O que falta" + cards (Prontos, Travados, Aprovados, Enviados hoje).
-- [ ] Aba **Pendências** (cards: sem e-mail, Itaú sem PDF, conferir com o ciclo, ciclo sem boleto, e-mails devolvidos,
+- [x] Fila de envios com coluna "O que falta" (+ botão que resolve) + cards (Prontos, Travados, Aprovados, Enviados hoje),
+      filtros Etapa/Situação/Canal/Banco/Buscar, ordenação e paginação no servidor (`/envios` ganhou `origem`, `hoje`,
+      `ordem`, `desc`), "Aprovar os N prontos", prévia com o HTML real do e-mail. **Uma linha por item** (o aviso de
+      lançamento já é 1 por cliente com N boletos; as outras etapas continuam 1 por boleto — agrupar exigiria mudar a fila).
+- [x] Aba **Pendências** (cards: sem e-mail, Itaú sem PDF, conferir com o ciclo, ciclo sem boleto, e-mails devolvidos,
       vencidos +7 dias, planilha do Itaú velha).
-- [ ] **E-mails devolvidos dentro de Pendências** (botão "Ver devolvidos" abre pop-up com cards + tabela + Liberar);
+- [x] **E-mails devolvidos dentro de Pendências** (botão "Ver devolvidos" abre pop-up com cards + tabela + Liberar);
       aba Devolvidos sai.
-- [ ] Régua, Boletos Itaú, WhatsApp, Pausas, Configuração: cards neutros (sem cor), busca na linha dos filtros,
-      tabelas com ordenação/paginação — **mesma função de hoje**, só layout.
-- [ ] Configuração: todos os campos com a mesma borda/fonte (hora, número, senha).
+- [x] Boletos Itaú, WhatsApp, Pausas, Configuração: cards neutros, filtros numa linha, tabelas com ordenação/paginação
+      — mesma função de hoje (`v2ui.jsx`: Filtros, useOrdem, Pager). WhatsApp e Boletos ordenam dentro da página.
+      **Régua ficou como está** (o Diego não quis mexer na Régua).
+- [x] Configuração: todos os campos com a mesma borda/fonte (inclui `input` sem `type`).
 
 ## Detalhes que a Parte 2 precisa saber
-- Aba "E-mails devolvidos" ainda existe na Parte 1 (sai na Parte 2, vai para dentro de Pendências).
 - Itens gerados pela Carteira têm `manual = true` (API da fila devolve `manual`) — mostrar na Fila nova.
 - CSS pronto em `frontend/src/pages/cobranca/cobranca.css` já tem `.rg-card`, `.pend-card`, `.cfg-*`, `.drop`, `.aviso-off`, `.neutro`.
 

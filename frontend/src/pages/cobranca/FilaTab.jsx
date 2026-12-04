@@ -51,7 +51,7 @@ export default function FilaTab({ resumo, onChange, irAba }) {
   const { data: et } = useQuery({ queryKey: ['cobranca-etapas'], queryFn: () => cobrancaApi.etapas().then(r => r.data), staleTime: 60000 })
   const nomes = Object.fromEntries((et?.etapas || []).map(e => [e.chave, e.nome]))
   const status = sit === 'travados' ? TRAVADOS : sit === 'hoje' ? 'enviado' : sit
-  const { data, isFetching } = useQuery({
+  const { data } = useQuery({
     queryKey: ['cobranca-envios', status, sit === 'hoje', etapa, canal, banco, busca, page, por, ord.k, ord.desc],
     queryFn: () => cobrancaApi.envios({ status: status || undefined, hoje: sit === 'hoje' || undefined, etapa: etapa || undefined, canal: canal || undefined,
       origem: banco || undefined, search: busca, page, limit: por, ordem: ord.k, desc: ord.desc || undefined }).then(r => r.data),
@@ -201,7 +201,7 @@ export default function FilaTab({ resumo, onChange, irAba }) {
               </td>
             </tr>
           })}
-          {!itens.length && <tr><td colSpan={9} className="c muted" style={{ padding: 30 }}>{isFetching ? 'Carregando…' : 'Nada com esses filtros.'}</td></tr>}
+          {!itens.length && <tr><td colSpan={9} className="c muted" style={{ padding: 30 }}>{!data ? 'Carregando…' : 'Nada com esses filtros.'}</td></tr>}
         </tbody>
       </table></div>
 

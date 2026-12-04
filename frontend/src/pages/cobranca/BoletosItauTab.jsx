@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { UploadCloud, FileText, Trash2, Search, CheckCircle2 } from 'lucide-react'
+import { UploadCloud, FileText, Trash2, CheckCircle2, Landmark, Paperclip, FileWarning } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { cobrancaApi } from '../../services/api'
-import { brl, dataBR, horaBR, Modal } from './ui'
+import { brl, dataBR, horaBR } from './ui'
+import { Card } from './CarteiraTab'
+import { Filtros, useOrdem, Pager } from './v2ui'
+
+const COLS = [
+  { k: 'cli', l: 'Cliente', v: b => b.pagador || '' },
+  { k: 'nn', l: 'Nº', v: b => +b.nosso_numero || 0 },
+  { k: 'venc', l: 'Vencimento', v: b => b.data_vencimento || '' },
+  { k: 'valor', l: 'Valor (R$)', r: true, v: b => b.valor_titulo || 0 },
+  { k: 'pdf', l: 'PDF', v: b => (b.tem_pdf ? 1 : 0) },
+]
 
 const ST = {
   ok:                  { rotulo: 'Pronto para vincular', cls: 'bg-green-50 text-green-700' },
@@ -32,14 +42,16 @@ export default function BoletosItauTab({ onChange }) {
   const [ciclo, setCiclo] = useState('')          // mês de emissão escolhido (obrigatório para subir PDFs)
   const [todos, setTodos] = useState(false)   // false = só o ciclo atual (vencimento de hoje em diante); true = inclui os já vencidos
   const [page, setPage] = useState(1)
+  const [por, setPor] = useState(50)
+  const { th, aplicar } = useOrdem('venc')
 
   const { data: ciclos } = useQuery({ queryKey: ['cobranca-boletos-itau-ciclos'], queryFn: () => cobrancaApi.ciclosBoletosItau().then(r => r.data), staleTime: 0 })
   useEffect(() => { if (!ciclo && ciclos?.length) setCiclo(ciclos[0].ciclo) }, [ciclos])  // eslint-disable-line react-hooks/exhaustive-deps
   const rotuloCiclo = (ciclos || []).find(c => c.ciclo === ciclo)?.rotulo || ''
   const { data, refetch } = useQuery({
-    queryKey: ['cobranca-boletos-itau', ciclo, busca, soSem, todos, page],
+    queryKey: ['cobranca-boletos-itau', ciclo, busca, soSem, todos, page, por],
     enabled: !!ciclo,
-    queryFn: () => cobrancaApi.boletosItau({ search: busca, so_sem_pdf: soSem, escopo: todos ? 'todos' : 'ciclo', ciclo, page, limit: 50 }).then(r => r.data),
+    queryFn: () => cobrancaApi.boletosItau({ search: busca, so_sem_pdf: soSem, escopo: todos ? 'todos' : 'ciclo', ciclo, page, limit: por }).then(r => r.data),
     staleTime: 0, placeholderData: prev => prev,
   })
   const { data: semPdf } = useQuery({
@@ -86,36 +98,42 @@ export default function BoletosItauTab({ onChange }) {
     try { await cobrancaApi.removerBoletoItau(nosso); toast.success('PDF removido'); refetch(); qc.invalidateQueries({ queryKey: ['cobranca-boletos-itau-sem'] }); qc.invalidateQueries({ queryKey: ['cobranca-boletos-itau-ciclos'] }); onChange() } catch { toast.error('Erro ao remover') }
   }
 
+  const cicloSel = (ciclos || []).find(c => c.ciclo === ciclo)
   const itens = analise?.itens || []
   const prontos = itens.filter(i => (i.status === 'ok' && analise.modo === 'analisar') || manual[i.arquivo]).length
   const precisaManual = i => ['divergente', 'ambiguo', 'sem_correspondencia', 'ilegivel', 'outro_ciclo'].includes(i.status)
 
   return (
-    <div className="p-5 space-y-5">
-      <div className="max-w-3xl space-y-1">
-        <p className="text-sm text-gray-700">O e-mail de cobrança do Itaú sempre leva o <b>boleto em PDF anexado</b>. Baixe os boletos no portal do Itaú e suba aqui (vários PDFs ou um ZIP): o sistema descobre de qual boleto é cada um pelo <b>CNPJ do pagador, vencimento e valor</b> e mostra o resultado para você conferir <b>antes</b> de gravar.</p>
-        <p className="text-xs text-gray-500">Boleto sem PDF fica como “Aguardando boleto” na Fila e o e-mail não é enviado até o PDF estar aqui.</p>
+    <div>
+      <div className="kc" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
+        <Card k="tot" icon={<Landmark />} titulo="Em aberto no ciclo" valor={String(cicloSel?.abertos ?? 0)} sub={ciclo ? `ciclo de ${rotuloCiclo}` : 'escolha o ciclo'} itens={null}
+          dica={<><b>O que é</b>Boletos do Itaú em aberto do ciclo escolhido, vindos da planilha que o analista sobe no Painel.</>} />
+        <Card k="av" icon={<Paperclip />} titulo="Com PDF" valor={String(Math.max(0, (cicloSel?.abertos ?? 0) - (cicloSel?.sem_pdf ?? 0)))} sub="prontos para o e-mail" alvo="com" ativo={soSem ? 'sem' : 'com'} onTop={() => { setSoSem(false); setPage(1) }}
+          dica={<><b>O que é</b>Boletos que já têm o PDF vinculado — o e-mail sai com ele anexado.</>} />
+        <Card k="hj" icon={<FileWarning />} titulo="Aguardando PDF" valor={String(cicloSel?.sem_pdf ?? 0)} sub="o e-mail fica travado" alvo="sem" ativo={soSem ? 'sem' : 'com'} onTop={() => { setSoSem(true); setPage(1) }}
+          dica={<><b>O que é</b>Boletos sem PDF: ficam como “Aguardando boleto” na Fila e o e-mail não sai. Suba os PDFs abaixo para liberar.</>} />
       </div>
 
-      <div className="max-w-xl">
-        <label className="text-xs text-gray-600 block">A qual ciclo pertencem estes boletos? <span className="text-gray-400">(mês de emissão — obrigatório)</span>
-          <select value={ciclo} onChange={e => { setCiclo(e.target.value); setManual({}); setAnalise(null); setArquivos([]); setPage(1) }} disabled={ocupado || !(ciclos || []).length}
-            className="w-full border border-gray-200 rounded-lg p-2 text-sm mt-1 text-gray-800">
-            {!(ciclos || []).length && <option value="">Nenhum boleto do Itaú em aberto — suba a planilha do Itaú primeiro</option>}
-            {(ciclos || []).map(c => <option key={c.ciclo} value={c.ciclo}>Ciclo de {c.rotulo} — {c.abertos} em aberto · {c.sem_pdf} sem PDF</option>)}
-          </select>
-        </label>
-        <p className="text-xs text-gray-400 mt-1">O sistema só liga o PDF a um boleto <b>deste ciclo</b>. Se um PDF for de outro ciclo, ele avisa e não grava.</p>
-      </div>
-
-      <div className="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center">
-        <input ref={inputRef} type="file" accept=".pdf,.zip" multiple className="hidden" onChange={escolher} />
-        <button onClick={() => inputRef.current?.click()} disabled={ocupado || !ciclo} className="gs-btn gs-btn-dark inline-flex items-center gap-2 disabled:opacity-50"><UploadCloud size={15} /> {ocupado ? 'Lendo…' : ciclo ? `Escolher PDFs ou ZIP do ciclo de ${rotuloCiclo}` : 'Escolha o ciclo acima'}</button>
-        <p className="text-xs text-gray-400 mt-2">Até 2 MB por PDF · só PDFs de boleto · nada é gravado antes da sua confirmação</p>
+      <div className="card up-card">
+        <div className="up-row">
+          <div className="fld" style={{ width: 300 }}><label>Ciclo dos boletos <span className="muted" style={{ fontWeight: 400 }}>(mês de emissão)</span></label>
+            <select value={ciclo} onChange={e => { setCiclo(e.target.value); setManual({}); setAnalise(null); setArquivos([]); setPage(1) }} disabled={ocupado || !(ciclos || []).length}>
+              {!(ciclos || []).length && <option value="">Nenhum boleto do Itaú em aberto — suba a planilha do Itaú primeiro</option>}
+              {(ciclos || []).map(c => <option key={c.ciclo} value={c.ciclo}>{c.rotulo} — {c.abertos} em aberto · {c.sem_pdf} sem PDF</option>)}
+            </select>
+            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>O PDF só é ligado a um boleto deste ciclo; de outro ciclo, avisa e não grava.</div></div>
+          <div className="drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!ciclo || ocupado) return; escolher({ target: { files: e.dataTransfer.files, value: '' } }) }}>
+            <input ref={inputRef} type="file" accept=".pdf,.zip" multiple className="hidden" onChange={escolher} />
+            <div className="ic"><UploadCloud /></div>
+            <div><b>{ocupado ? 'Lendo os arquivos…' : 'Solte aqui os PDFs ou o ZIP dos boletos'}</b> <span className="muted">ou</span>{' '}
+              <button className="btn link" disabled={ocupado || !ciclo} onClick={() => inputRef.current?.click()}>escolha os arquivos</button>
+              <div className="muted" style={{ marginTop: 2, fontSize: 12.5 }}>Até 2 MB por PDF · só PDFs de boleto · o sistema liga cada PDF pelo CNPJ do pagador, vencimento e valor · nada é gravado antes da sua confirmação</div></div>
+          </div>
+        </div>
       </div>
 
       {analise && (
-        <div className="border border-gray-100 rounded-xl overflow-hidden">
+        <div className="border border-gray-100 rounded-xl overflow-hidden bg-white" style={{ marginTop: 12 }}>
           <div className="px-4 py-3 bg-gray-50 flex items-center gap-3 flex-wrap text-sm">
             <span className="font-medium text-gray-800">{analise.modo === 'vincular' ? 'Resultado' : 'Conferência'}: {analise.total} arquivo(s)</span>
             {Object.entries(analise.resumo).map(([k, n]) => <span key={k} className={`text-xs px-2 py-0.5 rounded-full ${(ST[k] || {}).cls}`}>{n} {(ST[k] || {}).rotulo || k}</span>)}
@@ -152,35 +170,36 @@ export default function BoletosItauTab({ onChange }) {
         </div>
       )}
 
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-semibold text-gray-800">Boletos do Itaú em aberto {data ? <span className="text-gray-400 font-normal">· ciclo de {rotuloCiclo} · {data.total} {todos ? 'na lista' : 'a vencer'} · {data.sem_pdf} sem PDF</span> : null}</p>
-          <label className="text-xs text-gray-600 flex items-center gap-1.5 cursor-pointer ml-auto"><input type="checkbox" checked={todos} onChange={e => { setTodos(e.target.checked); setPage(1) }} /> incluir já vencidos</label>
-          <label className="text-xs text-gray-600 flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={soSem} onChange={e => { setSoSem(e.target.checked); setPage(1) }} /> só os sem PDF</label>
-          <div className="relative"><Search size={13} className="absolute left-2.5 top-2.5 text-gray-400" /><input value={busca} onChange={e => { setBusca(e.target.value); setPage(1) }} placeholder="Cliente, CNPJ ou nº" className="text-xs border border-gray-200 rounded-lg pl-7 pr-2 py-1.5 w-52" /></div>
-        </div>
+      <div style={{ marginTop: 14 }}>
+        <Filtros
+          campos={[
+            { l: 'Mostrar', ico: 'sit', el: <div className="seg"><button className={soSem ? 'on' : ''} onClick={() => { setSoSem(true); setPage(1) }}>Aguardando PDF</button><button className={!soSem ? 'on' : ''} onClick={() => { setSoSem(false); setPage(1) }}>Todos</button></div> },
+            { l: 'Vencimento', ico: 'cal', el: <select value={todos ? 'todos' : 'ciclo'} onChange={e => { setTodos(e.target.value === 'todos'); setPage(1) }} style={{ width: '100%', minWidth: 0 }}><option value="ciclo">De hoje em diante</option><option value="todos">Incluir já vencidos</option></select> },
+            { l: 'Buscar', ico: 'busca', el: <input type="text" value={busca} onChange={e => { setBusca(e.target.value); setPage(1) }} placeholder="Cliente, CNPJ ou nº" style={{ width: '100%', minWidth: 0 }} /> },
+          ]}
+          tags={[...(!soSem ? [['Mostrar: todos', () => setSoSem(true)]] : []), ...(todos ? [['Incluindo vencidos', () => setTodos(false)]] : []), ...(busca ? [['Busca: ' + busca, () => setBusca('')]] : [])]}
+          limpar={() => { setSoSem(true); setTodos(false); setBusca(''); setPage(1) }} vazio="Mostrando os boletos a vencer que aguardam PDF." />
         {data && !todos && data.vencidos_sem_pdf > 0 && (
-          <p className="text-xs text-gray-500">{data.vencidos_sem_pdf} boleto(s) já vencido(s) deste ciclo sem PDF ficaram de fora da lista: o PDF só é usado no Lançamento e no Vencimento, e o aviso de atraso e o de bloqueio saem só com texto. Marque “incluir já vencidos” para vê-los.</p>
+          <div className="muted" style={{ fontSize: 12.5, margin: '0 0 10px' }}>{data.vencidos_sem_pdf} boleto(s) já vencido(s) deste ciclo sem PDF ficaram de fora: o PDF só é usado no Lançamento e no Vencimento; atraso e bloqueio saem só com texto. Escolha “Incluir já vencidos” para vê-los.</div>
         )}
-        <div className="overflow-x-auto border border-gray-100 rounded-lg">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-xs text-gray-500"><tr><th className="text-left px-3 py-2">Cliente</th><th className="text-left px-3 py-2">Nº</th><th className="text-left px-3 py-2">Vencimento</th><th className="text-right px-3 py-2">Valor</th><th className="text-left px-3 py-2">PDF</th><th className="w-20" /></tr></thead>
-            <tbody>
-              {(data?.itens || []).length === 0 && <tr><td colSpan={6} className="px-3 py-10 text-center text-gray-400">{soSem ? 'Nenhum boleto aguardando PDF.' : 'Nenhum boleto.'}</td></tr>}
-              {(data?.itens || []).map(b => (
-                <tr key={b.nosso_numero} className="border-t border-gray-100">
-                  <td className="px-3 py-2 text-gray-800 truncate max-w-[260px]">{b.pagador}</td>
-                  <td className="px-3 py-2 text-gray-600">{b.nosso_numero}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{dataBR(b.data_vencimento)}</td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap">{brl(b.valor_titulo)}</td>
-                  <td className="px-3 py-2">{b.tem_pdf ? <span className="text-xs text-green-700">✓ {b.arquivo_nome || 'PDF'}{b.vinculo === 'manual' ? ' (manual)' : ''}<span className="text-gray-400"> · {horaBR(b.enviado_em)}</span></span> : <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">sem PDF</span>}</td>
-                  <td className="px-3 py-2"><div className="flex gap-1.5 justify-end text-gray-400">{b.tem_pdf && <><button title="Ver PDF" onClick={() => verPdf(b.nosso_numero)} className="hover:text-gray-800"><FileText size={15} /></button><button title="Remover PDF" onClick={() => remover(b.nosso_numero)} className="hover:text-red-600"><Trash2 size={15} /></button></>}</div></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {data && data.pages > 1 && <div className="flex justify-end items-center gap-2 text-xs text-gray-500"><button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border border-gray-200 rounded disabled:opacity-40">‹</button>{page} / {data.pages}<button disabled={page >= data.pages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border border-gray-200 rounded disabled:opacity-40">›</button></div>}
+        <div className="tbl"><table>
+          <thead><tr>{COLS.map(th)}<th className="r">Ações</th></tr></thead>
+          <tbody>
+            {(data?.itens || []).length === 0 && <tr><td colSpan={6} className="c muted" style={{ padding: 30 }}>{soSem ? 'Nenhum boleto aguardando PDF.' : 'Nenhum boleto.'}</td></tr>}
+            {aplicar(data?.itens || [], COLS).map(b => (
+              <tr key={b.nosso_numero}>
+                <td><b>{b.pagador}</b></td>
+                <td><span className="mono">{b.nosso_numero}</span></td>
+                <td style={{ whiteSpace: 'nowrap' }}>{dataBR(b.data_vencimento)}</td>
+                <td className="r"><b>{brl(b.valor_titulo)}</b></td>
+                <td>{b.tem_pdf ? <><span className="badge b-g">✓ Vinculado{b.vinculo === 'manual' ? ' (manual)' : ''}</span><div className="muted" style={{ fontSize: 12 }}>{b.arquivo_nome || 'PDF'} · {horaBR(b.enviado_em)}</div></> : <span className="badge b-a">Falta o PDF</span>}</td>
+                <td className="r" style={{ whiteSpace: 'nowrap' }}>{b.tem_pdf && <><button className="btn link sm" onClick={() => verPdf(b.nosso_numero)}><FileText size={13} /> ver PDF</button>{' '}<button className="btn link sm" style={{ color: '#991B1B' }} onClick={() => remover(b.nosso_numero)}><Trash2 size={13} /> remover</button></>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        {data && <Pager page={page} pages={data.pages || 1} total={data.total} por={por} setPor={setPor} setPage={setPage}
+          info={`${data.total} ${todos ? 'na lista' : 'a vencer'} · ${data.sem_pdf} sem PDF · ciclo de ${rotuloCiclo}`} />}
       </div>
     </div>
   )

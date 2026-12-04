@@ -1,27 +1,38 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, Check, X } from 'lucide-react'
+import { Check, X, HelpCircle, Clock, CheckCircle2, XCircle, PhoneOff, MessageCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { cobrancaApi } from '../../services/api'
 import { horaBR } from './ui'
+import { Card } from './CarteiraTab'
+import { Filtros, useOrdem, Pager } from './v2ui'
 
 const ST = {
-  aceitou:         { rotulo: 'Autorizou', cls: 'bg-green-50 text-green-700' },
-  pedido_enviado:  { rotulo: 'Aguardando resposta', cls: 'bg-amber-50 text-amber-800' },
-  respondeu_outro: { rotulo: 'Respondeu outra coisa', cls: 'bg-blue-50 text-blue-700' },
-  recusou:         { rotulo: 'Não quer WhatsApp', cls: 'bg-gray-100 text-gray-600' },
-  sem_whatsapp:    { rotulo: 'Número sem WhatsApp', cls: 'bg-red-50 text-red-700' },
+  aceitou:         { rotulo: 'Autorizou', cls: 'b-g' },
+  pedido_enviado:  { rotulo: 'Aguardando resposta', cls: 'b-b' },
+  respondeu_outro: { rotulo: 'Respondeu outra coisa', cls: 'b-a' },
+  recusou:         { rotulo: 'Não quer WhatsApp', cls: 'b-r' },
+  sem_whatsapp:    { rotulo: 'Número sem WhatsApp', cls: 'b-x' },
 }
-const FILTROS = [['', 'Todos'], ['respondeu_outro', 'Precisam de decisão'], ['pedido_enviado', 'Aguardando'], ['aceitou', 'Autorizaram'], ['recusou', 'Recusaram'], ['sem_whatsapp', 'Sem WhatsApp']]
+const FILTROS = [['', 'Todas'], ['respondeu_outro', 'Precisam de decisão'], ['pedido_enviado', 'Aguardando resposta'], ['aceitou', 'Autorizou'], ['recusou', 'Não quer WhatsApp'], ['sem_whatsapp', 'Número sem WhatsApp']]
+const COLS = [
+  { k: 'nome', l: 'Cliente', v: a => a.nome },
+  { k: 'tel', l: 'Telefone', v: a => a.telefone },
+  { k: 'st', l: 'Situação', v: a => a.status },
+  { k: 'resp', l: 'Resposta do cliente', v: a => a.respondido_em || '' },
+]
 
+// Aba WhatsApp (layout v2, neutro): autorizações de cada cliente. Mesmas funções de antes.
 export default function WhatsAppTab({ resumo }) {
   const qc = useQueryClient()
   const [st, setSt] = useState('')
   const [busca, setBusca] = useState('')
   const [page, setPage] = useState(1)
+  const [por, setPor] = useState(50)
+  const { th, aplicar } = useOrdem('nome')
   const { data } = useQuery({
-    queryKey: ['cobranca-autorizacoes', st, busca, page],
-    queryFn: () => cobrancaApi.autorizacoes({ status: st || undefined, search: busca, page, limit: 50 }).then(r => r.data),
+    queryKey: ['cobranca-autorizacoes', st, busca, page, por],
+    queryFn: () => cobrancaApi.autorizacoes({ status: st || undefined, search: busca, page, limit: por }).then(r => r.data),
     staleTime: 0, placeholderData: prev => prev,
   })
   const wa = resumo?.whatsapp
@@ -35,57 +46,49 @@ export default function WhatsAppTab({ resumo }) {
     try { await cobrancaApi.decidirAutorizacao(id, status, motivo); toast.success(status === 'aceitou' ? 'Marcado como autorizado' : 'Marcado como não quer WhatsApp'); qc.invalidateQueries({ queryKey: ['cobranca-autorizacoes'] }); qc.invalidateQueries({ queryKey: ['cobranca-resumo'] }) }
     catch (e) { toast.error(e.response?.data?.detail || 'Erro ao salvar') }
   }
-  const Card = ({ rotulo, v, cls = '' }) => <div className="bg-gray-50 rounded-lg p-3"><p className="text-xs text-gray-500">{rotulo}</p><p className={`text-xl font-semibold mt-0.5 ${cls}`}>{v ?? 0}</p></div>
+  const filtra = k => { setSt(st === k ? '' : k); setPage(1) }
+  const itens = aplicar(data?.itens || [], COLS)
+  const n = v => String(v ?? 0)
 
   return (
-    <div className="p-5 space-y-4">
-      <p className="text-sm text-gray-600 max-w-3xl">
-        Antes da primeira cobrança por WhatsApp, o cliente recebe um pedido de autorização (uma vez só). Quem responde <b>SIM</b> passa a receber também por WhatsApp.
-        Quem responde <b>NÃO</b> ou <b>SAIR</b>, não responde ou não tem WhatsApp continua recebendo <b>só por e-mail</b>, que é sempre obrigatório.
-      </p>
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <Card rotulo="Autorizaram" v={c.aceitou} cls="text-green-600" />
-        <Card rotulo="Aguardando resposta" v={c.pedido_enviado} cls="text-amber-600" />
-        <Card rotulo="Precisam de decisão" v={c.respondeu_outro} cls="text-blue-600" />
-        <Card rotulo="Recusaram" v={c.recusou} />
-        <Card rotulo="Sem WhatsApp" v={c.sem_whatsapp} />
+    <div>
+      {!wa?.ativo && <div className="aviso-off"><MessageCircle /><div><b>WhatsApp desligado.</b> Os pedidos de autorização e as mensagens só saem quando ligar em Configuração e cadastrar os templates aprovados na Umbler. O e-mail é sempre obrigatório; o WhatsApp é adicional, só para quem autorizou.</div></div>}
+      <div className="kc c5">
+        <Card k="hj" icon={<HelpCircle />} titulo="Precisam de decisão" valor={n(c.respondeu_outro)} sub="responderam outra coisa" alvo="respondeu_outro" ativo={st} onTop={() => filtra('respondeu_outro')} dica={<><b>O que é</b>Clientes que responderam algo que não é Sim nem Não. O analista lê e decide.</>} />
+        <Card k="tot" icon={<Clock />} titulo="Aguardando" valor={n(c.pedido_enviado)} sub="pedido enviado" alvo="pedido_enviado" ativo={st} onTop={() => filtra('pedido_enviado')} dica={<><b>O que é</b>Já receberam o pedido de autorização e ainda não responderam.</>} />
+        <Card k="av" icon={<CheckCircle2 />} titulo="Autorizaram" valor={n(c.aceitou)} sub="recebem pelo WhatsApp" alvo="aceitou" ativo={st} onTop={() => filtra('aceitou')} dica={<><b>O que é</b>Aceitaram receber cobrança pelo WhatsApp, além do e-mail.</>} />
+        <Card k="ve" icon={<XCircle />} titulo="Recusaram" valor={n(c.recusou)} sub="só e-mail" alvo="recusou" ativo={st} onTop={() => filtra('recusou')} dica={<><b>O que é</b>Não querem WhatsApp. Só um gestor pode mudar isso.</>} />
+        <Card k="tot" icon={<PhoneOff />} titulo="Sem WhatsApp" valor={n(c.sem_whatsapp)} sub="número não tem WhatsApp" alvo="sem_whatsapp" ativo={st} onTop={() => filtra('sem_whatsapp')} dica={<><b>O que é</b>O telefone do cadastro não tem WhatsApp. Corrija em Clientes.</>} />
       </div>
-      <div className="flex flex-wrap gap-2 items-center">
-        {FILTROS.map(([k, l]) => <button key={k} onClick={() => { setSt(k); setPage(1) }} className={`text-xs px-3 py-1.5 rounded-full border ${st === k ? 'bg-gray-800 text-white border-gray-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{l}</button>)}
-        <div className="relative ml-auto"><Search size={13} className="absolute left-2.5 top-2.5 text-gray-400" />
-          <input value={busca} onChange={e => { setBusca(e.target.value); setPage(1) }} placeholder="Buscar cliente" className="text-xs border border-gray-200 rounded-lg pl-7 pr-2 py-1.5 w-52" /></div>
-      </div>
-      <div className="overflow-x-auto border border-gray-100 rounded-lg">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-500"><tr><th className="text-left px-3 py-2">Cliente</th><th className="text-left px-3 py-2">Telefone</th><th className="text-left px-3 py-2">Situação</th><th className="text-left px-3 py-2">Resposta do cliente</th><th className="w-44" /></tr></thead>
-          <tbody>
-            {(data?.itens || []).length === 0 && <tr><td colSpan={5} className="px-3 py-10 text-center text-gray-400">Nenhum cliente nesta lista ainda. Os pedidos de autorização aparecem aqui depois de enviados.</td></tr>}
-            {(data?.itens || []).map(a => {
-              const s = ST[a.status] || { rotulo: a.status, cls: 'bg-gray-100 text-gray-600' }
-              return (
-                <tr key={a.id_smart} className="border-t border-gray-100">
-                  <td className="px-3 py-2"><p className="text-gray-800 truncate max-w-[240px]">{a.nome}</p><p className="text-xs text-gray-400">{a.id_smart}</p></td>
-                  <td className="px-3 py-2 text-gray-600 whitespace-nowrap">{a.telefone || '—'}</td>
-                  <td className="px-3 py-2"><span className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${s.cls}`}>{s.rotulo}</span>{a.origem === 'manual' && <p className="text-xs text-gray-400 mt-0.5">marcado pelo analista</p>}</td>
-                  <td className="px-3 py-2 text-gray-600"><p className="truncate max-w-[260px]" title={a.resposta_texto}>{a.resposta_texto || '—'}</p>{a.respondido_em && <p className="text-xs text-gray-400">{horaBR(a.respondido_em)}</p>}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1.5 justify-end">
-                      {a.status !== 'aceitou' && <button onClick={() => decidir(a.id_smart, 'aceitou')} className="text-xs px-2 py-1 rounded-lg border border-green-200 text-green-700 hover:bg-green-50 flex items-center gap-1"><Check size={12} /> Autorizou</button>}
-                      {a.status !== 'recusou' && <button onClick={() => decidir(a.id_smart, 'recusou')} className="text-xs px-2 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 flex items-center gap-1"><X size={12} /> Não quer</button>}
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-      {data && data.pages > 1 && (
-        <div className="flex justify-end items-center gap-2 text-xs text-gray-500">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border border-gray-200 rounded disabled:opacity-40">‹</button>{page} / {data.pages}
-          <button disabled={page >= data.pages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border border-gray-200 rounded disabled:opacity-40">›</button>
-        </div>
-      )}
+      <Filtros
+        campos={[
+          { l: 'Situação', ico: 'sit', el: <select value={st} onChange={e => { setSt(e.target.value); setPage(1) }} style={{ width: '100%', minWidth: 0 }}>{FILTROS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> },
+          { l: 'Buscar', ico: 'busca', el: <input type="text" value={busca} placeholder="Buscar cliente" onChange={e => { setBusca(e.target.value); setPage(1) }} style={{ width: '100%', minWidth: 0 }} /> },
+        ]}
+        tags={[...(st ? [['Situação: ' + FILTROS.find(f => f[0] === st)[1], () => setSt('')]] : []), ...(busca ? [['Busca: ' + busca, () => setBusca('')]] : [])]}
+        limpar={() => { setSt(''); setBusca(''); setPage(1) }} />
+      <div className="tbl"><table>
+        <thead><tr>{COLS.map(th)}<th className="r">Ações</th></tr></thead>
+        <tbody>
+          {!itens.length && <tr><td colSpan={5} className="c muted" style={{ padding: 30 }}>{!data ? 'Carregando…' : 'Nenhum cliente nesta lista ainda. Os pedidos de autorização aparecem aqui depois de enviados.'}</td></tr>}
+          {itens.map(a => {
+            const s = ST[a.status] || { rotulo: a.status, cls: 'b-x' }
+            return (
+              <tr key={a.id_smart}>
+                <td><b>{a.nome}</b><div className="muted" style={{ fontSize: 12 }}>{a.id_smart}</div></td>
+                <td style={{ whiteSpace: 'nowrap' }}>{a.telefone || '—'}</td>
+                <td><span className={`badge ${s.cls}`}>{s.rotulo}</span>{a.origem === 'manual' && <div className="muted" style={{ fontSize: 12 }}>marcado pelo analista</div>}</td>
+                <td style={{ maxWidth: 300, whiteSpace: 'normal' }}>{a.resposta_texto ? `“${a.resposta_texto}”` : <span className="muted">—</span>}{a.respondido_em && <div className="muted" style={{ fontSize: 12 }}>{horaBR(a.respondido_em)}</div>}</td>
+                <td className="r" style={{ whiteSpace: 'nowrap' }}>
+                  {a.status !== 'aceitou' && <button className="btn sm g" onClick={() => decidir(a.id_smart, 'aceitou')}><Check size={12} />Autorizou</button>}{' '}
+                  {a.status !== 'recusou' && <button className="btn sm" onClick={() => decidir(a.id_smart, 'recusou')}><X size={12} />Não quer</button>}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table></div>
+      {data && <Pager page={page} pages={data.pages || 1} total={data.total} por={por} setPor={setPor} setPage={setPage} />}
     </div>
   )
 }
