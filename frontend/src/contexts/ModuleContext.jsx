@@ -25,15 +25,17 @@ export const MODULES = [
     // mesmo com can_view_faturamento=False. Ver App.jsx e AcessosPage.jsx.
     permission:  'can_view_faturamento',
     nav: [
-      { to: '/dashboard', label: 'Painel', permission: 'can_view_dashboard' },
-      { to: '/faturamento',        label: 'Faturamento',      permission: 'can_view_fat_ciclos' },
-      { to: '/ajustes',            label: 'Ajustes',          permission: 'can_edit_billing' },
-      { to: '/atencao',            label: 'Atenção',          permission: 'can_edit_billing' },
-      { to: '/clientes',           label: 'Clientes',         permission: 'can_view_fat_clientes' },
-      { to: '/cobranca',           label: 'Cobrança',         permission: 'can_edit_billing' },
-      { to: '/comissao-analistas',  label: 'Comissionamento',  permission: 'can_view_fat_comissao' },
-      { to: '/configuracoes',      label: 'Configurações',    permission: 'can_manage_users' },
-      { to: '/lancamento-asaas',   label: 'Lançamento Asaas', permission: 'can_approve_billing' },
+      // Menu reorganizado em seções (04/12/2026, pedido do Diego). `section` só vale
+      // para este módulo; os outros seguem NAV_SECTIONS do Layout.jsx.
+      { to: '/dashboard',          label: 'Painel',                         section: 'PAINÉIS',          permission: 'can_view_dashboard' },
+      { to: '/faturamento',        label: 'Faturamento',                    section: 'FATURAMENTO',      permission: 'can_view_fat_ciclos' },
+      { to: '/ajustes',            label: 'Regras de Faturamento',          section: 'FATURAMENTO',      permission: 'can_edit_billing' },
+      { to: '/lancamento-asaas',   label: 'Importação de Boletos – Asaas',  section: 'FATURAMENTO',      permission: 'can_approve_billing' },
+      { to: '/cobranca',           label: 'Comunicação de Cobrança',        section: 'CONTAS A RECEBER', permission: 'can_edit_billing' },
+      { to: '/atencao',            label: 'Contestações de Cobrança',       section: 'CONTAS A RECEBER', permission: 'can_edit_billing' },
+      { to: '/comissao-analistas', label: 'Comissionamento',                section: 'CONTAS A RECEBER', permission: 'can_view_fat_comissao' },
+      { to: '/clientes',           label: 'Clientes',                       section: 'CADASTROS',        permission: 'can_view_fat_clientes' },
+      { to: '/configuracoes',      label: 'Configurações',                  section: 'ADMINISTRAÇÃO',    permission: 'can_manage_users' },
     ],
   },
   /* Contestação — removida do grid "por enquanto" (31/07/2026). Descomentar

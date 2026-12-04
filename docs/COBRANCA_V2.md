@@ -51,3 +51,10 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
 - Sugestões de configuração ao Diego: "Avisar boletos emitidos a partir de" = 20/11/2026, janela 15 dias, decidir Lembrete.
 - Conferência usa a emissão para achar o ciclo; ciclo 10/2026 tem data_fim 31/10 → Itaú emitido ~20/10 cai no ciclo 09 ("boleto a mais"). Perguntar ao Diego se a conferência deve usar a competência (como a Carteira).
 - Sync do Asaas só atualiza vencimentos do mês atual e anterior: boleto aberto mais antigo pode estar desatualizado.
+
+## Menu do Faturamento (04/12/2026, junto da Parte 2)
+- [x] Seções PAINÉIS / FATURAMENTO / CONTAS A RECEBER / CADASTROS / ADMINISTRAÇÃO (campo `section` no item do
+      `ModuleContext`, só no Faturamento; outros módulos seguem `NAV_SECTIONS`), barra verde no título, separador
+      entre seções, ícone em quadrado cinza arredondado, menu 240px (nome longo quebra linha).
+- Nomes (decididos pelo Diego): Ajustes → **Regras de Faturamento**; Atenção → **Contestações de Cobrança**;
+  Cobrança → **Comunicação de Cobrança**; Lançamento Asaas → **Importação de Boletos – Asaas**. Rotas não mudaram.

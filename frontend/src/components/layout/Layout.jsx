@@ -49,11 +49,14 @@ const NAV_SECTIONS = {
 const PAGE_TITLES = {
   '/faturamento':     'Faturamento',
   '/clientes':        'Clientes',
-  '/ajustes':         'Ajustes',
+  '/ajustes':         'Regras de Faturamento',
+  '/atencao':         'Contestações de Cobrança',
+  '/cobranca':        'Comunicação de Cobrança',
+  '/comissao-analistas': 'Comissionamento',
   '/dashboard':       'Dashboard',
   '/usuarios':        'Usuários',
   '/configuracoes':   'Configurações',
-  '/lancamento-asaas': 'Lançamento de boletos (Asaas)',
+  '/lancamento-asaas': 'Importação de Boletos – Asaas',
   '/contestacao':     'Contestação',
 }
 
@@ -118,7 +121,7 @@ export default function Layout() {
   const grouped  = navItems.reduce((acc, item) => {
     if (item.permission && !can(item.permission)) return acc
     if (item.roles    && !item.roles.includes(user?.role)) return acc
-    const section = NAV_SECTIONS[item.to] || 'MENU'
+    const section = item.section || NAV_SECTIONS[item.to] || 'MENU'
     if (!acc[section]) acc[section] = []
     acc[section].push(item)
     return acc
@@ -129,8 +132,8 @@ export default function Layout() {
     ? user.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
     : '?'
 
-  // Atenção: as strings 'lg:!w-14' e 'w-56' devem aparecer completas para o Tailwind não purgar
-  const sidebarW = collapsed ? 'lg:!w-14' : ''   // mobile always w-56
+  // Atenção: as strings 'lg:!w-14' e 'w-60' devem aparecer completas para o Tailwind não purgar
+  const sidebarW = collapsed ? 'lg:!w-14' : ''   // mobile always w-60
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#F5F5F5' }}>
@@ -145,7 +148,7 @@ export default function Layout() {
 
       {/* ══ SIDEBAR ══════════════════════════════════════ */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-56 flex flex-col transition-all duration-200 ease-in-out lg:relative lg:flex-shrink-0 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarW}`}
+        className={`fixed inset-y-0 left-0 z-50 w-60 flex flex-col transition-all duration-200 ease-in-out lg:relative lg:flex-shrink-0 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarW}`}
         style={{ background: BG, borderRight: BDR }}
       >
         {/* ── Logo ────────────────────────────────────── */}
@@ -188,14 +191,16 @@ export default function Layout() {
 
         {/* ── Navegação ───────────────────────────────── */}
         <nav className="flex-1 overflow-y-auto overflow-x-hidden" style={{ padding: '12px 0' }}>
-          {Object.entries(grouped).map(([section, items]) => (
-            <div key={section} style={{ marginBottom: 16 }}>
+          {Object.entries(grouped).map(([section, items], si) => (
+            <div key={section} style={{ marginBottom: 10 }}>
+              {/* Separador entre seções (04/12/2026) */}
+              {si > 0 && <div style={{ borderTop: BDR, margin: showText ? '0 16px 10px' : '0 8px 6px' }} />}
               {showText && (
-                <p style={{ color: '#4B5563', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', padding: '0 16px', marginBottom: 4 }}>
+                <p style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#4B5563', fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0 16px', margin: '2px 0 6px' }}>
+                  <span style={{ width: 3, height: 12, borderRadius: 2, background: GRN, flexShrink: 0 }} />
                   {section}
                 </p>
               )}
-              {!showText && <div style={{ borderTop: BDR, margin: '0 8px 6px', opacity: 0.5 }} />}
 
               {items.map(({ to, label }) => {
                 const Icon = NAV_ICONS[to] || FileText
@@ -211,7 +216,7 @@ export default function Layout() {
                     style={({ isActive }) => ({
                       justifyContent:  showText ? 'flex-start' : 'center',
                       gap:             showText ? 10 : 0,
-                      padding:         showText ? '8px 12px 8px 16px' : '10px 0',
+                      padding:         showText ? '5px 10px 5px 12px' : '6px 0',
                       margin:          showText ? '1px 6px' : '1px 0',
                       borderRadius:    8,
                       fontSize:        13,
@@ -219,15 +224,22 @@ export default function Layout() {
                       color:           isActive ? GRN : '#4A5868',
                       background:      isActive ? 'rgba(60,181,74,0.12)' : 'transparent',
                       borderLeft:      isActive && showText ? `3px solid ${GRN}` : '3px solid transparent',
-                      paddingLeft:     showText ? (isActive ? 13 : 16) : 0,
+                      paddingLeft:     showText ? 9 : 0,
                       textDecoration:  'none',
                       transition:      'all 0.15s',
                       overflow:        'hidden',
                       whiteSpace:      'nowrap',
                     })}
                   >
-                    <Icon size={16} style={{ flexShrink: 0 }} />
-                    {showText && <span>{label}</span>}
+                    {({ isActive }) => (<>
+                    <span style={{
+                      width: 26, height: 26, borderRadius: 7, flexShrink: 0,
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      background: isActive ? 'rgba(60,181,74,0.16)' : '#F1F3F5',
+                    }}>
+                      <Icon size={15} />
+                    </span>
+                    {showText && <span style={{ whiteSpace: 'normal', lineHeight: 1.25 }}>{label}</span>}
 
                     {/* Tooltip colapsado */}
                     {!showText && (
@@ -247,6 +259,7 @@ export default function Layout() {
                         {label}
                       </span>
                     )}
+                    </>)}
                   </NavLink>
                 )
               })}
