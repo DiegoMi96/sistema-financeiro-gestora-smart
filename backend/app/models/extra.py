@@ -225,6 +225,7 @@ class CobrancaEnvio(Base):
     entrega_checada_em = Column(DateTime(timezone=True))
     modo_teste   = Column(Boolean, default=False)                   # enviado em MODO TESTE (não conta como cobrança real)
     reservado_em = Column(DateTime(timezone=True))                  # quando o envio foi reservado (relógio do "envio interrompido")
+    manual       = Column(Boolean, default=False)                   # gerado à mão na Carteira (Cobrança v2): não segue o prazo da etapa
 
     __table_args__ = (UniqueConstraint("etapa", "boleto_ref", "canal", name="uq_cobranca_envio_etapa_boleto_canal"),)
 

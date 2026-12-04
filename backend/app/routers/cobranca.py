@@ -132,6 +132,43 @@ def gerar(current_user=_ler, db: Session = Depends(get_db)):
     return r
 
 
+# ── Carteira (Cobrança v2, 04/12/2026 — docs/COBRANCA_V2.md) ─────────────────────
+
+@router.get("/carteira")
+def carteira(current_user=_ler, db: Session = Depends(get_db)):
+    from app.services import carteira as cart
+    return cart.carteira(db)
+
+
+class CarteiraGerarIn(BaseModel):
+    refs: List[str] = Field(..., min_length=1, max_length=3000)
+    mensagem: str = "auto"
+    id_smart: Optional[str] = None          # só na prévia
+
+
+@router.post("/carteira/gerar")
+def carteira_gerar(body: CarteiraGerarIn, current_user=_ler, db: Session = Depends(get_db)):
+    """Coloca na Fila (aguardando aprovação) os e-mails dos boletos escolhidos na Carteira. Nada é enviado aqui."""
+    from app.services import carteira as cart
+    _cooldown(db, "carteira_gerar", 5)
+    try:
+        r = cart.gerar_manual(db, body.refs, body.mensagem)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+    _audit(db, current_user, "cobranca.carteira_gerar", {"mensagem": body.mensagem, "boletos": len(body.refs), "criados": r["criados"],
+                                                          "travados": r["travados"], "recusados": len(r["recusados"]), "refs": body.refs[:50]})
+    db.commit()
+    return r
+
+
+@router.post("/carteira/previa")
+def carteira_previa(body: CarteiraGerarIn, current_user=_ler, db: Session = Depends(get_db)):
+    from app.services import carteira as cart
+    if body.mensagem not in cart.MENSAGENS or not body.id_smart:
+        raise HTTPException(400, "Mensagem ou cliente inválido")
+    return cart.previa_manual(db, body.refs, body.mensagem, body.id_smart)
+
+
 # ── fila / histórico ───────────────────────────────────────────────────────────
 
 def _env_dict(e: CobrancaEnvio) -> dict:
@@ -142,7 +179,7 @@ def _env_dict(e: CobrancaEnvio) -> dict:
             "enviado_em": e.enviado_em.isoformat() if e.enviado_em else None,
             "gerado_em": e.gerado_em.isoformat() if e.gerado_em else None,
             "telefone": e.telefone, "entrega": e.entrega, "entrega_erro": e.entrega_erro, "descricao": e.descricao,
-            "entrega_em": e.entrega_em.isoformat() if e.entrega_em else None}
+            "entrega_em": e.entrega_em.isoformat() if e.entrega_em else None, "manual": bool(e.manual)}
 
 
 @router.get("/envios")
@@ -225,7 +262,7 @@ def aprovar(body: IdsIn, background_tasks: BackgroundTasks, current_user=_ler, d
         if not (svc.emails_validos(e.destino) if e.canal == "email" else bool(e.telefone)):
             continue
         et = por_chave.get(e.etapa)
-        if et is not None and e.etapa not in (svc.ETAPA_CONSENTIMENTO, svc.ETAPA_LANCAMENTO):
+        if et is not None and e.etapa not in (svc.ETAPA_CONSENTIMENTO, svc.ETAPA_LANCAMENTO) and not e.manual:
             ok, motivo = svc.etapa_ainda_vale(et, e, etapas, hoje, janela)
             if not ok:                                    # item velho (ex.: lembrete de boleto já vencido): não aprova, não envia
                 e.status, e.erro = "resolvido", motivo

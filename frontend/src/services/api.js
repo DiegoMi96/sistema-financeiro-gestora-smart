@@ -157,6 +157,9 @@ export const orgApi = {
 
 export const cobrancaApi = {
   resumo:        ()            => api.get('/cobranca/resumo'),
+  carteira:      ()            => api.get('/cobranca/carteira'),
+  carteiraGerar: (body)        => api.post('/cobranca/carteira/gerar', body),
+  carteiraPrevia:(body)        => api.post('/cobranca/carteira/previa', body),
   gerar:         ()            => api.post('/cobranca/gerar'),
   envios:        (params)      => api.get('/cobranca/envios', { params }),
   previaEnvio:   (id)          => api.get(`/cobranca/envios/${id}/previa`),

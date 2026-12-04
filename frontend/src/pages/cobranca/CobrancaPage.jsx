@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Send, RefreshCw, ShieldAlert, FlaskConical, Power, Clock, MessageCircle } from 'lucide-react'
+import { RefreshCw, ShieldAlert, Wallet, Send, Layers, Landmark, MessageCircle, MailX, PauseCircle, Settings } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { cobrancaApi } from '../../services/api'
 import { useAuth } from '../../contexts/AuthContext'
@@ -11,6 +11,8 @@ import DevolvidosTab from './DevolvidosTab'
 import BoletosItauTab from './BoletosItauTab'
 import WhatsAppTab from './WhatsAppTab'
 import ConfigTab from './ConfigTab'
+import CarteiraTab from './CarteiraTab'
+import './cobranca.css'
 
 const quando = iso => {
   if (!iso) return 'nunca'
@@ -25,11 +27,11 @@ export default function CobrancaPage() {
   const { can } = useAuth()
   const admin = can('can_approve_billing')
   const qc = useQueryClient()
-  const [tab, setTab] = useState('fila')
+  const [tab, setTab] = useState('carteira')
   const [gerando, setGerando] = useState(false)
 
   const { data: r } = useQuery({ queryKey: ['cobranca-resumo'], queryFn: () => cobrancaApi.resumo().then(x => x.data), staleTime: 0, refetchInterval: 30000 })
-  const refresh = () => { qc.invalidateQueries({ queryKey: ['cobranca-resumo'] }); qc.invalidateQueries({ queryKey: ['cobranca-envios'] }) }
+  const refresh = () => { qc.invalidateQueries({ queryKey: ['cobranca-resumo'] }); qc.invalidateQueries({ queryKey: ['cobranca-envios'] }); qc.invalidateQueries({ queryKey: ['cobranca-carteira'] }) }
 
   const gerar = async () => {
     setGerando(true)
@@ -43,65 +45,52 @@ export default function CobrancaPage() {
     finally { setGerando(false) }
   }
 
-  const tabs = [['fila', 'Fila de envios'], ['regua', 'Régua'], ['boletos', 'Boletos Itaú'], ['whatsapp', 'WhatsApp'], ['devolvidos', 'E-mails devolvidos'], ['pausas', 'Pausas'], ...(admin ? [['config', 'Configuração']] : [])]
+  const tabs = [['carteira', 'Carteira', Wallet], ['fila', 'Fila de envios', Send], ['regua', 'Régua', Layers], ['boletos', 'Boletos Itaú', Landmark],
+    ['whatsapp', 'WhatsApp', MessageCircle], ['devolvidos', 'E-mails devolvidos', MailX], ['pausas', 'Pausas', PauseCircle], ...(admin ? [['config', 'Configuração', Settings]] : [])]
   const pend = r?.contagem?.pendente || 0
+  const conferir = r?.contagem?.conferir || 0
+  const semBoleto = r?.contagem?.sem_boleto || 0
+  const fr = r?.frescor
+  const statusEnvio = !r ? '' : `Envio ${r.envio_ativo ? 'ligado' : 'desligado'}${r.modo_teste ? ' · modo teste' : ''}`
+  const alertas = !r ? [] : [
+    !r.smtp_configurado && 'E-mail não configurado',
+    r.whatsapp?.pausado_motivo && `WhatsApp pausado: ${r.whatsapp.pausado_motivo}`,
+    !fr?.asaas_ok && 'Dados do Asaas desatualizados: boletos do Asaas não entram na fila',
+    !fr?.itau_ok && 'Planilha do Itaú desatualizada: boletos do Itaú não entram na fila',
+  ].filter(Boolean)
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="gs-page-title">Cobrança</h1>
-          <p className="gs-page-sub">Régua de cobrança por e-mail e WhatsApp · você aprova, o sistema envia</p>
+    <div className="cob2">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <h1 className="ttl-main">Cobrança</h1>
+          {r && <span className={`pill ${r.envio_ativo && !r.modo_teste ? 'ok' : 'warn'}`}
+            title={r.modo_teste ? `Modo teste: quando enviar, tudo vai para ${r.email_teste}` : r.envio_ativo ? 'Os e-mails aprovados estão sendo enviados aos clientes' : 'Envio desligado: nada sai'}>
+            <span className="dot" />{statusEnvio}</span>}
+          {r?.whatsapp?.configurado && !r.whatsapp.pausado_motivo && <span className={`pill ${r.whatsapp.ativo ? 'ok' : 'off'}`}><span className="dot" />WhatsApp {r.whatsapp.ativo ? 'ligado' : 'desligado'}</span>}
         </div>
-        <button onClick={gerar} disabled={gerando} className="gs-btn gs-btn-outline flex items-center gap-2">
-          <RefreshCw size={14} className={gerando ? 'animate-spin' : ''} /> Atualizar fila
+        <button onClick={gerar} disabled={gerando} className="btn" title="Atualiza a carteira e gera a fila do dia (nada é enviado)">
+          <RefreshCw size={14} className={gerando ? 'animate-spin' : ''} style={{ verticalAlign: '-2px', marginRight: 6 }} />Atualizar dados
         </button>
       </div>
+      {r && <div className="muted" style={{ marginBottom: 14, fontSize: 13 }} title="Asaas atualiza sozinho pela API; o Itaú pela planilha que o analista sobe no Painel">
+        Asaas atualizado {quando(fr?.asaas_em)} · Itaú pela planilha {fr?.itau_em ? 'de ' + new Date(fr.itau_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'} · envia em dias úteis, {r.horario?.inicio}–{r.horario?.fim}{r.horario?.agora_dentro ? '' : ` (próxima janela: ${r.horario?.proximo_envio})`} · hoje: {r.enviados_hoje} de {r.limite_diario} e-mails
+      </div>}
+      {alertas.map(a => <div key={a} className="pill" style={{ background: '#FEF2F2', color: '#991B1B', borderColor: '#FECACA', marginRight: 8, marginBottom: 10 }}><ShieldAlert size={13} />{a}</div>)}
 
-      {r && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${r.envio_ativo ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-            <Power size={12} /> Envio {r.envio_ativo ? 'ligado' : 'desligado'}
-          </span>
-          {r.modo_teste && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">
-              <FlaskConical size={12} /> Modo teste: tudo vai para {r.email_teste}
-            </span>
-          )}
-          {!r.smtp_configurado && <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700"><ShieldAlert size={12} /> E-mail não configurado</span>}
-          {r.whatsapp?.pausado_motivo && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700"><ShieldAlert size={12} /> WhatsApp pausado: {r.whatsapp.pausado_motivo}</span>
-          )}
-          {r.whatsapp?.configurado && !r.whatsapp.pausado_motivo && (
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${r.whatsapp.ativo ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-              <MessageCircle size={12} /> WhatsApp {r.whatsapp.ativo ? 'ligado' : 'desligado'} · hoje {r.whatsapp.enviados_hoje}/{r.whatsapp.limite_diario}{r.whatsapp.canal_estado ? ` · canal: ${r.whatsapp.canal_estado}` : ''}
-            </span>
-          )}
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${r.horario?.agora_dentro ? 'bg-gray-100 text-gray-600' : 'bg-amber-50 text-amber-800'}`}>
-            <Clock size={12} /> Envia das {r.horario?.inicio} às {r.horario?.fim}, só em dias úteis (sem fim de semana e feriados){r.horario?.agora_dentro ? '' : ` — agora não envia; próxima janela: ${r.horario?.proximo_envio}`}
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-600"><Send size={12} /> E-mails hoje: {r.enviados_hoje}/{r.limite_diario}</span>
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${r.frescor.asaas_ok ? 'bg-gray-100 text-gray-600' : 'bg-red-50 text-red-700'}`}>
-            <Clock size={12} /> Asaas {quando(r.frescor.asaas_em)}{!r.frescor.asaas_ok && ' — desatualizado'}
-          </span>
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${r.frescor.itau_ok ? 'bg-gray-100 text-gray-600' : 'bg-red-50 text-red-700'}`}>
-            <Clock size={12} /> Planilha Itaú {quando(r.frescor.itau_em)}{!r.frescor.itau_ok && ' — desatualizada'}
-          </span>
-        </div>
-      )}
+      <div className="tabs">
+        {tabs.map(([k, l, Ic]) => (
+          <div key={k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>
+            <Ic className="i" />{l}
+            {k === 'fila' && pend > 0 && <span className="badge b-a">{pend}</span>}
+            {k === 'fila' && conferir > 0 && <span className="badge b-o" title="Conferir com o ciclo">{conferir}</span>}
+            {k === 'boletos' && semBoleto > 0 && <span className="badge b-r">{semBoleto}</span>}
+          </div>
+        ))}
+      </div>
 
-      <div className="gs-card overflow-hidden">
-        <div className="flex border-b border-gray-100 overflow-x-auto">
-          {tabs.map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)}
-              className={`flex items-center gap-1.5 px-5 py-3.5 text-sm font-medium border-b-2 whitespace-nowrap ${tab === k ? 'border-green-500 text-green-600' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
-              {l}
-              {k === 'fila' && pend > 0 && <span className="ml-1 px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs">{pend}</span>}
-              {k === 'fila' && (r?.contagem?.conferir || 0) > 0 && <span title="Conferir com o ciclo" className="ml-1 px-1.5 py-0.5 bg-orange-100 text-orange-800 rounded-full text-xs">{r.contagem.conferir}</span>}
-              {k === 'boletos' && (r?.contagem?.sem_boleto || 0) > 0 && <span className="ml-1 px-1.5 py-0.5 bg-red-100 text-red-700 rounded-full text-xs">{r.contagem.sem_boleto}</span>}
-            </button>
-          ))}
-        </div>
+      {tab === 'carteira' && <CarteiraTab onChange={refresh} />}
+      {tab !== 'carteira' && <div className="gs-card overflow-hidden">
         {tab === 'fila' && <FilaTab resumo={r} onChange={refresh} />}
         {tab === 'regua' && <ReguaTab admin={admin} />}
         {tab === 'boletos' && <BoletosItauTab onChange={refresh} />}
@@ -109,7 +98,7 @@ export default function CobrancaPage() {
         {tab === 'devolvidos' && <DevolvidosTab onChange={refresh} />}
         {tab === 'pausas' && <PausasTab onChange={refresh} />}
         {tab === 'config' && admin && <ConfigTab onChange={refresh} />}
-      </div>
+      </div>}
     </div>
   )
 }

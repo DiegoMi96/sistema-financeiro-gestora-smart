@@ -11,6 +11,9 @@ Regra: a régua só cobra boleto que bate EXATAMENTE (ao centavo) com o ciclo de
   • Qualquer diferença (mesmo R$ 0,01), cliente fora do ciclo, ciclo não aprovado ou boleto sem data de emissão
     → o item fica em "conferir" na fila. O ANALISTA pode validar com motivo (tabela `cobranca_conferencia_validada`);
     a validação vale só para aquele valor — se o boleto mudar de valor, volta a pedir conferência.
+  • AVULSA (Cobrança v2, 04/12/2026): boleto do Asaas SEM "[ Competência …" na descrição (SMS, placas, equipamentos,
+    anuidade de simcard, parcelas de pedido…) não é de ciclo — não entra na soma do ciclo e nunca fica em "conferir".
+    Itaú é sempre ciclo.
 Só leitura nos dados de faturamento/bancos; nada aqui altera ciclo, boleto ou cobrança.
 """
 import calendar
@@ -20,7 +23,30 @@ from datetime import date, timedelta
 from sqlalchemy import text as _t
 
 TOL = 0.005
+RE_CICLO = re.compile(r"\[\s*compet", re.I)
+
+
+def eh_ciclo_asaas(descricao) -> bool:
+    """Boleto do Asaas de CICLO: descrição com "[ Competência …". Sem isso = avulsa."""
+    return bool(RE_CICLO.search(str(descricao or "")))
 STATUS_FORA_ASAAS = ("REFUNDED", "REFUND_REQUESTED", "REFUND_IN_PROGRESS", "DELETED", "CHARGEBACK_REQUESTED")
+
+
+def doc_norm(v) -> str:
+    """CPF/CNPJ só dígitos com os zeros à esquerda (o cadastro do ciclo às vezes guarda sem: ss_604241097 = CPF 00604241097)."""
+    d = re.sub(r"\D", "", str(v or ""))
+    if not d:
+        return ""
+    return d.zfill(11) if len(d) <= 11 else d.zfill(14)
+
+
+def _variantes(docs) -> list:
+    out = set()
+    for c in docs:
+        d = re.sub(r"\D", "", str(c or ""))
+        if d:
+            out |= {d, d.lstrip("0"), doc_norm(d)}
+    return sorted(out)
 
 
 def _dig(v) -> str:
@@ -56,7 +82,7 @@ def conferir(db, cnpjs=None) -> dict:
          for r in db.execute(_t("SELECT id, month, year, data_fim FROM billing_cycles WHERE status IN ('APROVADO','FECHADO')"))),
         key=lambda c: c["fim"])
     if cnpjs is not None:
-        cnpjs = sorted({_dig(c) for c in cnpjs if _dig(c)})
+        cnpjs = _variantes(cnpjs)
         if not cnpjs:
             return {}
     filtro_a = "AND regexp_replace(COALESCE(customer_cpf_cnpj,''), '\\D', '', 'g') = ANY(:c)" if cnpjs is not None else ""
@@ -64,17 +90,21 @@ def conferir(db, cnpjs=None) -> dict:
     desde = (ciclos[0]["fim"] - timedelta(days=400)) if ciclos else date(2000, 1, 1)
     par = {"c": cnpjs, "st": list(STATUS_FORA_ASAAS), "d": desde}
     bols = []
-    for r in db.execute(_t(f"""SELECT asaas_id, customer_cpf_cnpj, value, due_date, date_created FROM asaas_payments_sync
+    out = {}
+    for r in db.execute(_t(f"""SELECT asaas_id, customer_cpf_cnpj, value, due_date, date_created, description FROM asaas_payments_sync
                                 WHERE NOT (status = ANY(:st)) AND COALESCE(due_date, :d) >= :d {filtro_a}"""), par):
         if r.due_date is None:
             continue
-        bols.append({"ref": f"asaas:{r.asaas_id}:{r.due_date.isoformat()}", "cnpj": _dig(r.customer_cpf_cnpj),
+        if not eh_ciclo_asaas(r.description):              # avulsa: fora da conferência com o ciclo
+            out[f"asaas:{r.asaas_id}:{r.due_date.isoformat()}"] = {"ok": True, "ciclo": None, "valor": float(r.value or 0), "motivo": "", "avulsa": True}
+            continue
+        bols.append({"ref": f"asaas:{r.asaas_id}:{r.due_date.isoformat()}", "cnpj": doc_norm(r.customer_cpf_cnpj),
                      "valor": float(r.value or 0), "emissao": r.date_created.date() if hasattr(r.date_created, "date") else r.date_created})
     for r in db.execute(_t(f"""SELECT nosso_numero, cpf_cnpj, valor_titulo, data_vencimento, data_emissao FROM itau_boletos
                                 WHERE COALESCE(status,'') <> 'cancelada' AND COALESCE(data_vencimento, :d) >= :d {filtro_i}"""), par):
         if r.data_vencimento is None:
             continue
-        bols.append({"ref": f"itau:{r.nosso_numero}:{r.data_vencimento.isoformat()}", "cnpj": _dig(r.cpf_cnpj),
+        bols.append({"ref": f"itau:{r.nosso_numero}:{r.data_vencimento.isoformat()}", "cnpj": doc_norm(r.cpf_cnpj),
                      "valor": float(r.valor_titulo or 0), "emissao": r.data_emissao})
 
     def ciclo_de(emissao):
@@ -89,10 +119,9 @@ def conferir(db, cnpjs=None) -> dict:
         for r in db.execute(_t(f"""SELECT cycle_id, id_smart, total_final FROM billing_client_summaries WHERE cycle_id = ANY(:i)
                                    {"AND regexp_replace(COALESCE(id_smart,''), '\\D', '', 'g') = ANY(:c)" if cnpjs is not None else ""}"""),
                                 {"i": ids, "c": cnpjs}):
-            resumo[(r.cycle_id, _dig(r.id_smart))] = float(r.total_final or 0)
+            resumo[(r.cycle_id, doc_norm(r.id_smart))] = float(r.total_final or 0)
 
     grupos = {}
-    out = {}
     for b in bols:
         c = ciclo_de(b["emissao"])
         if not b["cnpj"]:
@@ -145,7 +174,7 @@ def situacao(conf: dict, refs: list) -> tuple:
     """(ok, motivo) de um item da fila (1 boleto, ou vários no aviso de lançamento)."""
     motivos = []
     for r in refs:
-        v = conf.get(r)
+        v = conf.get((r or "").split("#")[0])          # item manual/teste: "<ref>#…" é o mesmo boleto
         if v is None:
             motivos.append("boleto não encontrado para conferir com o ciclo")
         elif not v["ok"]:
@@ -157,8 +186,8 @@ def situacao(conf: dict, refs: list) -> tuple:
 
 def refs_do_item(db, e) -> list:
     if e.etapa == "lancamento":
-        return [r[0] for r in db.execute(_t("SELECT boleto_ref FROM cobranca_envio_boletos WHERE envio_id = :i"), {"i": e.id})]
-    return [e.boleto_ref] if e.boleto_ref and e.boleto_ref.split(":")[0] in ("asaas", "itau") else []
+        return [r[0].split("#")[0] for r in db.execute(_t("SELECT boleto_ref FROM cobranca_envio_boletos WHERE envio_id = :i"), {"i": e.id})]
+    return [e.boleto_ref.split("#")[0]] if e.boleto_ref and e.boleto_ref.split(":")[0] in ("asaas", "itau") else []
 
 
 def conferir_item(db, e) -> tuple:

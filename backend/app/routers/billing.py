@@ -1062,7 +1062,8 @@ def _boletos_do_ciclo(db, cycle, ids_smart):
          WHERE COALESCE(status,'') <> 'DELETED'
            AND (external_reference = ANY(:refs)
                 OR (regexp_replace(COALESCE(customer_cpf_cnpj,''), '\\D', '', 'g') = ANY(:docs)
-                    AND date_created::date > :ini AND date_created::date <= :ate))
+                    AND date_created::date > :ini AND date_created::date <= :ate
+                    AND COALESCE(description,'') ~* '\\[\\s*compet'))      -- avulsa (SMS, placas…) não é boleto do ciclo
          ORDER BY due_date"""), {"refs": list(refs), "docs": list(por_doc), "ini": ini, "ate": ate}):
         cli = refs.get(r.external_reference) or por_doc.get(r.doc)
         if cli and r.asaas_id not in vistos:

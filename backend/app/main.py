@@ -221,6 +221,7 @@ def _run_migrations():
         cols.append(("users", "can_view_com_diretor_adm", "BOOLEAN"))
         cols.append(("users", "can_view_com_cadastro", "BOOLEAN"))
         cols.append(("users", "can_view_com_importar", "BOOLEAN"))
+        cols.append(("cobranca_envios", "manual", "BOOLEAN"))      # Cobrança v2 — e-mail gerado à mão na Carteira (04/12/2026)
         for table, col, typ in cols:
             db.execute(text(f"""
                 DO $$ BEGIN

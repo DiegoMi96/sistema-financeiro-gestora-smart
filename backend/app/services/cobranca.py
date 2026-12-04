@@ -855,6 +855,9 @@ def gerar_fila(db: Session, hoje: date = None) -> dict:
     pedido_ja = {r[0] for r in db.execute(_t("SELECT id_smart FROM cobranca_envios WHERE etapa = :e AND NOT COALESCE(modo_teste, false)"), {"e": ETAPA_CONSENTIMENTO})}
     from app.services import conferencia_ciclo as cc
     conf_ciclo = cc.conferir(db)                          # boleto × ciclo aprovado (valor/CNPJ exatos) — pedido do Diego, 30/11/2026
+    # e-mail da mesma etapa já gerado À MÃO na Carteira para o boleto: a régua não gera outro (não duplica)
+    manuais = {(r[0], r[1]) for r in db.execute(_t("""SELECT etapa, split_part(boleto_ref, '#', 1) FROM cobranca_envios
+                                                       WHERE COALESCE(manual, false) AND status <> 'cancelado'"""))}
 
     criados = {e.chave: 0 for e in etapas}
     criados[ETAPA_CONSENTIMENTO] = 0
@@ -888,6 +891,8 @@ def gerar_fila(db: Session, hoje: date = None) -> dict:
                         venc=b["venc"], valor=b["valor"], link=b["link"], desc=b["desc"])
             conf_ok, conf_mot = cc.situacao(conf_ciclo, [b["ref"]])
             for canal in canais_b:
+                if canal == "email" and (et.chave, b["ref"]) in manuais:
+                    continue
                 if canal == "whatsapp":
                     tel = telefones.get(b["id_smart"]) or telefones.get(b["cnpj"])
                     st = consent.get(b["id_smart"])
@@ -1020,7 +1025,7 @@ def gerar_lancamento(db: Session, hoje: date, cfg: dict, fresco: dict, contatos:
                                    FROM asaas_payments_sync
                                   WHERE status = ANY(:st) AND COALESCE(billing_type,'BOLETO') = ANY(:bt) AND date_created >= :i
                                     AND due_date >= :h AND COALESCE(value,0) > 0
-                                    AND NOT EXISTS (SELECT 1 FROM cobranca_envio_boletos x WHERE x.boleto_ref = 'asaas:' || asaas_id || ':' || due_date::text)"""),
+                                    AND NOT EXISTS (SELECT 1 FROM cobranca_envio_boletos x WHERE split_part(x.boleto_ref, '#', 1) = 'asaas:' || asaas_id || ':' || due_date::text)"""),
                               {"st": list(STATUS_ABERTOS_ASAAS), "bt": list(TIPOS_ASAAS), "i": ini, "h": hoje}):
             cnpj = so_digitos(r.customer_cpf_cnpj)
             cands.append(dict(origem="asaas", ref=f"asaas:{r.asaas_id}:{r.due_date.isoformat()}", ref_id=r.asaas_id, cnpj=cnpj,
@@ -1029,7 +1034,7 @@ def gerar_lancamento(db: Session, hoje: date, cfg: dict, fresco: dict, contatos:
         for r in db.execute(_t("""SELECT nosso_numero, pagador, cpf_cnpj, valor_titulo, data_vencimento FROM itau_boletos
                                    WHERE data_pagamento IS NULL AND data_baixa IS NULL AND COALESCE(status,'') NOT IN ('paga','cancelada')
                                      AND data_emissao >= :i AND data_vencimento >= :h AND COALESCE(valor_titulo,0) > 0
-                                     AND NOT EXISTS (SELECT 1 FROM cobranca_envio_boletos x WHERE x.boleto_ref = 'itau:' || nosso_numero || ':' || data_vencimento::text)"""),
+                                     AND NOT EXISTS (SELECT 1 FROM cobranca_envio_boletos x WHERE split_part(x.boleto_ref, '#', 1) = 'itau:' || nosso_numero || ':' || data_vencimento::text)"""),
                               {"i": ini, "h": hoje}):
             cnpj = so_digitos(r.cpf_cnpj)
             cands.append(dict(origem="itau", ref=f"itau:{r.nosso_numero}:{r.data_vencimento.isoformat()}", ref_id=r.nosso_numero, cnpj=cnpj,
@@ -1469,7 +1474,7 @@ def processar_aprovados(db: Session, limite: int = 500) -> dict:
                     db.commit(); res["bloqueado"] = "dados de pagamento desatualizados"; break
                 lancamento = e.etapa == ETAPA_LANCAMENTO
                 if not lancamento:
-                    ok, mot = etapa_ainda_vale(et, e, etapas, hoje, janela)
+                    ok, mot = (True, "") if e.manual else etapa_ainda_vale(et, e, etapas, hoje, janela)   # manual: o analista escolheu a mensagem
                     if not ok:
                         e.status, e.erro = "resolvido", mot; res["descartados"] += 1; db.commit(); continue
                     ok, mot = _ainda_em_aberto(db, e)
