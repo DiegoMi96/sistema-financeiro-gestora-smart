@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw, ShieldAlert, Wallet, Send, Layers, Landmark, MessageCircle, MailX, PauseCircle, Settings } from 'lucide-react'
+import { RefreshCw, ShieldAlert, Wallet, Send, Layers, Landmark, MessageCircle, AlertCircle, PauseCircle, Settings } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { cobrancaApi } from '../../services/api'
 import { useAuth } from '../../contexts/AuthContext'
 import FilaTab from './FilaTab'
 import ReguaTab from './ReguaTab'
 import PausasTab from './PausasTab'
-import DevolvidosTab from './DevolvidosTab'
+import PendenciasTab from './PendenciasTab'
 import BoletosItauTab from './BoletosItauTab'
 import WhatsAppTab from './WhatsAppTab'
 import ConfigTab from './ConfigTab'
@@ -28,6 +28,9 @@ export default function CobrancaPage() {
   const admin = can('can_approve_billing')
   const qc = useQueryClient()
   const [tab, setTab] = useState('carteira')
+  const [preset, setPreset] = useState(null)   // filtro vindo de um botão da Pendências
+  const irCarteira = p => { setPreset({ ...p, _k: Date.now() }); setTab('carteira') }
+  const irAba = k => { setPreset(null); setTab(k) }
   const [gerando, setGerando] = useState(false)
 
   const { data: r } = useQuery({ queryKey: ['cobranca-resumo'], queryFn: () => cobrancaApi.resumo().then(x => x.data), staleTime: 0, refetchInterval: 30000 })
@@ -45,8 +48,8 @@ export default function CobrancaPage() {
     finally { setGerando(false) }
   }
 
-  const tabs = [['carteira', 'Carteira', Wallet], ['fila', 'Fila de envios', Send], ['regua', 'Régua', Layers], ['boletos', 'Boletos Itaú', Landmark],
-    ['whatsapp', 'WhatsApp', MessageCircle], ['devolvidos', 'E-mails devolvidos', MailX], ['pausas', 'Pausas', PauseCircle], ...(admin ? [['config', 'Configuração', Settings]] : [])]
+  const tabs = [['carteira', 'Carteira', Wallet], ['fila', 'Fila de envios', Send], ['regua', 'Régua', Layers], ['pend', 'Pendências', AlertCircle], ['boletos', 'Boletos Itaú', Landmark],
+    ['whatsapp', 'WhatsApp', MessageCircle], ['pausas', 'Pausas', PauseCircle], ...(admin ? [['config', 'Configuração', Settings]] : [])]
   const pend = r?.contagem?.pendente || 0
   const conferir = r?.contagem?.conferir || 0
   const semBoleto = r?.contagem?.sem_boleto || 0
@@ -63,7 +66,7 @@ export default function CobrancaPage() {
     <div className="cob2">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <h1 className="ttl-main">Cobrança</h1>
+          <h1 className="ttl-main">Comunicação de Cobrança</h1>
           {r && <span className={`pill ${r.envio_ativo && !r.modo_teste ? 'ok' : 'warn'}`}
             title={r.modo_teste ? `Modo teste: quando enviar, tudo vai para ${r.email_teste}` : r.envio_ativo ? 'Os e-mails aprovados estão sendo enviados aos clientes' : 'Envio desligado: nada sai'}>
             <span className="dot" />{statusEnvio}</span>}
@@ -80,7 +83,7 @@ export default function CobrancaPage() {
 
       <div className="tabs">
         {tabs.map(([k, l, Ic]) => (
-          <div key={k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>
+          <div key={k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => irAba(k)}>
             <Ic className="i" />{l}
             {k === 'fila' && pend > 0 && <span className="badge b-a">{pend}</span>}
             {k === 'fila' && conferir > 0 && <span className="badge b-o" title="Conferir com o ciclo">{conferir}</span>}
@@ -89,13 +92,13 @@ export default function CobrancaPage() {
         ))}
       </div>
 
-      {tab === 'carteira' && <CarteiraTab onChange={refresh} />}
-      {tab !== 'carteira' && <div className="gs-card overflow-hidden">
+      {tab === 'carteira' && <CarteiraTab key={preset?._k || 0} preset={preset} onChange={refresh} />}
+      {tab === 'pend' && <div className="neutro"><PendenciasTab irCarteira={irCarteira} irAba={irAba} onChange={refresh} /></div>}
+      {!['carteira', 'pend'].includes(tab) && <div className="gs-card overflow-hidden">
         {tab === 'fila' && <FilaTab resumo={r} onChange={refresh} />}
         {tab === 'regua' && <ReguaTab admin={admin} />}
         {tab === 'boletos' && <BoletosItauTab onChange={refresh} />}
         {tab === 'whatsapp' && <WhatsAppTab resumo={r} />}
-        {tab === 'devolvidos' && <DevolvidosTab onChange={refresh} />}
         {tab === 'pausas' && <PausasTab onChange={refresh} />}
         {tab === 'config' && admin && <ConfigTab onChange={refresh} />}
       </div>}

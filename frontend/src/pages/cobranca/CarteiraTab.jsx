@@ -96,12 +96,12 @@ const PADRAO = COLS.map(c => ({ k: c.k, on: !c.off }))
 const LS = 'cob_carteira_cols_v1'
 const lerCfg = () => { try { const c = JSON.parse(localStorage.getItem(LS)); if (Array.isArray(c) && c.length === COLS.length && c.every(x => COLS.some(y => y.k === x.k))) return c } catch { /* padrão */ } return PADRAO.map(x => ({ ...x })) }
 
-function Card({ k, titulo, valor, sub, itens, alvo, ativo, onTop, dica }) {
+export function Card({ k, icon, titulo, valor, sub, itens, alvo, ativo, onTop, dica }) {
   const [aberta, setAberta] = useState(false)
   return (
     <div className={`kc2 ${k} ${alvo && ativo === alvo ? 'on' : ''}`}>
       <div className="top" onClick={alvo ? onTop : undefined} style={alvo ? undefined : { cursor: 'default' }}>
-        <div className="hd"><div className="ic"><Svg>{ICO[k]}</Svg></div><div className="ttl">{titulo}</div>
+        <div className="hd"><div className="ic">{icon || <Svg>{ICO[k]}</Svg>}</div><div className="ttl">{titulo}</div>
           <span className={`info ${aberta ? 'open' : ''}`} onClick={e => { e.stopPropagation(); setAberta(!aberta) }} onMouseLeave={() => setAberta(false)}>i
             <span className="tip" onClick={e => e.stopPropagation()}>{dica}</span></span></div>
         <div className="val">{valor}</div><div className="sb">{sub}</div>
@@ -112,12 +112,14 @@ function Card({ k, titulo, valor, sub, itens, alvo, ativo, onTop, dica }) {
   )
 }
 
-const FILTRO0 = { ciclo: '', sit: 'aberto', banco: '', venc: '', de: '', ate: '', busca: '', aging: '', avb: null }
+// Filtros extras usados pelos botões da aba Pendências (Parte 2)
+export const PEND_TXT = { semEmail: 'Sem e-mail', semPdf: 'Itaú sem PDF', conferir: 'Conferir com o ciclo', v7: 'Vencidos há mais de 7 dias' }
+const FILTRO0 = { ciclo: '', sit: 'aberto', banco: '', venc: '', de: '', ate: '', busca: '', aging: '', avb: null, pend: '' }
 
-export default function CarteiraTab({ onChange }) {
+export default function CarteiraTab({ onChange, preset }) {
   const qc = useQueryClient()
   const { data, isLoading, error } = useQuery({ queryKey: ['cobranca-carteira'], queryFn: () => cobrancaApi.carteira().then(x => x.data), staleTime: 60000 })
-  const [f, setF] = useState(FILTRO0)
+  const [f, setF] = useState(() => ({ ...FILTRO0, ...(preset || {}) }))
   const [pag, setPag] = useState(1)
   const [por, setPor] = useState(10)
   const [ord, setOrd] = useState({ k: 'venc', dir: 1 })
@@ -168,6 +170,10 @@ export default function CarteiraTab({ onChange }) {
       if (f.sit === 'aberto' && !aberto(r)) return false
       if (f.sit && f.sit !== 'aberto' && r.sit !== f.sit) return false
       if (f.banco && r.b !== f.banco) return false
+      if (f.pend === 'semEmail' && cli(r)?.email) return false
+      if (f.pend === 'semPdf' && !(r.b === 'Itaú' && !r.pdf)) return false
+      if (f.pend === 'conferir' && !r.conf) return false
+      if (f.pend === 'v7' && !(r.sit === 'vencido' && r.dias < -7)) return false
       if (f.aging && agingDe(r) !== f.aging) return false
       if (q && !(r.n.toLowerCase().includes(q) || (qd && r.doc.includes(qd)) || (r.nb || '').toLowerCase().includes(q))) return false
       if (f.venc) {
@@ -179,7 +185,8 @@ export default function CarteiraTab({ onChange }) {
       }
       return true
     })
-  }, [rows, f, cicloSel, hojeIso])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, f, cicloSel, hojeIso, data])
 
   const vis = cfg.filter(x => x.on).map(x => COLS.find(c => c.k === x.k))
   const ordenados = useMemo(() => {
@@ -265,6 +272,7 @@ export default function CarteiraTab({ onChange }) {
   if (f.aging) tags.push(['Atraso: ' + f.aging.replace('30+', 'mais de 30') + ' dias', () => set({ aging: '' })])
   if (f.banco) tags.push(['Banco: ' + f.banco, () => set({ banco: '' })])
   if (f.venc) tags.push(['Vencimento: ' + optTxt.venc[f.venc] + (f.venc === 'per' && (f.de || f.ate) ? ` ${f.de ? fmtD(f.de) : '…'} a ${f.ate ? fmtD(f.ate) : '…'}` : ''), () => set({ venc: '', de: '', ate: '' })])
+  if (f.pend) tags.push(['Pendência: ' + PEND_TXT[f.pend], () => set({ pend: '' })])
   if (f.busca) tags.push(['Busca: ' + f.busca, () => set({ busca: '' })])
 
   // ── seleção ──
