@@ -51,7 +51,7 @@ export default function PausasTab({ onChange }) {
         <Card k="tot" icon={<Sem />} titulo="Sem prazo" valor={String(todos.filter(p => !p.ate).length)} sub="até alguém retomar" alvo="sem" ativo={prazo} onTop={() => filtra('sem')} dica={<><b>O que é</b>Pausas sem data: o cliente só volta quando alguém clicar em Retomar.</>} />
       </div>
 
-      <div className="card" style={{ marginBottom: 12 }}>
+      <div className="card" style={{ marginTop: 12, marginBottom: 12 }}>
         <div style={{ fontWeight: 700, marginBottom: 8 }}>Pausar um cliente</div>
         <div className="frow" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div className="fld" style={{ width: 200 }}><label>CNPJ/CPF</label><input type="text" value={id} onChange={e => setId(e.target.value)} placeholder="só números" /></div>
