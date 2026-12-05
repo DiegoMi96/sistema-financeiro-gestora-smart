@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { clientsApi } from '../../services/api'
+import { Paginacao } from '../../components/ui/Tabela'
 import { useAuth } from '../../contexts/AuthContext'
 import toast from 'react-hot-toast'
 import {
@@ -329,6 +330,7 @@ export default function ClientsPage() {
   const menuRef = useRef(null)
 
   const [page,      setPage]      = useState(1)
+  const [por,       setPor]       = useState(50)
   const [search,    setSearch]    = useState('')
   const [editing,   setEditing]   = useState(null)
   const [showBanks, setShowBanks] = useState(false)
@@ -347,8 +349,8 @@ export default function ClientsPage() {
   })
 
   const { data, isLoading } = useQuery({
-    queryKey: ['clients', page, search, soArquivados],
-    queryFn: () => clientsApi.list({ page, limit: 50, search, arquivados: soArquivados ? 'so' : 'nao' }).then(r => r.data),
+    queryKey: ['clients', page, por, search, soArquivados],
+    queryFn: () => clientsApi.list({ page, limit: por, search, arquivados: soArquivados ? 'so' : 'nao' }).then(r => r.data),
     placeholderData: (previousData) => previousData,
   })
 
@@ -463,13 +465,13 @@ export default function ClientsPage() {
       {/* Tabela */}
       <div className="gs-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm" style={{tableLayout:'fixed'}}>
+          <table className="w-full" style={{tableLayout:'fixed'}}>
             <thead>
               <tr>
-                <th className="gs-th" style={{width:'22%'}}>Cliente</th>
+                <th className="gs-th" style={{width:'22%', textAlign:'left'}}>Cliente</th>
                 <th className="gs-th" style={{width:'14%'}}>CNPJ</th>
                 <th className="gs-th" style={{width:'16%'}}>Contato</th>
-                <th className="gs-th" style={{width:'20%'}}>Endereço</th>
+                <th className="gs-th" style={{width:'20%', textAlign:'left'}}>Endereço</th>
                 <th className="gs-th" style={{width:'18%'}}>Banco</th>
                 <th className="gs-th" style={{width:'10%', paddingRight:'28px'}}>Ações</th>
               </tr>
@@ -491,23 +493,23 @@ export default function ClientsPage() {
                 <tr key={p.id_smart} className="gs-tr border-t border-gray-100">
                   {/* Cliente — alinhado à esquerda */}
                   <td className="gs-td">
-                    <p className="text-xs font-medium text-gray-900 truncate">{p.nome || '—'}{p.arquivado && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px] font-medium">Arquivado</span>}</p>
+                    <p className="font-medium text-gray-900 truncate">{p.nome || '—'}{p.arquivado && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px] font-medium">Arquivado</span>}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{p.id_smart}</p>
                   </td>
                   {/* CNPJ — centralizado, nowrap */}
-                  <td className="gs-td text-center text-gray-600 font-mono text-xs whitespace-nowrap">
+                  <td className="gs-td text-center text-gray-600 tabular-nums whitespace-nowrap">
                     {fmtCnpj(p.cnpj || '')}
                   </td>
                   {/* Contato — centralizado */}
                   <td className="gs-td text-center">
                     {[p.telefone, p.telefone2].filter(Boolean).map((t, i) => (
-                      <p key={'t' + i} className="flex items-center justify-center gap-1 text-xs text-gray-700">
+                      <p key={'t' + i} className="flex items-center justify-center gap-1 text-gray-700">
                         <Phone size={10} className="text-gray-400 flex-shrink-0" />
                         {fmtTelefone(t)}
                       </p>
                     ))}
                     {[p.email, p.email2].filter(Boolean).map((m, i) => (
-                      <p key={'m' + i} className="flex items-center justify-center gap-1 text-xs text-gray-400 truncate" title={m}>
+                      <p key={'m' + i} className="flex items-center justify-center gap-1 text-gray-400 truncate" title={m}>
                         <Mail size={10} className="flex-shrink-0" />
                         <span className="truncate">{m}</span>
                       </p>
@@ -515,7 +517,7 @@ export default function ClientsPage() {
                     {!p.telefone && !p.email && !p.telefone2 && !p.email2 && <span className="text-gray-300 text-xs">—</span>}
                   </td>
                   {/* Endereço — 1 linha com tooltip completo */}
-                  <td className="gs-td text-gray-600" style={{fontSize:'11px'}}>
+                  <td className="gs-td text-gray-600">
                     {(p.logradouro || p.cidade) ? (() => {
                       const fullAddr = [
                         p.logradouro && `${p.logradouro}${p.numero ? `, ${p.numero}` : ''}${p.complemento ? ` — ${p.complemento}` : ''}`,
@@ -550,20 +552,11 @@ export default function ClientsPage() {
           </table>
         </div>
 
-        {/* Paginação */}
-        {pages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t bg-gray-50">
-            <p className="text-xs text-gray-500">Página {page} de {pages} · {total} clientes</p>
-            <div className="flex gap-1">
-              <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page === 1}
-                className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40 text-gray-600">
-                <ChevronLeft size={15} />
-              </button>
-              <button onClick={() => setPage(p => Math.min(pages, p+1))} disabled={page === pages}
-                className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40 text-gray-600">
-                <ChevronRight size={15} />
-              </button>
-            </div>
+        {/* Paginação — mesmo rodapé da Comunicação de Cobrança */}
+        {total > 0 && (
+          <div className="border-t bg-gray-50">
+            <Paginacao page={page} pages={pages} setPage={setPage} por={por} setPor={setPor}
+              info={`${total} ${total === 1 ? 'cliente' : 'clientes'} · mostrando ${(page - 1) * por + 1}–${Math.min(page * por, total)}`} />
           </div>
         )}
       </div>

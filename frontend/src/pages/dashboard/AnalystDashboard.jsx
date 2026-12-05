@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 import { useAuth } from '../../contexts/AuthContext'
+import { Setas } from '../../components/ui/Tabela'
 import toast from 'react-hot-toast'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -162,11 +163,7 @@ function ListaVencidos({ rows, month, year }) {
     if (sortCol === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
     else { setSortCol(key); setSortDir('asc') }
   }
-  const SortIcon = ({ col }) => (
-    <span className="text-gray-400 ml-0.5">
-      {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
-    </span>
-  )
+  const SortIcon = ({ col }) => <Setas ativo={sortCol === col} dir={sortDir} />
 
   const STR_COLS = new Set(['nome', 'banco', 'email', 'description', 'num_boleto', 'vencimento_planejado', 'observacao'])
 
@@ -832,7 +829,7 @@ export default function AnalystDashboard() {
 
       {/* Cabeçalho + filtro de mês */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="gs-page-title">Dashboard</h1>
+        <h1 className="gs-page-title">Painel</h1>
         <div className="gs-card p-4 flex items-center gap-3">
           <span className="text-xs text-gray-500 font-medium">Período:</span>
           <select

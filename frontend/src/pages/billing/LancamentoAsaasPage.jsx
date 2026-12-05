@@ -110,8 +110,8 @@ export default function LancamentoAsaasPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="gs-page-title">Lançamento de boletos (Asaas)</h1>
-          <p className="text-sm text-gray-500">Suba a planilha no modelo de importação do Asaas: o sistema confere e lança os boletos direto no Asaas.</p>
+          <h1 className="gs-page-title">Importação de Boletos – Asaas</h1>
+          <p className="gs-page-sub">Suba a planilha no modelo de importação do Asaas: o sistema confere e lança os boletos direto no Asaas.</p>
         </div>
         {amb && (
           <span className={`px-3 py-1 rounded-full text-xs font-bold ${producao ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}

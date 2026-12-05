@@ -58,6 +58,15 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
 ## Menu do Faturamento (04/12/2026, junto da Parte 2)
 - [x] Seções PAINÉIS / FATURAMENTO / CONTAS A RECEBER / CADASTROS / ADMINISTRAÇÃO (campo `section` no item do
       `ModuleContext`, só no Faturamento; outros módulos seguem `NAV_SECTIONS`), barra verde no título, separador
-      entre seções, ícone em quadrado cinza arredondado, menu 240px (nome longo quebra linha).
-- Nomes (decididos pelo Diego): Ajustes → **Regras de Faturamento**; Atenção → **Contestações de Cobrança**;
+      entre seções, ícone em quadrado cinza arredondado, menu 256px.
+- Nomes (decididos pelo Diego; corrigido em 04/12 — a 1ª versão saiu invertida): /atencao → **Regras de Faturamento**; /ajustes → **Contestações de Cobrança**;
   Cobrança → **Comunicação de Cobrança**; Lançamento Asaas → **Importação de Boletos – Asaas**. Rotas não mudaram.
+
+## Padrão visual único das telas (04/12/2026, pedido do Diego: "todas as abas no mesmo tamanho de letra")
+- Título: `.gs-page-title` (22px, negrito, **barra verde** à esquerda) em toda tela; subtítulo `.gs-page-sub` (13px cinza).
+- Tabelas: regra global em `index.css` sob `.gs-main` (o `<main>` do Layout): cabeçalho 11px maiúsculas cinza, célula 13px.
+  Selos/badges ficam em 12px. Não colocar `text-xs`/`text-sm`/`fontSize` solto em célula — herda os 13px.
+- Ordenação e paginação: `components/ui/Tabela.jsx` → `<Setas ativo dir/>` (↑↓ cinza, ↑ ou ↓ verde na coluna ordenada) e
+  `<Paginacao page pages setPage por setPor info/>` (Registros por página 10/25/50/100 · Anterior/páginas/Próximo · Ir para página),
+  iguais aos da Comunicação de Cobrança. Já usados em Clientes, Contestações e Painel.
+- Conferido no gs_test a 1440px: as 9 telas com título 22px+barra, th 11px, td 13px; colunas alinhadas; campos com a fonte da página.

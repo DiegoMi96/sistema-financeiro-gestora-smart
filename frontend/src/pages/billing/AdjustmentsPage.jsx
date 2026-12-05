@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, Fragment } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { billingApi } from '../../services/api'
 import { useAuth } from '../../contexts/AuthContext'
+import { Setas } from '../../components/ui/Tabela'
 import toast from 'react-hot-toast'
 import { SlidersHorizontal, Plus, X, ChevronDown, ChevronUp, Lock, AlertTriangle, Download, Search, FileText, Users, DollarSign, BarChart3 } from 'lucide-react'
 
@@ -216,11 +217,7 @@ export default function AdjustmentsPage() {
     return 0
   })
 
-  const SortIcon = (col) => sortBy === col
-    ? (sortDir === 'asc'
-        ? <ChevronUp   size={11} className="text-green-600 shrink-0" />
-        : <ChevronDown size={11} className="text-green-600 shrink-0" />)
-    : <ChevronUp size={11} className="text-gray-300 shrink-0" />
+  const SortIcon = (col) => <Setas ativo={sortBy === col} dir={sortDir} />
 
   const thSort = (col, label, right = false) => (
     <th
@@ -252,8 +249,8 @@ export default function AdjustmentsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Ajustes de Clientes</h1>
-          <p className="text-sm text-gray-500 mt-1">Descontos, isenções e correções aplicados por ciclo</p>
+          <h1 className="gs-page-title">Contestações de Cobrança</h1>
+          <p className="gs-page-sub">Descontos, isenções e correções aplicados por ciclo</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={baixarAjustes} disabled={lista.length === 0}

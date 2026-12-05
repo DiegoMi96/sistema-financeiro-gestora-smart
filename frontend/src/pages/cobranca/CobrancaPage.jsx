@@ -66,7 +66,7 @@ export default function CobrancaPage() {
     <div className="cob2">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <h1 className="ttl-main">Comunicação de Cobrança</h1>
+          <h1 className="gs-page-title">Comunicação de Cobrança</h1>
           {r && <span className={`pill ${r.envio_ativo && !r.modo_teste ? 'ok' : 'warn'}`}
             title={r.modo_teste ? `Modo teste: quando enviar, tudo vai para ${r.email_teste}` : r.envio_ativo ? 'Os e-mails aprovados estão sendo enviados aos clientes' : 'Envio desligado: nada sai'}>
             <span className="dot" />{statusEnvio}</span>}
@@ -76,7 +76,7 @@ export default function CobrancaPage() {
           <RefreshCw size={14} className={gerando ? 'animate-spin' : ''} style={{ verticalAlign: '-2px', marginRight: 6 }} />Atualizar dados
         </button>
       </div>
-      {r && <div className="muted" style={{ marginBottom: 14, fontSize: 13 }} title="Asaas atualiza sozinho pela API; o Itaú pela planilha que o analista sobe no Painel">
+      {r && <div className="gs-page-sub" style={{ marginBottom: 14 }} title="Asaas atualiza sozinho pela API; o Itaú pela planilha que o analista sobe no Painel">
         Asaas atualizado {quando(fr?.asaas_em)} · Itaú pela planilha {fr?.itau_em ? 'de ' + new Date(fr.itau_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'} · envia em dias úteis, {r.horario?.inicio}–{r.horario?.fim}{r.horario?.agora_dentro ? '' : ` (próxima janela: ${r.horario?.proximo_envio})`} · hoje: {r.enviados_hoje} de {r.limite_diario} e-mails
       </div>}
       {alertas.map(a => <div key={a} className="pill" style={{ background: '#FEF2F2', color: '#991B1B', borderColor: '#FECACA', marginRight: 8, marginBottom: 10 }}><ShieldAlert size={13} />{a}</div>)}

@@ -120,10 +120,8 @@ export default function AttentionPage() {
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <AlertTriangle size={20} className="text-amber-500" /> Atenção
-          </h1>
-          <p className="text-sm text-gray-500 mt-1 max-w-2xl">
+          <h1 className="gs-page-title">Regras de Faturamento</h1>
+          <p className="gs-page-sub max-w-2xl">
             Clientes que precisam de atenção extra no faturamento. Antes de rodar cada ciclo, o motor consulta esta lista e
             aplica o <strong>proporcional</strong> de ativação/cancelamento, o <strong>desconto</strong> ou o <strong>reajuste sem arredondar para cima</strong>. O que você
             cadastrar aqui vale para os próximos ciclos.

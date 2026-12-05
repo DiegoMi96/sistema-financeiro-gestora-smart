@@ -201,7 +201,7 @@ export function DailyReceived({ data, month, year }) {
     <div className="gs-card p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="gs-section-title">Recebimento Diário</h2>
+          <h2 className="gs-section-title">Recebimento diário</h2>
           <p className="text-xs text-gray-400 mt-0.5">Planejado vs recebido por dia (base caixa)</p>
         </div>
         <div className="flex items-center gap-6">

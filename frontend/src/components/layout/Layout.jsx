@@ -14,8 +14,8 @@ import {
 const NAV_ICONS = {
   '/faturamento':                 FileText,
   '/clientes':        Contact,
-  '/ajustes':         SlidersHorizontal,
-  '/atencao':         AlertTriangle,
+  '/ajustes':         AlertTriangle,
+  '/atencao':         SlidersHorizontal,
   '/cobranca':        Send,
   '/comissao-analistas': Percent,
   '/contestacao':     AlertCircle,
@@ -49,11 +49,11 @@ const NAV_SECTIONS = {
 const PAGE_TITLES = {
   '/faturamento':     'Faturamento',
   '/clientes':        'Clientes',
-  '/ajustes':         'Regras de Faturamento',
-  '/atencao':         'Contestações de Cobrança',
+  '/ajustes':         'Contestações de Cobrança',
+  '/atencao':         'Regras de Faturamento',
   '/cobranca':        'Comunicação de Cobrança',
   '/comissao-analistas': 'Comissionamento',
-  '/dashboard':       'Dashboard',
+  '/dashboard':       'Painel',
   '/usuarios':        'Usuários',
   '/configuracoes':   'Configurações',
   '/lancamento-asaas': 'Importação de Boletos – Asaas',
@@ -374,7 +374,7 @@ export default function Layout() {
         </div>
 
         {/* Conteúdo */}
-        <main className="flex-1 overflow-y-auto" style={{ background: '#F5F5F5', padding: 24 }}>
+        <main className="flex-1 overflow-y-auto gs-main" style={{ background: '#F5F5F5', padding: 24 }}>
           <Outlet />
         </main>
       </div>
