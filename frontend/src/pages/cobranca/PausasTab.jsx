@@ -74,7 +74,7 @@ export default function PausasTab({ onChange }) {
           {!linhas.length && <tr><td colSpan={4} className="c muted" style={{ padding: 30 }}>{todos.length ? 'Nada com esses filtros.' : 'Nenhum cliente pausado.'}</td></tr>}
           {linhas.map(p => (
             <tr key={p.id}>
-              <td><b>{p.nome}</b><div className="muted" style={{ fontSize: 12 }}>{p.id_smart}</div></td>
+              <td><div className="gs-nome" title={p.nome}>{p.nome}</div><div className="gs-id">{p.id_smart}</div></td>
               <td style={{ whiteSpace: 'normal', maxWidth: 360 }}>{p.motivo || <span className="muted">sem motivo</span>}</td>
               <td style={{ whiteSpace: 'nowrap' }}>{p.ate ? dataBR(p.ate) : <span className="muted">sem prazo</span>}</td>
               <td className="r"><button className="btn sm" onClick={() => retomar(p)}>Retomar</button></td>

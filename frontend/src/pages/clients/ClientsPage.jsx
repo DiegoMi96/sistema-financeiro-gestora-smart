@@ -471,7 +471,7 @@ export default function ClientsPage() {
                 <th className="gs-th" style={{width:'22%', textAlign:'left'}}>Cliente</th>
                 <th className="gs-th" style={{width:'14%'}}>CNPJ</th>
                 <th className="gs-th" style={{width:'16%'}}>Contato</th>
-                <th className="gs-th" style={{width:'20%', textAlign:'left'}}>Endereço</th>
+                <th className="gs-th" style={{width:'20%'}}>Endereço</th>
                 <th className="gs-th" style={{width:'18%'}}>Banco</th>
                 <th className="gs-th" style={{width:'10%', paddingRight:'28px'}}>Ações</th>
               </tr>
@@ -517,7 +517,7 @@ export default function ClientsPage() {
                     {!p.telefone && !p.email && !p.telefone2 && !p.email2 && <span className="text-gray-300 text-xs">—</span>}
                   </td>
                   {/* Endereço — 1 linha com tooltip completo */}
-                  <td className="gs-td text-gray-600">
+                  <td className="gs-td text-center text-gray-600">
                     {(p.logradouro || p.cidade) ? (() => {
                       const fullAddr = [
                         p.logradouro && `${p.logradouro}${p.numero ? `, ${p.numero}` : ''}${p.complemento ? ` — ${p.complemento}` : ''}`,

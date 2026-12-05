@@ -82,9 +82,9 @@ export function WeeklyProgress({ weekData }) {
           <thead>
             <tr className="text-gray-400">
               <th className="text-left pb-1.5">Semana</th>
-              <th className="text-right pb-1.5">Planejado</th>
-              <th className="text-right pb-1.5">Realizado</th>
-              <th className="text-right pb-1.5">%</th>
+              <th className="text-center pb-1.5">Planejado</th>
+              <th className="text-center pb-1.5">Realizado</th>
+              <th className="text-center pb-1.5">%</th>
             </tr>
           </thead>
           <tbody>
@@ -93,9 +93,9 @@ export function WeeklyProgress({ weekData }) {
               return (
                 <tr key={k} className="border-t border-gray-50 text-gray-600">
                   <td className="py-1">{k} · {v.label}</td>
-                  <td className="py-1 text-right">{fmt(v.planned)}</td>
-                  <td className="py-1 text-right">{fmt(v.realized)}</td>
-                  <td className={`py-1 text-right font-semibold ${p >= 100 ? 'text-emerald-600' : p > 0 ? 'text-green-600' : 'text-gray-300'}`}>
+                  <td className="py-1 text-center">{fmt(v.planned)}</td>
+                  <td className="py-1 text-center">{fmt(v.realized)}</td>
+                  <td className={`py-1 text-center font-semibold ${p >= 100 ? 'text-emerald-600' : p > 0 ? 'text-green-600' : 'text-gray-300'}`}>
                     {v.planned > 0 ? (v.realized > 0 ? `${p}%` : '—') : '—'}
                   </td>
                 </tr>
@@ -344,9 +344,9 @@ export function WeeklyProgressAdmin({ weekData }) {
           <thead>
             <tr className="text-gray-400">
               <th className="text-left pb-1.5">Semana</th>
-              <th className="text-right pb-1.5">Planejado</th>
-              <th className="text-right pb-1.5">Realizado</th>
-              <th className="text-right pb-1.5">%</th>
+              <th className="text-center pb-1.5">Planejado</th>
+              <th className="text-center pb-1.5">Realizado</th>
+              <th className="text-center pb-1.5">%</th>
             </tr>
           </thead>
           <tbody>
@@ -355,9 +355,9 @@ export function WeeklyProgressAdmin({ weekData }) {
               return (
                 <tr key={k} className="border-t border-gray-50 text-gray-600">
                   <td className="py-1">{k} · {v.label}</td>
-                  <td className="py-1 text-right">{fmt(v.planned)}</td>
-                  <td className="py-1 text-right">{fmt(v.realized)}</td>
-                  <td className={`py-1 text-right font-semibold ${p >= 100 ? 'text-emerald-600' : p > 0 ? 'text-green-600' : 'text-gray-300'}`}>
+                  <td className="py-1 text-center">{fmt(v.planned)}</td>
+                  <td className="py-1 text-center">{fmt(v.realized)}</td>
+                  <td className={`py-1 text-center font-semibold ${p >= 100 ? 'text-emerald-600' : p > 0 ? 'text-green-600' : 'text-gray-300'}`}>
                     {v.planned > 0 ? (v.realized > 0 ? `${p}%` : '—') : '—'}
                   </td>
                 </tr>

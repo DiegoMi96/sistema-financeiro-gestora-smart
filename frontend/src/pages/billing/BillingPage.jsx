@@ -99,31 +99,31 @@ export default function BillingPage() {
       {cycles.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Ciclos cadastrados', val: totalCycles,       cls: '',                                          Icon: Calendar,   iconColor: 'green' },
-            { label: 'Volume acumulado',   val: fmt(totalValue),   cls: 'gs-value-green',                            Icon: DollarSign, iconColor: 'green' },
-            { label: 'Total de linhas',    val: fmtN(latestCycle?.total_lines || 0), cls: '', Icon: Layers,     iconColor: 'amber', isLines: true },
-            { label: 'Aguardando revisão', val: pendingCount,      cls: pendingCount > 0 ? 'gs-value-amber' : '',    Icon: Clock,      iconColor: pendingCount > 0 ? 'amber' : 'green' },
-          ].map(({ label, val, cls, Icon, iconColor, isLines }) => {
+            { label: 'Ciclos cadastrados', val: totalCycles, cls: '', Icon: Calendar, iconColor: 'green',
+              sub: latestCycle ? `último: ${MONTHS_PT[latestCycle.month - 1]}/${latestCycle.year}` : '' },
+            { label: 'Volume acumulado', val: fmt(totalValue), cls: 'gs-value-green', Icon: DollarSign, iconColor: 'green',
+              sub: 'soma de todos os ciclos' },
+            { label: 'Total de linhas', val: fmtN(latestCycle?.total_lines || 0), cls: '', Icon: Layers, iconColor: 'amber',
+              sub: (qtdAtivo + qtdPreAtivo + qtdSuspenso > 0)
+                ? <><span className="font-semibold text-green-600">{fmtN(qtdAtivo)}</span> ativas · <span className="font-semibold text-amber-500">{fmtN(qtdPreAtivo)}</span> pré-ativas · {fmtN(qtdSuspenso)} suspensas</>
+                : 'último ciclo',
+              title: `${fmtN(qtdAtivo)} ativas · ${fmtN(qtdPreAtivo)} pré-ativas · ${fmtN(qtdSuspenso)} suspensas` },
+            { label: 'Aguardando revisão', val: pendingCount, cls: pendingCount > 0 ? 'gs-value-amber' : '', Icon: Clock, iconColor: pendingCount > 0 ? 'amber' : 'green',
+              sub: pendingCount === 1 ? 'ciclo para revisar' : 'ciclos para revisar' },
+          ].map(({ label, val, cls, Icon, iconColor, sub, title }) => {
             const iconBg = iconColor === 'amber'
               ? { background: '#FFFBEB', color: '#D97706' }
               : { background: '#F0FDF4', color: '#3CB54A' }
+            // Mesmo formato dos cards do Painel: ícone + rótulo, valor e 1 linha de apoio (05/12)
             return (
               <div key={label} className="gs-card p-4 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={iconBg}>
-                  <Icon size={17} />
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={iconBg}>
+                  <Icon size={18} />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="gs-label">{label}</p>
-                  <p className={`gs-value ${cls}`}>{val}</p>
-                  {isLines && (qtdAtivo + qtdPreAtivo + qtdSuspenso > 0) && (
-                    <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1">
-                      <span className="text-xs text-gray-500"><span className="font-medium text-green-600">{fmtN(qtdAtivo)}</span> Ativo</span>
-                      <span className="text-xs text-gray-400">·</span>
-                      <span className="text-xs text-gray-500"><span className="font-medium text-amber-500">{fmtN(qtdPreAtivo)}</span> Pré-ativo</span>
-                      <span className="text-xs text-gray-400">·</span>
-                      <span className="text-xs text-gray-500"><span className="font-medium text-gray-500">{fmtN(qtdSuspenso)}</span> Suspenso</span>
-                    </div>
-                  )}
+                  <p className={`gs-value whitespace-nowrap ${cls}`}>{val}</p>
+                  {sub && <p className="gs-sub truncate" title={title || (typeof sub === 'string' ? sub : '')}>{sub}</p>}
                 </div>
               </div>
             )

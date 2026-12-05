@@ -208,12 +208,12 @@ export default function AttentionPage() {
               <thead>
                 <tr className="text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider bg-gray-50/70">
                   <th className="px-4 py-3">Cliente</th>
-                  <th className="px-4 py-3">CNPJ</th>
+                  <th className="px-4 py-3 text-center">CNPJ</th>
                   <th className="px-4 py-3 text-center">Proporcional</th>
                   <th className="px-4 py-3 text-center">Motivo</th>
                   <th className="px-4 py-3 text-center">Desconto</th>
-                  <th className="px-4 py-3">Obs</th>
-                  <th className="px-4 py-3 text-right">Ações</th>
+                  <th className="px-4 py-3 text-center">Obs</th>
+                  <th className="px-4 py-3 text-center">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -225,7 +225,7 @@ export default function AttentionPage() {
                         <div className="gs-nome" style={{ maxWidth: 'none' }} title={g.nome || ''}>{g.nome || <span className="text-gray-300">—</span>}</div>
                         <div className="gs-id">{g.id_smart}</div>
                       </td>
-                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap tabular-nums">{fmtDoc(g.cnpj)}</td>
+                      <td className="px-4 py-3 text-center text-gray-600 whitespace-nowrap tabular-nums">{fmtDoc(g.cnpj)}</td>
                       <td className="px-4 py-3 text-center">
                         {g.proporcional === null
                           ? <span className="text-gray-300">—</span>
@@ -242,8 +242,8 @@ export default function AttentionPage() {
                         ))}
                       </td>
                       <td className="px-4 py-3 text-center tabular-nums text-gray-700">{g.desconto}</td>
-                      <td className="px-4 py-3 text-gray-600 truncate" title={g.obs || ''}>{g.obs || <span className="text-gray-300">—</span>}</td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td className="px-4 py-3 text-center text-gray-600 truncate" title={g.obs || ''}>{g.obs || <span className="text-gray-300">—</span>}</td>
+                      <td className="px-4 py-3 text-center whitespace-nowrap">
                         <button onClick={() => setEditing(a)} title="Editar"
                           className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 mr-1.5"><Pencil size={13} /></button>
                         <button onClick={() => handleDelete(g)} title="Remover"

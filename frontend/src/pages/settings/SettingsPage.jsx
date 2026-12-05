@@ -349,10 +349,10 @@ function RegrasNegocio({ cfg, save }) {
                     <thead>
                       <tr className="bg-gray-50 border-b border-gray-100">
                         <th className="text-left px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Categoria</th>
-                        <th className="text-left px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Tipo</th>
-                        <th className="text-left px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Documento</th>
+                        <th className="text-center px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Tipo</th>
+                        <th className="text-center px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Documento</th>
                         <th className="text-left px-3 py-2 font-medium text-gray-500">Nome</th>
-                        <th className="text-left px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Fonte</th>
+                        <th className="text-center px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Fonte</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
@@ -371,12 +371,12 @@ function RegrasNegocio({ cfg, save }) {
                                 {CAT_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                               </select>
                             </td>
-                            <td className="px-3 py-1.5">{tipoBadge(r.cnpj)}</td>
-                            <td className="px-3 py-1.5 font-mono text-gray-600 whitespace-nowrap">{fmtDoc(r.cnpj)}</td>
+                            <td className="px-3 py-1.5 text-center">{tipoBadge(r.cnpj)}</td>
+                            <td className="px-3 py-1.5 text-center tabular-nums text-gray-600 whitespace-nowrap">{fmtDoc(r.cnpj)}</td>
                             <td className="px-3 py-1.5 text-gray-800 max-w-[200px] truncate" title={r.nome || ''}>
                               {r.nome || <span className="text-gray-400 italic">não encontrado</span>}
                             </td>
-                            <td className="px-3 py-1.5">{fonteBadge(r.fonte)}</td>
+                            <td className="px-3 py-1.5 text-center">{fonteBadge(r.fonte)}</td>
                           </tr>
                         )
                       })}

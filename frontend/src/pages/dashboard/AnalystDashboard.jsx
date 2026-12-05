@@ -482,10 +482,10 @@ function ResumoBanco({ resumo, insight, month, year }) {
             <thead>
               <tr className="bg-gray-50/80 text-xs text-gray-400 uppercase tracking-wide">
                 <th className="text-left py-2 px-3">Banco</th>
-                <th className="text-right py-2 px-3">Faturado</th>
-                <th className="text-right py-2 px-3">A vencer 30d</th>
-                <th className="text-right py-2 px-3">Vencido</th>
-                <th className="text-right py-2 px-3">Inadimp.</th>
+                <th className="text-center py-2 px-3">Faturado</th>
+                <th className="text-center py-2 px-3">A vencer 30d</th>
+                <th className="text-center py-2 px-3">Vencido</th>
+                <th className="text-center py-2 px-3">Inadimp.</th>
               </tr>
             </thead>
             <tbody>
@@ -496,12 +496,12 @@ function ResumoBanco({ resumo, insight, month, year }) {
                       {r.banco}
                     </span>
                   </td>
-                  <td className="py-3 px-3 text-right font-semibold text-gray-800 whitespace-nowrap">{fmt(r.faturado ?? 0)}</td>
-                  <td className="py-3 px-3 text-right text-gray-700 whitespace-nowrap">{fmt(r.a_vencer_30d)}</td>
-                  <td className={`py-3 px-3 text-right font-semibold whitespace-nowrap ${r.vencido_ativo > 0 ? 'text-red-600' : 'text-gray-700'}`}>
+                  <td className="py-3 px-3 text-center font-semibold text-gray-800 whitespace-nowrap">{fmt(r.faturado ?? 0)}</td>
+                  <td className="py-3 px-3 text-center text-gray-700 whitespace-nowrap">{fmt(r.a_vencer_30d)}</td>
+                  <td className={`py-3 px-3 text-center font-semibold whitespace-nowrap ${r.vencido_ativo > 0 ? 'text-red-600' : 'text-gray-700'}`}>
                     {fmt(r.vencido_ativo)}
                   </td>
-                  <td className={`py-3 px-3 text-right font-bold ${r.inadimplencia_pct > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                  <td className={`py-3 px-3 text-center font-bold ${r.inadimplencia_pct > 0 ? 'text-red-600' : 'text-green-600'}`}>
                     {r.inadimplencia_pct}%
                   </td>
                 </tr>

@@ -27,7 +27,7 @@ export function Filtros({ campos, tags, limpar, vazio = 'Sem filtros.' }) {
 export function useOrdem(k0, dir0 = 1) {
   const [ord, setOrd] = useState({ k: k0, dir: dir0 })
   const ordenar = k => setOrd(o => ({ k, dir: o.k === k ? -o.dir : 1 }))
-  const th = c => <th key={c.k} className={`sortable ${ord.k === c.k ? 'sorted' : ''} ${c.r ? 'r' : ''}`} onClick={() => ordenar(c.k)} title="Ordenar">{c.l}<span className="si">{ord.k === c.k ? (ord.dir > 0 ? '↑' : '↓') : '↑↓'}</span></th>
+  const th = c => <th key={c.k} className={`sortable ${ord.k === c.k ? 'sorted' : ''} ${c.r ? 'r' : ''} ${c.l === 'Cliente' ? 'l' : ''}`} onClick={() => ordenar(c.k)} title="Ordenar">{c.l}<span className="si">{ord.k === c.k ? (ord.dir > 0 ? '↑' : '↓') : '↑↓'}</span></th>
   const aplicar = (rows, cols) => {
     const c = cols.find(x => x.k === ord.k); if (!c) return rows
     return [...rows].sort((a, b) => { const p = c.v(a) ?? '', q = c.v(b) ?? ''; return (p < q ? -1 : p > q ? 1 : 0) * ord.dir })

@@ -109,7 +109,7 @@ export default function FilaTab({ resumo, onChange, irAba }) {
   const todosSel = selecionaveis.length > 0 && selecionaveis.every(i => sel[i.id])
   const selItens = itens.filter(i => sel[i.id])
   const ordenar = k => { setOrd(o => ({ k, desc: o.k === k ? !o.desc : false })); setPage(1) }
-  const th = (k, l, r) => <th key={k} className={`sortable ${ord.k === k ? 'sorted' : ''} ${r ? 'r' : ''}`} onClick={() => ordenar(k)} title="Ordenar">{l}<span className="si">{ord.k === k ? (ord.desc ? '↓' : '↑') : '↑↓'}</span></th>
+  const th = (k, l, r) => <th key={k} className={`sortable ${ord.k === k ? 'sorted' : ''} ${r ? 'r' : ''} ${l === 'Cliente' ? 'l' : ''}`} onClick={() => ordenar(k)} title="Ordenar">{l}<span className="si">{ord.k === k ? (ord.desc ? '↓' : '↑') : '↑↓'}</span></th>
 
   const nPag = data?.pages || 1
   const pagina = Math.min(page, nPag)

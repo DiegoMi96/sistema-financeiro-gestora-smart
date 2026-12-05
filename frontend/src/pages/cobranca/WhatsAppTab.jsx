@@ -75,7 +75,7 @@ export default function WhatsAppTab({ resumo }) {
             const s = ST[a.status] || { rotulo: a.status, cls: 'b-x' }
             return (
               <tr key={a.id_smart}>
-                <td><b>{a.nome}</b><div className="muted" style={{ fontSize: 12 }}>{a.id_smart}</div></td>
+                <td><div className="gs-nome" title={a.nome}>{a.nome}</div><div className="gs-id">{a.id_smart}</div></td>
                 <td style={{ whiteSpace: 'nowrap' }}>{a.telefone || '—'}</td>
                 <td><span className={`badge ${s.cls}`}>{s.rotulo}</span>{a.origem === 'manual' && <div className="muted" style={{ fontSize: 12 }}>marcado pelo analista</div>}</td>
                 <td style={{ maxWidth: 300, whiteSpace: 'normal' }}>{a.resposta_texto ? `“${a.resposta_texto}”` : <span className="muted">—</span>}{a.respondido_em && <div className="muted" style={{ fontSize: 12 }}>{horaBR(a.respondido_em)}</div>}</td>

@@ -188,7 +188,7 @@ export default function BoletosItauTab({ onChange }) {
             {(data?.itens || []).length === 0 && <tr><td colSpan={6} className="c muted" style={{ padding: 30 }}>{soSem ? 'Nenhum boleto aguardando PDF.' : 'Nenhum boleto.'}</td></tr>}
             {aplicar(data?.itens || [], COLS).map(b => (
               <tr key={b.nosso_numero}>
-                <td><b>{b.pagador}</b></td>
+                <td><div className="gs-nome" title={b.pagador}>{b.pagador}</div></td>
                 <td><span className="mono">{b.nosso_numero}</span></td>
                 <td style={{ whiteSpace: 'nowrap' }}>{dataBR(b.data_vencimento)}</td>
                 <td className="r"><b>{brl(b.valor_titulo)}</b></td>

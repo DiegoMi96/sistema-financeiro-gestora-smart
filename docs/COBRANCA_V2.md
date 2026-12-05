@@ -82,3 +82,10 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
   todas (`.gs-value`, Contestações, Comissionamento, Comunicação); títulos de seção sem `text-base/text-sm` solto;
   cards de Regras numa linha só (6 colunas no desktop). Conferido a 1366px: nenhuma tabela estoura a largura,
   nenhum número estoura o card, colunas alinhadas com o cabeçalho.
+- **Alinhamento único (05/12):** em toda tabela, a coluna Cliente/rótulo (1ª coluna) fica à esquerda e **todas as
+  outras centralizadas** — cabeçalho e célula iguais. Comunicação: regra no fim do cobranca.css (`th.l`,
+  `td:has(> .gs-nome)`). Regras, Clientes (Endereço), Painel (Semana e Resumo por banco), Configurações (exclusões)
+  ajustados na própria tela. Exceção: campos de formulário (Configurações → Parâmetros de cálculo).
+- **Cards do Faturamento (05/12):** mesmo formato dos cards do Painel (ícone 40px, rótulo, valor 20px, 1 linha de
+  apoio `.gs-sub`); a quebra Ativo/Pré-ativo/Suspenso virou a linha de apoio (antes ocupava 3 linhas e deixava os
+  4 cards altos e vazios). Regra do Diego: mudou uma coisa, ajusta o que depende dela.

@@ -321,7 +321,7 @@ export default function CarteiraTab({ onChange, preset }) {
         <thead><tr>
           <th className="c"><input type="checkbox" checked={todosSel} disabled={!selecionaveis.length} title="Selecionar todos os boletos em aberto do filtro"
             onChange={e => setSel(s => { const n = new Set(s); selecionaveis.forEach(r => e.target.checked ? n.add(r.ref) : n.delete(r.ref)); return n })} /></th>
-          {vis.map(c => { const on = ord.k === c.k; return <th key={c.k} className={`sortable ${on ? 'sorted' : ''} ${c.r ? 'r' : ''}`} onClick={() => ordenarPor(c.k)} title="Ordenar">{c.l}<span className="si">{on ? (ord.dir > 0 ? '↑' : '↓') : '↑↓'}</span></th> })}
+          {vis.map(c => { const on = ord.k === c.k; return <th key={c.k} className={`sortable ${on ? 'sorted' : ''} ${c.r ? 'r' : ''} ${c.l === 'Cliente' ? 'l' : ''}`} onClick={() => ordenarPor(c.k)} title="Ordenar">{c.l}<span className="si">{on ? (ord.dir > 0 ? '↑' : '↓') : '↑↓'}</span></th> })}
           <th className="plus"><button ref={plusRef} className="plusbtn" title="Personalizar colunas" onClick={e => {
             e.stopPropagation(); if (pop) return setPop(null)
             const b = plusRef.current.getBoundingClientRect(); setPop({ top: b.bottom + 8, left: Math.max(8, b.right - 290) })

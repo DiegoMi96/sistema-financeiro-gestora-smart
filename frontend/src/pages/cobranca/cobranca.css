@@ -253,3 +253,10 @@
 /* 05/12: tudo 1px menor — paginação igual à das outras telas (.gs-pager) */
 .cob2 .pager, .cob2 .pager .pp, .cob2 .pager .go, .cob2 .pgs button, .cob2 .go-box input, .cob2 .go-box button, .cob2 .pager .pp select { font-size:11.5px; }
 .cob2 .pager .info { font-size:11px; }
+
+/* 05/12 alinhamento (pedido do Diego): coluna Cliente à esquerda; todas as outras centralizadas — cabeçalho e
+   célula iguais. Vale para todas as tabelas das abas (Carteira, Fila, Boletos Itaú, WhatsApp, Pausas). */
+.cob2 .tbl th, .cob2 .tbl td, .cob2 .tbl th.r, .cob2 .tbl td.r { text-align:center; }
+.cob2 .tbl th.l, .cob2 .tbl td.l, .cob2 .tbl td:has(> .gs-nome) { text-align:left; }
+.cob2 .tbl td > div[style*="display: flex"] { justify-content:center; }
+.cob2 .tbl td .gs-nome { margin-right:auto; }
