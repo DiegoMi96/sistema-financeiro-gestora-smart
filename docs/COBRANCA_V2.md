@@ -93,3 +93,9 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
   aprovado/fechado (1º da lista que a API manda). Virou o padrão: não aparece como etiqueta; escolher outro ciclo ou
   "Todos" cria a etiqueta e o × / "limpar filtros" voltam para o ciclo atual. Atalhos que já mandam um ciclo
   (preset) não são sobrescritos. Quando aprovar o ciclo de dezembro, ele passa a ser o padrão sozinho.
+- **Velocidade ao trocar de tela (05/12):** `frontend/src/prefetch.js`. Ao abrir um módulo, quando o navegador fica
+  ocioso, baixa o código das telas do menu e pré-busca a Carteira (`carteiraQuery`, só para quem vê a Comunicação).
+  Dados da Carteira ficam guardados 30 min (gcTime; antes 5 min) e continuam sendo conferidos a cada visita
+  (staleTime 60s → mostra o que tem e atualiza em segundo plano). Teste no gs_test com recarga do zero: Comunicação
+  abriu em ~50ms (antes esperava o download de ~650KB + ~0,6s do servidor); 1 chamada só à /cobranca/carteira.
+  Próximo passo possível se ainda pesar: enxugar o JSON da /cobranca/carteira (3,5MB sem compressão).

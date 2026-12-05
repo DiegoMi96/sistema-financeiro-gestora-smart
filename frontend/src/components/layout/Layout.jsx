@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { preCarregar } from '../../prefetch'
 import { useAuth } from '../../contexts/AuthContext'
 import { useModule } from '../../contexts/ModuleContext'
 import api from '../../services/api'
@@ -118,6 +119,14 @@ export default function Layout() {
       : (routeOwners.find(m => m.id === currentModule?.id) || routeOwners[0] || currentModule)
 
   const navItems = effectiveModule?.nav || []
+  // pré-carrega (em segundo plano) as telas do menu e os dados da Comunicação de Cobrança — 1x por módulo aberto
+  const qc = useQueryClient()
+  const rotasMenu = navItems.filter(i => !i.permission || can(i.permission)).map(i => i.to).join('|')
+  useEffect(() => {
+    if (!rotasMenu) return
+    const rotas = rotasMenu.split('|')
+    preCarregar({ rotas, qc, podeCobranca: rotas.includes('/cobranca') })
+  }, [rotasMenu])  // eslint-disable-line react-hooks/exhaustive-deps
   const grouped  = navItems.reduce((acc, item) => {
     if (item.permission && !can(item.permission)) return acc
     if (item.roles    && !item.roles.includes(user?.role)) return acc

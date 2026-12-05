@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { carteiraQuery } from '../../prefetch'
 import { useQuery } from '@tanstack/react-query'
 import { MailX, FileText, ShieldCheck, Receipt, Clock, CalendarX, X } from 'lucide-react'
 import { cobrancaApi } from '../../services/api'
@@ -11,7 +12,7 @@ const dt = iso => new Date(iso + 'T12:00:00')
 
 export default function PendenciasTab({ irCarteira, irAba, onChange }) {
   const [dev, setDev] = useState(false)
-  const { data, isLoading } = useQuery({ queryKey: ['cobranca-carteira'], queryFn: () => cobrancaApi.carteira().then(x => x.data), staleTime: 60000 })
+  const { data, isLoading } = useQuery(carteiraQuery)
   const { data: inval } = useQuery({ queryKey: ['cobranca-invalidos'], queryFn: () => cobrancaApi.emailsInvalidos().then(r => r.data), staleTime: 0 })
   useEffect(() => {
     if (!dev) return

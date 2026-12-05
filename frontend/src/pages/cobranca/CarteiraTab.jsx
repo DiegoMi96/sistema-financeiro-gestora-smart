@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { cobrancaApi } from '../../services/api'
+import { carteiraQuery } from '../../prefetch'
 
 // Carteira (Cobrança v2 — protótipo aprovado pelo Diego em 04/12/2026, docs/COBRANCA_V2.md).
 // Tudo o que está para receber: Asaas (API) + Itaú (planilha do Painel), boletos de ciclo e avulsas.
@@ -118,7 +119,7 @@ const FILTRO0 = { ciclo: '', sit: 'aberto', banco: '', venc: '', de: '', ate: ''
 
 export default function CarteiraTab({ onChange, preset }) {
   const qc = useQueryClient()
-  const { data, isLoading, error } = useQuery({ queryKey: ['cobranca-carteira'], queryFn: () => cobrancaApi.carteira().then(x => x.data), staleTime: 60000 })
+  const { data, isLoading, error } = useQuery(carteiraQuery)   // guarda 30 min; confere de novo a cada visita (staleTime 60s)
   const [f, setF] = useState(() => ({ ...FILTRO0, ...(preset || {}) }))
   const [pag, setPag] = useState(1)
   const [por, setPor] = useState(10)
