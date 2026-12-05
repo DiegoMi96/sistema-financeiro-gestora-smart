@@ -181,7 +181,7 @@ export default function FilaTab({ resumo, onChange, irAba }) {
             return <tr key={i.id}>
               <td className="c"><input type="checkbox" checked={!!sel[i.id]} disabled={!SELECIONAVEIS.includes(i.status)} onChange={e => setSel(s => ({ ...s, [i.id]: e.target.checked }))} /></td>
               <td><b>{i.nome}</b><div className="muted" style={{ fontSize: 12 }}>{i.id_smart} · {i.origem === 'lancamento' ? 'Aviso de lançamento' : i.origem === 'itau' ? 'Itaú' : 'Asaas'}{i.manual && <span className="badge b-b" style={{ marginLeft: 6 }} title="Gerado pela Carteira">Carteira</span>}</div></td>
-              <td style={{ maxWidth: 240 }}><div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.canal === 'whatsapp' ? (i.telefone || <span className="badge b-r">Sem telefone</span>) : (i.destino || <span className="badge b-r">Sem e-mail</span>)}</div>
+              <td style={{ maxWidth: 210 }}><div style={{ overflowWrap: 'anywhere' }}>{i.canal === 'whatsapp' ? (i.telefone || <span className="badge b-r">Sem telefone</span>) : (i.destino ? i.destino.replace(/@/g, '\u200B@').replace(/,\s*/g, ', ') : null) || (<span className="badge b-r">Sem e-mail</span>)}</div>
                 {i.destino_efetivo && i.destino_efetivo !== i.destino && <div style={{ fontSize: 12, color: '#B45309' }}>modo teste: enviado para {i.destino_efetivo}</div>}</td>
               <td style={{ whiteSpace: 'nowrap' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{i.canal === 'whatsapp' ? <MessageCircle size={14} color="#16A34A" /> : <Mail size={14} color="#9CA3AF" />}{nomes[i.etapa] || i.etapa}</span>
                 {i.origem === 'lancamento' && <span className="muted"> · {nBol ? `${nBol} boletos` : i.descricao}</span>}</td>
@@ -192,7 +192,7 @@ export default function FilaTab({ resumo, onChange, irAba }) {
                 {i.entrega_erro && <div style={{ fontSize: 12, color: '#B91C1C', maxWidth: 200 }} title={i.entrega_erro}>{i.entrega_erro}</div>}
                 {!falta && i.erro && <div className="muted" style={{ fontSize: 12, maxWidth: 220 }} title={i.erro}>{i.erro}</div>}</td>
               <td style={{ maxWidth: 320, whiteSpace: 'normal' }}>{falta ? <span style={{ color: '#991B1B', fontSize: 13 }}>{falta[0]}</span> : <span className="muted">—</span>}</td>
-              <td className="r" style={{ whiteSpace: 'nowrap' }}>
+              <td className="r acoes">
                 {falta?.[1] && <button className="btn sm" onClick={() => resolver(i, falta[2])}>{falta[1]}</button>}
                 {i.status === 'pendente' && i.canal !== 'tarefa' && <button className="btn sm g" onClick={() => aprovar({ ids: [i.id] }, 1)}>Aprovar</button>}
                 {i.canal === 'tarefa' && i.status === 'pendente' && <button className="btn sm g" onClick={() => rodar(() => cobrancaApi.concluir({ ids: [i.id] }), () => 'Tarefa concluída')}>Marcar feito</button>}

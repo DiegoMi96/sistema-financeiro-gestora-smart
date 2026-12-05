@@ -211,3 +211,38 @@
 .cob2 .btn.link { display:inline; }
 .cob2 .btn:disabled { opacity:.5; cursor:default; }
 .cob2 .tab { user-select:none; }
+/* ── Proporção do sistema (04/12/2026): a tela veio do protótipo ~25% maior que o resto (Painel: título 22px,
+   valores 17,5px, tabela 12–13px). Mesmos tamanhos do Painel. Fica no fim para vencer as regras acima. ── */
+.cob2 { font-size:13px; }
+.cob2 h1.ttl-main, .cob2 .ttl-main { font-size:22px; font-weight:700; border-left-width:4px; padding-left:12px; }
+.cob2 .tab { font-size:13px; padding:9px 8px; }
+.cob2 .kc { gap:12px; }
+.cob2 .kc2 { border-radius:14px; }
+.cob2 .kc2 .top { padding:12px 14px 10px; border-radius:13px 13px 0 0; }
+.cob2 .kc2 .top:last-child { border-radius:13px; }
+.cob2 .kc2 .ic { width:30px; height:30px; border-radius:9px; }
+.cob2 .kc2 .ic svg { width:17px; height:17px; }
+.cob2 .kc2 .ttl { font-size:13px; }
+.cob2 .kc2 .info { width:18px; height:18px; font-size:11px; }
+.cob2 .kc2 .val { font-size:clamp(16px, 1.25vw, 20px); font-weight:700; letter-spacing:-.3px; margin-top:8px; }
+.cob2 .kc2 .sb { font-size:12px; margin-top:2px; }
+.cob2 .kc2 .ls { padding:2px 6px 6px; border-radius:0 0 13px 13px; }
+.cob2 .kc2 .ls div { font-size:12px; padding:5px 8px; }
+.cob2 .fbar { padding:10px 14px; border-radius:14px; margin:12px 0 10px; }
+.cob2 .fld label { font-size:11.5px; }
+.cob2 select, .cob2 input:not([type]), .cob2 input[type=text], .cob2 input[type=date], .cob2 input[type=time], .cob2 input[type=number], .cob2 input[type=password], .cob2 input[type=email], .cob2 textarea { font-size:12.5px; }
+.cob2 .fbar select, .cob2 .fbar input:not([type]), .cob2 .fbar input[type=text], .cob2 .fbar input[type=date] { padding:7px 10px; font-size:12.5px; border-radius:9px; }
+.cob2 th { font-size:11.5px; padding:9px 10px; }
+.cob2 td { font-size:12.5px; padding:8px 10px; }
+.cob2 .tbl { border-radius:14px; }
+.cob2 .pend-card { padding:12px 14px; gap:12px; }
+.cob2 .pend-card .ic { width:34px; height:34px; border-radius:10px; }
+.cob2 .pend-card .ic svg { width:18px; height:18px; }
+.cob2 .pd-t { font-size:13.5px; }
+.cob2 .pd-n { font-size:17px; }
+.cob2 .pager, .cob2 .pager .pp { font-size:12.5px; }
+.cob2 .carteira .cart-rows td:nth-child(2) { min-width:190px; max-width:300px; }
+.cob2 .cart-rows td .badge.prox { white-space:normal; max-width:185px; line-height:1.35; border-radius:8px; }
+.cob2 .carteira th { white-space:normal; }
+.cob2 td.acoes { white-space:normal; min-width:96px; }
+.cob2 td.acoes .btn { margin:2px 0 2px 4px; }

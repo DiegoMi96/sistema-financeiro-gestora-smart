@@ -132,8 +132,8 @@ export default function Layout() {
     ? user.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
     : '?'
 
-  // Atenção: as strings 'lg:!w-14' e 'w-60' devem aparecer completas para o Tailwind não purgar
-  const sidebarW = collapsed ? 'lg:!w-14' : ''   // mobile always w-60
+  // Atenção: as strings 'lg:!w-14' e 'w-64' devem aparecer completas para o Tailwind não purgar
+  const sidebarW = collapsed ? 'lg:!w-14' : ''   // mobile always w-64
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#F5F5F5' }}>
@@ -148,7 +148,7 @@ export default function Layout() {
 
       {/* ══ SIDEBAR ══════════════════════════════════════ */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-60 flex flex-col transition-all duration-200 ease-in-out lg:relative lg:flex-shrink-0 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarW}`}
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-all duration-200 ease-in-out lg:relative lg:flex-shrink-0 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarW}`}
         style={{ background: BG, borderRight: BDR }}
       >
         {/* ── Logo ────────────────────────────────────── */}
@@ -215,16 +215,16 @@ export default function Layout() {
                     className="relative flex items-center group gs-nav-item"
                     style={({ isActive }) => ({
                       justifyContent:  showText ? 'flex-start' : 'center',
-                      gap:             showText ? 10 : 0,
-                      padding:         showText ? '5px 10px 5px 12px' : '6px 0',
+                      gap:             showText ? 8 : 0,
+                      padding:         showText ? '5px 8px' : '6px 0',
                       margin:          showText ? '1px 6px' : '1px 0',
                       borderRadius:    8,
-                      fontSize:        13,
+                      fontSize:        12.5,
                       fontWeight:      isActive ? 600 : 500,
                       color:           isActive ? GRN : '#4A5868',
                       background:      isActive ? 'rgba(60,181,74,0.12)' : 'transparent',
                       borderLeft:      isActive && showText ? `3px solid ${GRN}` : '3px solid transparent',
-                      paddingLeft:     showText ? 9 : 0,
+                      paddingLeft:     showText ? 8 : 0,
                       textDecoration:  'none',
                       transition:      'all 0.15s',
                       overflow:        'hidden',
@@ -233,7 +233,7 @@ export default function Layout() {
                   >
                     {({ isActive }) => (<>
                     <span style={{
-                      width: 26, height: 26, borderRadius: 7, flexShrink: 0,
+                      width: 24, height: 24, borderRadius: 7, flexShrink: 0,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                       background: isActive ? 'rgba(60,181,74,0.16)' : '#F1F3F5',
                     }}>
