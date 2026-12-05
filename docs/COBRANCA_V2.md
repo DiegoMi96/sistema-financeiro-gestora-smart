@@ -70,3 +70,4 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
   `<Paginacao page pages setPage por setPor info/>` (Registros por página 10/25/50/100 · Anterior/páginas/Próximo · Ir para página),
   iguais aos da Comunicação de Cobrança. Já usados em Clientes, Contestações e Painel.
 - Conferido no gs_test a 1440px: as 9 telas com título 22px+barra, th 11px, td 13px; colunas alinhadas; campos com a fonte da página.
+- Decisão do Diego (04/12): na tela Contestações de Cobrança (/ajustes) o botão continua **"Novo Ajuste"** — não trocar para "Nova contestação".
