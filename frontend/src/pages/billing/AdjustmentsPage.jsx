@@ -219,12 +219,14 @@ export default function AdjustmentsPage() {
 
   const SortIcon = (col) => <Setas ativo={sortBy === col} dir={sortDir} />
 
-  const thSort = (col, label, right = false) => (
+  // al: 'left' (texto) · 'right' (valor) · 'center' (selo/código) — cabeçalho segue o alinhamento da célula
+  const thSort = (col, label, al = 'left') => (
     <th
-      className={`${right ? 'gs-th-right' : 'gs-th'} cursor-pointer select-none hover:bg-gray-50 transition-colors`}
+      className={`${al === 'right' ? 'gs-th-right' : 'gs-th'} cursor-pointer select-none hover:bg-gray-50 transition-colors`}
+      style={al === 'left' ? { textAlign: 'left' } : undefined}
       onClick={() => toggleSort(col)}
     >
-      <span className={`inline-flex items-center gap-0.5 ${right ? 'justify-end w-full' : ''}`}>
+      <span className={`inline-flex items-center gap-0.5 ${al === 'right' ? 'justify-end w-full' : ''}`}>
         {label}{SortIcon(col)}
       </span>
     </th>
@@ -235,7 +237,7 @@ export default function AdjustmentsPage() {
   const periodoTxt = months.length ? `${[...months].sort((x, y) => x - y).map(m => MONTHS_PT[m]).join('_')}-${year}` : `${year}`
   const baixarAjustes = () => {
     baixarCSV(`ajustes_${periodoTxt}.csv`, [
-      ['Período', 'Cliente', 'ID Smart', 'Analista', 'Consultor', 'Ofensor', 'N.° Fatura', 'Valor Fatura', 'Valor Ajustado', 'Diferença', 'Status', 'Motivo'],
+      ['Período', 'Cliente', 'ID Smart', 'Analista', 'Consultor', 'Ofensor', 'Nº fatura', 'Valor fatura', 'Valor ajustado', 'Diferença', 'Status', 'Motivo'],
       ...sortedAdjustments.map(a => [
         `${MONTHS_PT[a.cycle_month] ?? ''}/${a.cycle_year}`, a.client_nome || '', a.id_smart, a.analista || '', a.consultor || '', a.ofensor || '',
         a.num_fatura || '', csvNum(a.valor_original), csvNum(a.valor_ajustado), csvNum(a.valor_diferenca),
@@ -357,12 +359,12 @@ export default function AdjustmentsPage() {
                   {thSort('cliente',         'Cliente')}
                   {thSort('analista',        'Analista')}
                   {thSort('consultor',       'Consultor')}
-                  {thSort('ofensor',         'Ofensor')}
-                  {thSort('num_fatura',      'N.° Fatura')}
-                  {thSort('valor_original',  'Valor Fatura',   true)}
-                  {thSort('valor_ajustado',  'Valor Ajustado', true)}
-                  {thSort('valor_diferenca', 'Diferença',      true)}
-                  {thSort('status',          'Status')}
+                  {thSort('ofensor',         'Ofensor', 'center')}
+                  {thSort('num_fatura',      'Nº fatura', 'center')}
+                  {thSort('valor_original',  'Valor fatura',   'right')}
+                  {thSort('valor_ajustado',  'Valor ajustado', 'right')}
+                  {thSort('valor_diferenca', 'Diferença',      'right')}
+                  {thSort('status',          'Status', 'center')}
                   <th className="gs-th"></th>
                 </tr>
               </thead>
@@ -370,26 +372,24 @@ export default function AdjustmentsPage() {
                 {sortedAdjustments.map(a => (
                   <Fragment key={a.id}>
                     <tr className="gs-tr border-t border-gray-100">
-                      <td className="gs-td text-center whitespace-nowrap text-xs text-gray-500">
+                      <td className="gs-td whitespace-nowrap text-gray-500">
                         {MONTHS_PT[a.cycle_month] ?? '—'}/{a.cycle_year}
                       </td>
-                      <td className="gs-td text-center">
-                        <p className="font-medium text-gray-900 text-xs">{a.client_nome || a.id_smart}</p>
-                        {a.client_nome && (
-                          <p className="text-xs text-gray-400 font-mono">{a.id_smart}</p>
-                        )}
+                      <td className="gs-td">
+                        <div className="gs-nome" title={a.client_nome || a.id_smart}>{a.client_nome || a.id_smart}</div>
+                        {a.client_nome && <div className="gs-id">{a.id_smart}</div>}
                       </td>
-                      <td className="gs-td text-center text-xs text-gray-600">{a.analista || '—'}</td>
-                      <td className="gs-td text-center text-xs text-gray-600 max-w-[120px] truncate">{a.consultor || '—'}</td>
+                      <td className="gs-td whitespace-nowrap text-gray-600">{a.analista || '—'}</td>
+                      <td className="gs-td text-gray-600 max-w-[160px] truncate" title={a.consultor || ''}>{a.consultor || '—'}</td>
                       <td className="gs-td text-center">
                         {a.ofensor
                           ? <span className={`text-xs font-semibold ${OFENSOR_COLOR[a.ofensor] || 'text-gray-600'}`}>{a.ofensor}</span>
                           : <span className="text-gray-300 text-xs">—</span>}
                       </td>
-                      <td className="gs-td text-center text-xs font-mono text-gray-500">{a.num_fatura || '—'}</td>
-                      <td className="gs-td text-right text-xs text-gray-600">{fmt(a.valor_original)}</td>
-                      <td className="gs-td text-right text-xs text-gray-600">{fmt(a.valor_ajustado)}</td>
-                      <td className="gs-td text-right text-sm font-semibold">
+                      <td className="gs-td text-center tabular-nums text-gray-500">{a.num_fatura || '—'}</td>
+                      <td className="gs-td text-right whitespace-nowrap text-gray-600">{fmt(a.valor_original)}</td>
+                      <td className="gs-td text-right whitespace-nowrap text-gray-600">{fmt(a.valor_ajustado)}</td>
+                      <td className="gs-td text-right whitespace-nowrap font-semibold">
                         <span className={a.valor_diferenca < 0 ? 'text-red-600' : 'text-green-600'}>
                           {a.valor_diferenca >= 0 ? '+' : ''}{fmt(a.valor_diferenca)}
                         </span>

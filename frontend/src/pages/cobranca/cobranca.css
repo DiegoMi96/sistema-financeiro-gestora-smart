@@ -162,7 +162,7 @@
 }
 .cob2 th.sortable {cursor:pointer; user-select:none;}
 .cob2 th.sortable:hover {color:var(--t2);}
-.cob2 .si {color:#CBD5E1; margin-left:4px; font-size:12px;}
+.cob2 .si {color:#CBD5E1; margin-left:3px; font-size:10px;}
 .cob2 th.sorted .si {color:var(--gd);}
 .cob2 th.sorted {color:var(--gd);}
 .cob2 th.plus {width:44px; text-align:center; position:sticky; right:0; background:#F9FAFB; box-shadow:-6px 0 8px -6px rgba(0,0,0,.12);}
@@ -206,7 +206,7 @@
 .cob2 .neutro .drop .ic {background:#F3F4F6 !important; color:#4B5563 !important;}
 .cob2 .neutro .cfg-h .ic {background:#F3F4F6; color:#4B5563;}
 /* sistema real: nome do cliente não espreme; botões sem quebrar linha */
-.cob2 .carteira .cart-rows td:nth-child(2) { min-width:230px; max-width:340px; }
+/* (04/12) nome agora fica em 1 linha com … (.gs-nome): sem largura mínima fixa */
 .cob2 .btn { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
 .cob2 .btn.link { display:inline; }
 .cob2 .btn:disabled { opacity:.5; cursor:default; }
@@ -241,8 +241,12 @@
 .cob2 .pd-t { font-size:13.5px; }
 .cob2 .pd-n { font-size:17px; }
 .cob2 .pager, .cob2 .pager .pp { font-size:12.5px; }
-.cob2 .carteira .cart-rows td:nth-child(2) { min-width:190px; max-width:300px; }
-.cob2 .cart-rows td .badge.prox { white-space:normal; max-width:185px; line-height:1.35; border-radius:8px; }
-.cob2 .carteira th { white-space:normal; }
+.cob2 .carteira .cart-rows td:nth-child(2) { max-width:300px; }
+.cob2 .cart-rows td .badge.prox { white-space:normal; min-width:132px; max-width:150px; line-height:1.3; border-radius:8px; }   /* no máx. 2 linhas */
 .cob2 td.acoes { white-space:normal; min-width:96px; }
 .cob2 td.acoes .btn { margin:2px 0 2px 4px; }
+
+/* Padrão compacto (04/12/2026): uma linha por registro, selos menores — igual às outras telas */
+.cob2 .badge, .cob2 .cart-rows .badge { font-size:12px; padding:2px 8px; font-weight:600; }
+.cob2 td { padding:9px 7px; }
+.cob2 th { padding:10px 7px; white-space:normal; }   /* cabeçalho longo pode ir a 2 linhas; as linhas da tabela não */

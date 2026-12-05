@@ -71,3 +71,7 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
   iguais aos da Comunicação de Cobrança. Já usados em Clientes, Contestações e Painel.
 - Conferido no gs_test a 1440px: as 9 telas com título 22px+barra, th 11px, td 13px; colunas alinhadas; campos com a fonte da página.
 - Decisão do Diego (04/12): na tela Contestações de Cobrança (/ajustes) o botão continua **"Novo Ajuste"** — não trocar para "Nova contestação".
+- **Padrão compacto (05/12):** uma linha por registro. Nome do cliente em `.gs-nome` (1 linha, "…" e nome completo no
+  passar do mouse, largura clamp 140–260px) + ID Smart em `.gs-id` (12px cinza). Selos 12px/600 com padding 2px 8px.
+  Na Carteira a 1366px: linhas de 55px (antes 88–113px) e tabela cabe sem rolagem lateral. Removidas as larguras
+  mínimas fixas antigas da coluna Cliente (190px e 230px) que empurravam a tabela.
