@@ -150,6 +150,15 @@ export default function CarteiraTab({ onChange, preset }) {
   }, [data])
   const ciclos = data?.ciclos || []
   const cicloSel = ciclos.some(c => c.rot === f.ciclo)
+  // Filtro Ciclo já abre no ciclo atual (o mais recente aprovado/fechado — vem primeiro da API). Pedido do Diego 05/12.
+  // Só na primeira carga e quando ninguém escolheu ciclo (ex.: atalho das Pendências mantém o filtro dele).
+  const cicloAuto = useRef(!!preset?.ciclo)
+  const cicloAtual = ciclos[0]?.rot || ''
+  useEffect(() => {
+    if (cicloAuto.current || !cicloAtual) return
+    cicloAuto.current = true
+    setF(x => (x.ciclo ? x : { ...x, ciclo: cicloAtual }))
+  }, [cicloAtual])
   const cli = r => data?.clientes?.[r.id || r.doc]
   const etapas = data?.etapas || []
   const fr = data?.frescor || {}
@@ -266,7 +275,9 @@ export default function CarteiraTab({ onChange, preset }) {
     venc: { hoje: 'Hoje', 7: 'Próximos 7 dias', 30: 'Próximos 30 dias', mes: 'Este mês', per: 'Período' } }
   const cicloTxt = f.ciclo === 'CICLOS' ? 'Só boletos de ciclo' : f.ciclo === 'Avulsa' ? 'Avulsas' : nomeCiclo(f.ciclo)
   const tags = []
-  if (f.ciclo) tags.push(['Ciclo: ' + cicloTxt, () => set({ ciclo: '' })])
+  // o ciclo atual é o padrão: só vira etiqueta quando a pessoa escolhe outro (o × volta para o ciclo atual)
+  if (cicloAtual && f.ciclo !== cicloAtual) tags.push(['Ciclo: ' + (f.ciclo ? cicloTxt : 'Todos (ciclos e avulsas)'), () => set({ ciclo: cicloAtual })])
+  else if (!cicloAtual && f.ciclo) tags.push(['Ciclo: ' + cicloTxt, () => set({ ciclo: '' })])
   if (f.sit !== 'aberto') tags.push(['Situação: ' + optTxt.sit[f.sit], () => set({ sit: 'aberto', aging: '' })])
   if (f.avb) tags.push(['A vencer: ' + (f.avb[1] > 900 ? `mais de ${f.avb[0] - 1} dias` : `${f.avb[0]}–${f.avb[1]} dias`), () => set({ avb: null })])
   if (f.aging) tags.push(['Atraso: ' + f.aging.replace('30+', 'mais de 30') + ' dias', () => set({ aging: '' })])
@@ -313,7 +324,7 @@ export default function CarteiraTab({ onChange, preset }) {
         </div>
         <div className="tags">
           {tags.length ? <>{tags.map(([l, fn]) => <span key={l} className="tag">{l}<button onClick={fn}>×</button></span>)}
-            <button className="btn link" onClick={() => { setF(FILTRO0); setPag(1) }}>limpar filtros</button></> : <span className="muted">Mostrando tudo o que está em aberto.</span>}
+            <button className="btn link" onClick={() => { setF({ ...FILTRO0, ciclo: cicloAtual }); setPag(1) }}>limpar filtros</button></> : <span className="muted">{f.ciclo && f.ciclo === cicloAtual ? `Mostrando o ciclo atual (${nomeCiclo(f.ciclo)}) · em aberto.` : 'Mostrando tudo o que está em aberto.'}</span>}
         </div>
       </div>
 

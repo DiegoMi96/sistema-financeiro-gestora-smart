@@ -89,3 +89,7 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
 - **Cards do Faturamento (05/12):** mesmo formato dos cards do Painel (ícone 40px, rótulo, valor 20px, 1 linha de
   apoio `.gs-sub`); a quebra Ativo/Pré-ativo/Suspenso virou a linha de apoio (antes ocupava 3 linhas e deixava os
   4 cards altos e vazios). Regra do Diego: mudou uma coisa, ajusta o que depende dela.
+- **Carteira abre no ciclo atual (05/12, pedido do Diego):** o filtro Ciclo vem preenchido com o ciclo mais recente
+  aprovado/fechado (1º da lista que a API manda). Virou o padrão: não aparece como etiqueta; escolher outro ciclo ou
+  "Todos" cria a etiqueta e o × / "limpar filtros" voltam para o ciclo atual. Atalhos que já mandam um ciclo
+  (preset) não são sobrescritos. Quando aprovar o ciclo de dezembro, ele passa a ser o padrão sozinho.
