@@ -5,7 +5,7 @@
 .cob2 .mailframe { width:100%; height:560px; border:1px solid var(--bd); border-radius:12px; background:#fff; }
 .cob2 {--g:#3CB54A; --gd:#1E8449; --gl:#F0FDF4; --bd:#E5E9ED; --tx:#111827; --t2:#4B5563; --mu:#9CA3AF; --bg:#F6F7F9; --red:#DC2626; --amb:#B45309; --ambl:#FFFBEB;}
 .cob2 * {box-sizing:border-box;}
-.cob2 h1 {font-size:22px; margin:0;}
+.cob2 h1 {font-size:21px; margin:0;}
 .cob2 .sub {color:var(--t2); font-size:13px; margin-top:3px;}
 .cob2 .pill {font-size:12px; padding:5px 10px; border-radius:99px; background:#fff; border:1px solid var(--bd); color:var(--t2); display:inline-flex; gap:6px; align-items:center;}
 .cob2 .pill.ok {background:var(--gl); color:var(--gd); border-color:#bbf7d0;}
@@ -214,7 +214,7 @@
 /* ── Proporção do sistema (04/12/2026): a tela veio do protótipo ~25% maior que o resto (Painel: título 22px,
    valores 17,5px, tabela 12–13px). Mesmos tamanhos do Painel. Fica no fim para vencer as regras acima. ── */
 .cob2 { font-size:13px; }
-.cob2 h1.ttl-main, .cob2 .ttl-main { font-size:22px; font-weight:700; border-left-width:4px; padding-left:12px; }
+.cob2 h1.ttl-main, .cob2 .ttl-main { font-size:21px; font-weight:700; border-left-width:4px; padding-left:12px; }
 .cob2 .tab { font-size:13px; padding:9px 8px; }
 .cob2 .kc { gap:12px; }
 .cob2 .kc2 { border-radius:14px; }
@@ -247,6 +247,9 @@
 .cob2 td.acoes .btn { margin:2px 0 2px 4px; }
 
 /* Padrão compacto (04/12/2026): uma linha por registro, selos menores — igual às outras telas */
-.cob2 .badge, .cob2 .cart-rows .badge { font-size:12px; padding:2px 8px; font-weight:600; }
+.cob2 .badge, .cob2 .cart-rows .badge { font-size:11px; padding:2px 8px; font-weight:600; }
 .cob2 td { padding:9px 7px; }
 .cob2 th { padding:10px 7px; white-space:normal; }   /* cabeçalho longo pode ir a 2 linhas; as linhas da tabela não */
+/* 05/12: tudo 1px menor — paginação igual à das outras telas (.gs-pager) */
+.cob2 .pager, .cob2 .pager .pp, .cob2 .pager .go, .cob2 .pgs button, .cob2 .go-box input, .cob2 .go-box button, .cob2 .pager .pp select { font-size:11.5px; }
+.cob2 .pager .info { font-size:11px; }

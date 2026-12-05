@@ -75,3 +75,5 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
   passar do mouse, largura clamp 140–260px) + ID Smart em `.gs-id` (12px cinza). Selos 12px/600 com padding 2px 8px.
   Na Carteira a 1366px: linhas de 55px (antes 88–113px) e tabela cabe sem rolagem lateral. Removidas as larguras
   mínimas fixas antigas da coluna Cliente (190px e 230px) que empurravam a tabela.
+- **Tudo 1px menor (05/12, pedido do Diego):** título 21px, subtítulo 12px, cabeçalho de tabela 10px, texto da tabela
+  e nome do cliente 12px, ID Smart e selos 11px, paginação 11,5px. Vale para as 9 telas (regra global + cobranca.css).
