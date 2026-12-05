@@ -99,3 +99,5 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
   (staleTime 60s → mostra o que tem e atualiza em segundo plano). Teste no gs_test com recarga do zero: Comunicação
   abriu em ~50ms (antes esperava o download de ~650KB + ~0,6s do servidor); 1 chamada só à /cobranca/carteira.
   Próximo passo possível se ainda pesar: enxugar o JSON da /cobranca/carteira (3,5MB sem compressão).
+- **Filtros sem "buraco" (05/12):** seletor de 2 opções (`.seg`, ex.: Boletos Itaú → Mostrar) ocupa o campo inteiro,
+  com borda igual aos outros; todo campo da barra de filtros (lista, busca, data, seletor) com 35px de altura.

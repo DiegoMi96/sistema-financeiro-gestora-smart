@@ -260,3 +260,9 @@
 .cob2 .tbl th.l, .cob2 .tbl td.l, .cob2 .tbl td:has(> .gs-nome) { text-align:left; }
 .cob2 .tbl td > div[style*="display: flex"] { justify-content:center; }
 .cob2 .tbl td .gs-nome { margin-right:auto; }
+/* 05/12: seletor de 2 opções dentro do filtro ocupa o campo inteiro (sem "buraco") e tem a altura dos outros campos */
+.cob2 .fld .seg { display:flex; width:100%; box-sizing:border-box; border:1px solid var(--bd); padding:2px; border-radius:9px; }
+.cob2 .fld .seg button { flex:1 1 0; font-size:13px; padding:5px 10px; border-radius:7px; white-space:nowrap; }
+/* 05/12: todo campo da barra de filtros com a mesma altura (lista, busca, data e seletor de 2 opções) */
+.cob2 .fbar select, .cob2 .fbar input:not([type=checkbox]):not([type=radio]), .cob2 .fbar .fld .seg { height:35px; box-sizing:border-box; }
+.cob2 .fbar .fld .seg button { padding-top:0; padding-bottom:0; }
