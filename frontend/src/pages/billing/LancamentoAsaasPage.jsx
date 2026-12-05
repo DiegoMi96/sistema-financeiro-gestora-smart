@@ -161,7 +161,7 @@ export default function LancamentoAsaasPage() {
       {job && (
         <div className="gs-card p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="gs-section-title text-base">{job.simular ? 'Simulação' : 'Lançamento'} nº {job.id} · {job.ambiente === 'producao' ? 'produção' : 'sandbox'}</h2>
+            <h2 className="gs-section-title">{job.simular ? 'Simulação' : 'Lançamento'} nº {job.id} · {job.ambiente === 'producao' ? 'produção' : 'sandbox'}</h2>
             <span className="text-sm text-gray-500">{job.status === 'rodando' ? `${fmtN(job.feitos)} de ${fmtN(job.total)}…` : job.status === 'concluido' ? 'Concluído' : job.status === 'cancelado' ? 'Cancelado' : 'Erro'}</span>
           </div>
           <div className="h-2 rounded-full bg-gray-100 overflow-hidden"><div className="h-2 bg-green-500 transition-all" style={{ width: `${pct}%` }} /></div>
@@ -182,7 +182,7 @@ export default function LancamentoAsaasPage() {
 
       {(ultimos || []).length > 0 && (
         <div className="gs-card p-5">
-          <h2 className="gs-section-title text-sm mb-2">Últimas execuções deste ciclo</h2>
+          <h2 className="gs-section-title mb-2">Últimas execuções deste ciclo</h2>
           <div className="divide-y divide-gray-50 text-sm">
             {ultimos.map(u => (
               <div key={u.id} className="flex flex-wrap items-center gap-3 py-2">
@@ -200,7 +200,7 @@ export default function LancamentoAsaasPage() {
       {confirmar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="gs-card w-full max-w-md p-6 space-y-4">
-            <h2 className="gs-section-title text-base text-red-700">Lançar boletos em PRODUÇÃO</h2>
+            <h2 className="gs-section-title text-red-700">Lançar boletos em PRODUÇÃO</h2>
             <p className="text-sm text-gray-600">Vão ser criados <b>{fmtN(vaoSubir.length)} boletos de verdade</b> no Asaas ({fmt(valorSubir)}), ciclo {MESES[ciclo?.month]}/{ciclo?.year}. Para confirmar, digite <b>{FRASE}</b>:</p>
             <input value={frase} onChange={e => setFrase(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder={FRASE} />
             <div className="flex justify-end gap-2">

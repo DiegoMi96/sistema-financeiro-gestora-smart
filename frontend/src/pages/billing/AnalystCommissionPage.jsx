@@ -94,7 +94,7 @@ function StatCard({ icon: Icon, label, value, hint, tone = 'gray', valueClass = 
       <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconTones[tone] || iconTones.gray}`}><Icon size={20} /></div>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
-        <p className={`text-lg font-bold leading-tight ${valueClass}`}>{value}</p>
+        <p className={`text-[20px] font-bold leading-tight ${valueClass}`}>{value}</p>
         {hint && <p className="text-xs text-gray-400 mt-0.5">{hint}</p>}
       </div>
     </div>

@@ -493,8 +493,8 @@ export default function ClientsPage() {
                 <tr key={p.id_smart} className="gs-tr border-t border-gray-100">
                   {/* Cliente — alinhado à esquerda */}
                   <td className="gs-td">
-                    <p className="font-medium text-gray-900 truncate">{p.nome || '—'}{p.arquivado && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px] font-medium">Arquivado</span>}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{p.id_smart}</p>
+                    <div className="gs-nome" style={{ maxWidth: 'none' }} title={p.nome || ''}>{p.nome || '—'}{p.arquivado && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px] font-medium">Arquivado</span>}</div>
+                    <div className="gs-id">{p.id_smart}</div>
                   </td>
                   {/* CNPJ — centralizado, nowrap */}
                   <td className="gs-td text-center text-gray-600 tabular-nums whitespace-nowrap">

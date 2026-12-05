@@ -493,7 +493,7 @@ export default function BillingCyclePage() {
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
         <div className="gs-card w-full max-w-lg p-6 space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="gs-section-title text-base">Exportar Remessa Asaas</h2>
+            <h2 className="gs-section-title">Exportar Remessa Asaas</h2>
             <button onClick={() => setRemessaModal(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
           </div>
 
@@ -929,7 +929,7 @@ function ImportTab({ cycleId, cycle, onRemessaPadrao }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
           <div className="gs-card w-full max-w-lg p-6 space-y-5 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h2 className="gs-section-title text-base">
+              <h2 className="gs-section-title">
                 {etapa === 'progresso' ? (job?.simular ? 'Simulação no Asaas' : 'Criação das cobranças no Asaas') : 'Exportar Remessa Asaas'}
               </h2>
               <button onClick={fecharModal} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>

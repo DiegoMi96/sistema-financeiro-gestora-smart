@@ -142,7 +142,7 @@ export default function AttentionPage() {
       </div>
 
       {/* Resumo */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {[
           { label: 'Clientes na lista', val: total },
           ...MOTIVOS.map(m => ({ label: m.label, val: porMotivo[m.value] })),
@@ -197,20 +197,18 @@ export default function AttentionPage() {
             <table className="w-full min-w-[980px] text-sm table-fixed">
               {/* Larguras fixas: cada coluna alinha com o próprio cabeçalho (texto à esquerda; selos e valores centralizados) */}
               <colgroup>
+                <col style={{ width: '26%' }} />
                 <col style={{ width: '14%' }} />
-                <col style={{ width: '12%' }} />
-                <col style={{ width: '13%' }} />
                 <col style={{ width: '9%' }} />
-                <col style={{ width: '24%' }} />
+                <col style={{ width: '20%' }} />
                 <col style={{ width: '8%' }} />
                 <col />
                 <col style={{ width: '90px' }} />
               </colgroup>
               <thead>
                 <tr className="text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider bg-gray-50/70">
-                  <th className="px-4 py-3">Nome</th>
+                  <th className="px-4 py-3">Cliente</th>
                   <th className="px-4 py-3">CNPJ</th>
-                  <th className="px-4 py-3">ID Smart</th>
                   <th className="px-4 py-3 text-center">Proporcional</th>
                   <th className="px-4 py-3 text-center">Motivo</th>
                   <th className="px-4 py-3 text-center">Desconto</th>
@@ -223,9 +221,11 @@ export default function AttentionPage() {
                   const a = g.first
                   return (
                     <tr key={g.id_smart} className="hover:bg-gray-50/60">
-                      <td className="px-4 py-3 font-medium text-gray-800 truncate" title={g.nome || ''}>{g.nome || <span className="text-gray-300">—</span>}</td>
+                      <td className="px-4 py-3">
+                        <div className="gs-nome" style={{ maxWidth: 'none' }} title={g.nome || ''}>{g.nome || <span className="text-gray-300">—</span>}</div>
+                        <div className="gs-id">{g.id_smart}</div>
+                      </td>
                       <td className="px-4 py-3 text-gray-600 whitespace-nowrap tabular-nums">{fmtDoc(g.cnpj)}</td>
-                      <td className="px-4 py-3 text-gray-500 font-mono text-xs truncate" title={g.id_smart}>{g.id_smart}</td>
                       <td className="px-4 py-3 text-center">
                         {g.proporcional === null
                           ? <span className="text-gray-300">—</span>
@@ -233,7 +233,7 @@ export default function AttentionPage() {
                               {g.proporcional === 'sim' ? 'Sim' : 'Não'}
                             </span>}
                       </td>
-                      <td className="px-4 py-3 text-center text-[13px] leading-snug">
+                      <td className="px-4 py-3 text-center leading-snug">
                         {g.motivos.map((mv, i) => (
                           <span key={mv}>
                             <span className={`font-semibold ${(MOTIVO_BY[mv]?.cor || '').split(' ').find(c => c.startsWith('text-')) || 'text-gray-700'}`}>{MOTIVO_BY[mv]?.label || mv}</span>

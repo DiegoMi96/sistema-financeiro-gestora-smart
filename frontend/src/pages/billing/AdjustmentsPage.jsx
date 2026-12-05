@@ -97,7 +97,7 @@ function KpiCard({ icon: Icon, label, value, tone = 'green', valueClass = 'text-
       <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${box}`}><Icon size={22} /></div>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
-        <p className={`text-2xl font-bold leading-tight ${valueClass}`}>{value}</p>
+        <p className={`text-[20px] font-bold leading-tight ${valueClass}`}>{value}</p>
       </div>
     </div>
   )

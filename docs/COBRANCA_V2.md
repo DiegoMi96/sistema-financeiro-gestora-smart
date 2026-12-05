@@ -77,3 +77,8 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
   mínimas fixas antigas da coluna Cliente (190px e 230px) que empurravam a tabela.
 - **Tudo 1px menor (05/12, pedido do Diego):** título 21px, subtítulo 12px, cabeçalho de tabela 10px, texto da tabela
   e nome do cliente 12px, ID Smart e selos 11px, paginação 11,5px. Vale para as 9 telas (regra global + cobranca.css).
+- **Mesmo tratamento nas 9 telas (05/12):** célula de cliente `.gs-nome` + `.gs-id` também em Regras de Faturamento
+  (coluna "ID Smart" separada saiu; o ID fica embaixo do nome), Clientes e Painel; números dos cards de topo 20px em
+  todas (`.gs-value`, Contestações, Comissionamento, Comunicação); títulos de seção sem `text-base/text-sm` solto;
+  cards de Regras numa linha só (6 colunas no desktop). Conferido a 1366px: nenhuma tabela estoura a largura,
+  nenhum número estoura o card, colunas alinhadas com o cabeçalho.

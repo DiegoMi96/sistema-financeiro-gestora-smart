@@ -369,8 +369,8 @@ function ListaVencidos({ rows, month, year }) {
                   <tr key={i} className="border-t border-gray-50 hover:bg-gray-50 transition-colors">
                     <td className="py-2.5 px-2 text-center text-xs font-bold text-gray-400">{i + 1}</td>
                     <td className="py-2.5 px-4 max-w-[200px]">
-                      <p className="font-semibold text-gray-800 truncate leading-tight">{r.nome}</p>
-                      {r.cnpj && <p className="text-xs text-gray-400 font-mono">{r.cnpj}</p>}
+                      <div className="gs-nome" style={{ maxWidth: 'none' }} title={r.nome}>{r.nome}</div>
+                      {r.cnpj && <div className="gs-id">{r.cnpj}</div>}
                     </td>
                     <td className="py-2.5 px-4 text-center font-semibold text-red-600 whitespace-nowrap">{fmt(r.valor)}</td>
                     <td className="py-2.5 px-4 text-center text-gray-600">{vencDate}</td>
@@ -1341,10 +1341,10 @@ function KPICard({ label, value, sub, valueColor, large, icon: Icon, iconColor }
     amber: { background: '#FFFBEB', color: '#D97706' },
   }[iconColor] || { background: '#F0FDF4', color: '#3CB54A' }
 
-  // O valor nunca quebra de linha: fica no tamanho padrão (18px, ou 22px no "large") e só encolhe,
+  // O valor nunca quebra de linha: fica no tamanho padrão (20px) e só encolhe,
   // aos poucos, quando o número é grande demais para a largura do card.
   const valRef = useRef(null)
-  const maxSize = large ? 22 : 18
+  const maxSize = 20   // padrão dos cards de todas as telas (05/12)
   useLayoutEffect(() => {
     const el = valRef.current
     if (!el) return

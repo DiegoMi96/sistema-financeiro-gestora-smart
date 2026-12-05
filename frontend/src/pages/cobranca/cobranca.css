@@ -224,7 +224,7 @@
 .cob2 .kc2 .ic svg { width:17px; height:17px; }
 .cob2 .kc2 .ttl { font-size:13px; }
 .cob2 .kc2 .info { width:18px; height:18px; font-size:11px; }
-.cob2 .kc2 .val { font-size:clamp(16px, 1.25vw, 20px); font-weight:700; letter-spacing:-.3px; margin-top:8px; }
+.cob2 .kc2 .val { font-size:20px; font-weight:700; letter-spacing:-.3px; margin-top:8px; }
 .cob2 .kc2 .sb { font-size:12px; margin-top:2px; }
 .cob2 .kc2 .ls { padding:2px 6px 6px; border-radius:0 0 13px 13px; }
 .cob2 .kc2 .ls div { font-size:12px; padding:5px 8px; }
