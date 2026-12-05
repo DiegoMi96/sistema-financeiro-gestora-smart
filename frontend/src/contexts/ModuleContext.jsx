@@ -30,7 +30,7 @@ export const MODULES = [
       { to: '/dashboard',          label: 'Painel',                         section: 'PAINÉIS',          permission: 'can_view_dashboard' },
       { to: '/faturamento',        label: 'Faturamento',                    section: 'FATURAMENTO',      permission: 'can_view_fat_ciclos' },
       { to: '/atencao',            label: 'Regras de Faturamento',          section: 'FATURAMENTO',      permission: 'can_edit_billing' },
-      { to: '/lancamento-asaas',   label: 'Importação de Boletos – Asaas',  section: 'FATURAMENTO',      permission: 'can_approve_billing' },
+      { to: '/lancamento-asaas',   label: 'Importação de Boletos',          section: 'FATURAMENTO',      permission: 'can_approve_billing' },
       { to: '/cobranca',           label: 'Comunicação de Cobrança',        section: 'CONTAS A RECEBER', permission: 'can_edit_billing' },
       { to: '/ajustes',            label: 'Contestações de Cobrança',       section: 'CONTAS A RECEBER', permission: 'can_edit_billing' },
       { to: '/comissao-analistas', label: 'Comissionamento',                section: 'CONTAS A RECEBER', permission: 'can_view_fat_comissao' },

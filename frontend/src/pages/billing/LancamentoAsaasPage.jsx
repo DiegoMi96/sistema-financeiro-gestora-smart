@@ -110,7 +110,7 @@ export default function LancamentoAsaasPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="gs-page-title">Importação de Boletos – Asaas</h1>
+          <h1 className="gs-page-title">Importação de Boletos</h1>
           <p className="gs-page-sub">Suba a planilha no modelo de importação do Asaas: o sistema confere e lança os boletos direto no Asaas.</p>
         </div>
         {amb && (

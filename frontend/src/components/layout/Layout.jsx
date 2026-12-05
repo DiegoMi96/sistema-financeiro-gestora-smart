@@ -56,7 +56,7 @@ const PAGE_TITLES = {
   '/dashboard':       'Painel',
   '/usuarios':        'Usuários',
   '/configuracoes':   'Configurações',
-  '/lancamento-asaas': 'Importação de Boletos – Asaas',
+  '/lancamento-asaas': 'Importação de Boletos',
   '/contestacao':     'Contestação',
 }
 
@@ -132,8 +132,8 @@ export default function Layout() {
     ? user.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
     : '?'
 
-  // Atenção: as strings 'lg:!w-14' e 'w-64' devem aparecer completas para o Tailwind não purgar
-  const sidebarW = collapsed ? 'lg:!w-14' : ''   // mobile always w-64
+  // Atenção: as strings 'lg:!w-14' e 'w-[232px]' devem aparecer completas para o Tailwind não purgar
+  const sidebarW = collapsed ? 'lg:!w-14' : ''   // mobile always w-[232px] (05/12: menu 256→232px)
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#F5F5F5' }}>
@@ -148,7 +148,7 @@ export default function Layout() {
 
       {/* ══ SIDEBAR ══════════════════════════════════════ */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-all duration-200 ease-in-out lg:relative lg:flex-shrink-0 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarW}`}
+        className={`fixed inset-y-0 left-0 z-50 w-[232px] flex flex-col transition-all duration-200 ease-in-out lg:relative lg:flex-shrink-0 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${sidebarW}`}
         style={{ background: BG, borderRight: BDR }}
       >
         {/* ── Logo ────────────────────────────────────── */}
@@ -220,7 +220,7 @@ export default function Layout() {
                       margin:          showText ? '1px 6px' : '1px 0',
                       borderRadius:    8,
                       fontSize:        12.5,
-                      fontWeight:      isActive ? 600 : 500,
+                      fontWeight:      isActive ? 600 : 400,
                       color:           isActive ? GRN : '#4A5868',
                       background:      isActive ? 'rgba(60,181,74,0.12)' : 'transparent',
                       borderLeft:      isActive && showText ? `3px solid ${GRN}` : '3px solid transparent',

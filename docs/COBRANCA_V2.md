@@ -58,9 +58,9 @@ Marcar `[x]` assim que cada item estiver feito E testado no ambiente de teste (g
 ## Menu do Faturamento (04/12/2026, junto da Parte 2)
 - [x] Seções PAINÉIS / FATURAMENTO / CONTAS A RECEBER / CADASTROS / ADMINISTRAÇÃO (campo `section` no item do
       `ModuleContext`, só no Faturamento; outros módulos seguem `NAV_SECTIONS`), barra verde no título, separador
-      entre seções, ícone em quadrado cinza arredondado, menu 256px.
+      entre seções, ícone em quadrado cinza arredondado, menu 232px (05/12), itens peso 400 e ativo 600.
 - Nomes (decididos pelo Diego; corrigido em 04/12 — a 1ª versão saiu invertida): /atencao → **Regras de Faturamento**; /ajustes → **Contestações de Cobrança**;
-  Cobrança → **Comunicação de Cobrança**; Lançamento Asaas → **Importação de Boletos – Asaas**. Rotas não mudaram.
+  Cobrança → **Comunicação de Cobrança**; Lançamento Asaas → **Importação de Boletos**. Rotas não mudaram.
 
 ## Padrão visual único das telas (04/12/2026, pedido do Diego: "todas as abas no mesmo tamanho de letra")
 - Título: `.gs-page-title` (22px, negrito, **barra verde** à esquerda) em toda tela; subtítulo `.gs-page-sub` (13px cinza).
