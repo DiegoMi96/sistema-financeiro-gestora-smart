@@ -953,7 +953,6 @@ iframe.active{display:block}
               <option value="indicador_n2">Indicador N2</option>
               <option value="dealer">Dealer</option>
               <option value="projeto">Projeto Especial</option>
-              <option value="broker">Broker</option>
             </select>
             <label class="cad-toolbar-check">
               <input type="checkbox" id="cad_filtro_pendente" onchange="cadPagina=1;cadRenderList()">
@@ -968,7 +967,7 @@ iframe.active{display:block}
         <div class="cad-list-card" style="margin-top:24px">
           <div class="cad-list-hdr">
             <h2>Brokers</h2>
-            <p class="cad-list-sub">Cadastro simplificado — só o essencial pra Recorrência por Canal Indireto. Já aparece na listagem acima também.</p>
+            <p class="cad-list-sub">Brokers não recebem comissionamento — quem comissiona sobre eles é o executivo vinculado (Recorrência por Canal Indireto). Por isso ficam só aqui, fora da listagem de parceiros acima.</p>
           </div>
           <div class="cad-toolbar" style="gap:10px;flex-wrap:wrap">
             <input type="text" id="brk_nome" placeholder="Nome / Empresa" style="flex:1;min-width:180px;height:36px;border:1px solid #d4d3ce;border-radius:8px;padding:0 12px;font-size:12.5px">
@@ -976,6 +975,7 @@ iframe.active{display:block}
             <select id="brk_comercial" style="min-width:180px;height:36px;border:1px solid #d4d3ce;border-radius:8px;padding:0 12px;font-size:12.5px"></select>
             <button type="button" class="cad-btn" onclick="brkCadastrar()">+ Cadastrar Broker</button>
           </div>
+          <div class="cad-table-wrap" id="brk_table_wrap" style="margin-top:12px"></div>
         </div>
       </div>
     </div>
@@ -3313,6 +3313,42 @@ function brkCadastrar() {
   showCadToast(`${nome} cadastrado(a) como Broker ✓`);
 }
 
+// Lista própria dos Brokers (07/12/2026): Comercial escolhido direto na linha.
+function brkRenderList() {
+  const wrap = document.getElementById('brk_table_wrap');
+  if (!wrap) return;
+  const lista = CLS.get('dp1_brokers', []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+  if (!lista.length) { wrap.innerHTML = '<div class="cad-empty">Nenhum broker cadastrado.</div>'; return; }
+  const vendedores = CLS.get('gs5_v', CONS_DEFAULTS.vendedores).map(v => v.nome);
+  const semExec = lista.filter(e => !e.comercial).length;
+  const opts = sel => '<option value="">Selecione…</option>' +
+    [...new Set([...vendedores, sel].filter(Boolean))].map(n => `<option value="${cadEsc(n)}" ${n === sel ? 'selected' : ''}>${cadEsc(n)}</option>`).join('');
+  wrap.innerHTML = `<table style="min-width:720px"><thead><tr>
+      <th>Nome / Empresa</th><th>Documento</th><th>Executivo (Comercial)</th><th>Situação</th><th>Ações</th>
+    </tr></thead><tbody>${lista.map(e => {
+      const ativo = (e.status || 'ativo') === 'ativo';
+      return `<tr>
+        <td style="font-weight:500">${cadEsc(e.nome)}</td>
+        <td style="color:#888">${cadEsc(e.cnpj || e.cpf || e.doc || '') || '<span style="color:#ccc">—</span>'}</td>
+        <td><select onchange="brkSetComercial('${e.id}', this.value)" style="height:32px;min-width:190px;border:1px solid ${e.comercial ? '#d4d3ce' : '#f0dbb0'};border-radius:8px;padding:0 10px;font-size:12.5px;background:${e.comercial ? '#fff' : '#fbf3e6'}">${opts(e.comercial)}</select></td>
+        <td><span class="cad-st ${ativo ? 'ok' : 'pend'}">${ativo ? 'Ativo' : 'Inativo'}</span></td>
+        <td style="white-space:nowrap"><div class="cad-acoes">
+          <button class="cad-btn-ver" onclick="cadVer('broker','${e.id}')" title="Ver tudo o que foi preenchido (e editar)">Ver</button>
+          <button class="cad-del-btn" onclick="cadAlternarStatus('broker','${e.id}')">${ativo ? 'Desativar' : 'Ativar'}</button>
+        </div></td>
+      </tr>`; }).join('')}</tbody></table>
+    <div style="padding:9px 14px;font-size:11.5px;color:#888;border-top:1px solid #eeede8">${lista.length} broker${lista.length !== 1 ? 's' : ''}${semExec ? ` · <span style="color:#8a5a1a;font-weight:600">${semExec} sem executivo</span>` : ''}</div>`;
+}
+function brkSetComercial(id, comercial) {
+  const lista = CLS.get('dp1_brokers', []);
+  const entry = lista.find(e => e.id === id);
+  if (!entry) return;
+  entry.comercial = comercial;
+  if (!LS_set('dp1_brokers', lista)) { showCadToast('Não foi possível salvar — armazenamento cheio ou bloqueado. Avise o suporte.', true); return; }
+  brkRenderList();
+  showCadToast(comercial ? `${entry.nome} vinculado a ${comercial} ✓` : `${entry.nome} ficou sem executivo`);
+}
+
 function cadClearForm() {
   ['cad_nome', 'cad_empresa', 'cad_cpf', 'cad_cnpj', 'cad_celular', 'cad_telefone', 'cad_email', 'cad_email2', 'cad_endereco', 'cad_bairro', 'cad_cidade', 'cad_estado', 'cad_cep', 'cad_conta_banco', 'cad_conta_agencia', 'cad_conta_numero', 'cad_conta_pix', 'cad_apelido', 'cad_ajudacusto'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('cad_comercial').value = '';
@@ -3623,7 +3659,10 @@ function cadRenderList() {
   // Cada chave de armazenamento (ind1_list/dp1_dealers/dp1_projetos) só pode
   // ser lida uma vez — "indicador" e "indicador_n2" apontam pra mesma lista,
   // então usamos entry.categoria (não a chave do loop) pra saber o real tipo.
-  const chavesUnicas = [...new Set(Object.values(CAD_KEY))];
+  // Brokers (07/12/2026, pedido do Diego) ficam FORA desta listagem: eles não
+  // recebem comissão — têm lista própria na seção Brokers (brkRenderList).
+  brkRenderList();
+  const chavesUnicas = [...new Set(Object.values(CAD_KEY))].filter(k => k !== CAD_KEY.broker);
   const todos = chavesUnicas.flatMap(key => {
     const tipoPadrao = Object.keys(CAD_KEY).find(t => CAD_KEY[t] === key && t !== 'indicador_n2');
     return CLS.get(key, cadDefaults(tipoPadrao)).map(e => ({ ...e, _tipo: e.categoria || tipoPadrao }));

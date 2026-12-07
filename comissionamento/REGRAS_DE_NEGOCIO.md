@@ -862,3 +862,8 @@ Pedido do Diego (mockup do Dealer, "Editar Regra de Comissão"). **Só apresenta
 - 12 brokers do Diego (print) gravados direto em `comissao_estado.dp1_brokers` SEM executivo (`comercial` vazio);
   o Diego completa o executivo pela tela (Ver → Editar). Documento do CD Nonato veio com 10 dígitos no print;
   gravado como CPF 047.830.376-98 (zero à esquerda, dígitos conferem).
+- (07/12/2026, pedido do Diego) **Brokers fora da listagem de parceiros:** eles NÃO recebem comissão — quem comissiona
+  sobre eles é o executivo vinculado. A listagem de cima (cards de resumo, filtro de categoria) ignora `dp1_brokers`;
+  os brokers têm lista própria na seção Brokers (`brkRenderList`) com o Executivo escolhido direto na linha
+  (`brkSetComercial`), Ver e Desativar/Ativar. Os dados continuam em `dp1_brokers` — Recorrência por Canal Indireto
+  do vendedor não muda.
