@@ -867,3 +867,10 @@ Pedido do Diego (mockup do Dealer, "Editar Regra de Comissão"). **Só apresenta
   os brokers têm lista própria na seção Brokers (`brkRenderList`) com o Executivo escolhido direto na linha
   (`brkSetComercial`), Ver e Desativar/Ativar. Os dados continuam em `dp1_brokers` — Recorrência por Canal Indireto
   do vendedor não muda.
+- (07/12/2026, pedido do Diego) **Executivo do broker vem da planilha de Clientes atualizado:** ao processar Clientes,
+  `impSyncBrokersComercial` procura cada broker pelo CNPJ/CPF no `imp_clientes_map` e grava o "Vendedor" da planilha
+  em `comercial`. Só aplica se o nome for um vendedor de `gs5_v` (nome ou apelido, `norm`); "Base Inativa"/nome de
+  dealer e broker fora da planilha mantêm o executivo atual e aparecem no resultado do Importar. A escolha manual na
+  seção Brokers vale até a próxima importação. Mês aprovado não muda (congelado). Conferência com a planilha de
+  08/11: 9 de 12 casam com vendedor; CD Nonato = "Base Inativa", Virtude NET = "Imperio Dos Rastreadores" (dealer),
+  TRACKIT não está na planilha.
