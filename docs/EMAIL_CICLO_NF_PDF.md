@@ -79,3 +79,7 @@ até o Diego ligar.
   a fatura sempre fecha e os tributos saem sobre o valor real.
 - Operadora fora da lista (OUTROS) agora aparece no layout novo (no antigo ficava de fora da tabela).
 - "NFS-e nº" só aparece quando houver número (depende da reunião de 08/12). Cabe em 1 página (espaçamentos mais justos).
+- (07/12/2026, pedido do Diego) **Condições de Pagamento removidas** do layout novo ("ficou apertado"); o vencimento
+  foi para o cabeçalho (abaixo da Emissão). Espaçamentos voltaram a ter respiro.
+- **Sempre 1 página:** se não couber, a página CSS cresce (5% por vez, até 75%) e a saída reduz na mesma proporção — o
+  arquivo continua do mesmo tamanho; fatura comum fica na escala normal. (O `zoom` do write_pdf não muda a paginação.)

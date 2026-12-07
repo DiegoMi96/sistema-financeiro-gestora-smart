@@ -458,8 +458,19 @@ def generate_client_invoice_pdf(
             val_ajustes=val_ajustes, qtd_sms=qtd_sms, val_sms=val_sms, qtd_msg=qtd_msg, val_msg=val_msg,
             qtd_frete=qtd_frete, val_frete=val_frete, n_desc=n_desc, desc_tot=desc_tot, has_clube=has_clube,
             clube_tot=clube_tot, total=total, vencimento=vencimento, tributos=tributos or [], nfse_numero=nfse_numero)
+        # Sempre 1 página: fatura com muitas linhas (várias operadoras, parcelas, ajustes) reduz a escala aos poucos;
+        # a fatura comum fica na escala de sempre (0.88).
+        # (o zoom do write_pdf só escala a saída; para caber mais, a página CSS fica maior e a saída reduz na mesma
+        #  proporção — o arquivo final continua do mesmo tamanho de sempre.)
+        doc, fator = None, 1.0
+        for fator in (1.0, 0.95, 0.90, 0.85, 0.80, 0.75):
+            pagina = (f"<style>@page {{ size: {210 / fator:.2f}mm {297 / fator:.2f}mm; margin: 0; }}</style></head>"
+                      if fator < 1 else "</head>")
+            doc = HTML(string=html_content.replace("</head>", pagina, 1)).render()
+            if len(doc.pages) <= 1:
+                break
         buf = io.BytesIO()
-        HTML(string=html_content).write_pdf(buf, zoom=0.88)
+        doc.write_pdf(buf, zoom=0.88 * fator)
         buf.seek(0)
         return buf
 
@@ -588,19 +599,15 @@ _CSS_V2 = """
   /* logo: o arquivo tem ~34% de margem vazia em cima e ~27% embaixo (ver services/logo.py) — corta essa margem
      para a fatura caber em 1 página como no modelo */
   .logo-img { height: 112px; margin-top: -34px; margin-bottom: -27px; }
-  body { padding: 16px 40px 12px 40px; }
-  .header { padding-bottom: 6px; margin-bottom: 8px; }
-  .company-bar { padding: 6px 14px; margin-bottom: 6px; }
-  .block-body { padding: 6px 14px; line-height: 1.5; }
-  .client-block { margin-bottom: 6px; }
-  .period-bar { padding: 6px 14px; margin-bottom: 8px; }
-  td { padding: 3px 8px; }
-  .tbl-col-header th { padding: 3px 8px; }
-  .tbl-section-header td { padding: 3px 8px; }
-  table { margin-bottom: 5px; }
-  .section-title { margin-bottom: 5px; padding-bottom: 3px; }
-  .total-final { padding: 7px 20px 7px 24px; margin-bottom: 8px; }
-  .payment-table th { padding: 4px 10px; }
+  body { padding: 18px 40px 12px 40px; }
+  .header { padding-bottom: 6px; margin-bottom: 10px; }
+  .doc-id .doc-venc { font-size: 11px; color: var(--text); margin-top: 2px; }
+  .company-bar { padding: 7px 14px; margin-bottom: 8px; }
+  .block-body { padding: 7px 14px; line-height: 1.55; }
+  .period-bar { padding: 7px 14px; margin-bottom: 10px; }
+  table { margin-bottom: 6px; }
+  .section-title { margin-top: 6px; }
+  .total-final { margin-top: 4px; margin-bottom: 8px; }
   .section-title { text-align: left; margin-top: 4px; }
   .st-sub { color: var(--gray-dark); letter-spacing: 0.6px; }
   .section-title.st-trib { color: var(--gray-dark); }
@@ -717,6 +724,7 @@ def _html_v2(**k) -> str:
     <div class="doc-id">
       <div class="doc-number">FATURA Nº {k['numero']}</div>
       <div class="doc-date">Emissão: {k['data_emissao']}</div>
+      <div class="doc-venc">Vencimento: <strong>{k['vencimento']}</strong></div>
     </div>
   </div>
 
@@ -783,18 +791,6 @@ def _html_v2(**k) -> str:
     <span class="tf-value">{_brl(k['total'])}</span>
   </div>
   {nota}
-
-  <div class="section-title">Condições de Pagamento</div>
-  <table class="payment-table">
-    <tr><th>Nº</th><th>Vencimento</th><th>Valor (R$)</th><th>Forma</th><th>Observações</th></tr>
-    <tbody>
-      <tr>
-        <td>1</td><td>{k['vencimento']}</td><td><strong>{_brl(k['total'])}</strong></td>
-        <td><span class="badge-boleto">BOLETO</span> &nbsp;<span class="badge-pix">PIX</span></td>
-        <td>{k['mes_ext']}</td>
-      </tr>
-    </tbody>
-  </table>
 
 </body>
 </html>"""
