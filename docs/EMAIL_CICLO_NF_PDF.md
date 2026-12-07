@@ -93,3 +93,5 @@ até o Diego ligar.
   vencimento (fica no boleto/fatura). Total dos tributos: testado no estilo do subtotal (cinza + verde), o Diego preferiu o original (fundo branco, negrito, linha acima).
 - (07/12/2026, pedido do Diego) Selo **"Clube SMART" verde** (antes azul). Blocos do topo (dados da Smart, dados do
   cliente, competência) com **fundo branco**, mantendo a borda.
+- (07/12/2026, pedido do Diego) **Desconto no frete (Clube) foi para "Outros valores das linhas"**: abate da base de
+  Linhas nos tributos; em Serviços o frete aparece cheio. Total da fatura não muda.

@@ -665,13 +665,15 @@ def _html_v2(**k) -> str:
               ("Pré-ativo", _num(k["by_st"]["Pré-ativo"]["qtd"]), 0.0, False),
               ("Uso adicional de dados (MB)", k["qtd_mb_txt"], k["val_exc_out"], False)]
     outros += [(lbl, _num(q), v, True) for lbl, q, v in k["parcelas"]]
+    # Desconto do frete (Clube) fica em "Outros valores das linhas" (pedido do Diego, 07/12/2026): abate da base
+    # de Linhas nos tributos, não da base de Serviços — o frete em Serviços aparece cheio.
+    if k["n_desc"]:
+        outros.append((f"Desconto no frete ({_fmt_pct()}%)", _num(k["n_desc"]), k["desc_tot"], True))
 
     # ── Serviços ──
     serv = [("SMS", _num(k["qtd_sms"]), k["val_sms"], False),
             ("Pacote de mensageria", _num(k["qtd_msg"]), k["val_msg"], False),
             ("Frete", _num(k["qtd_frete"]), k["val_frete"], False)]
-    if k["n_desc"]:
-        serv.append((f"Desconto no frete ({_fmt_pct()}%)", _num(k["n_desc"]), k["desc_tot"], True))
     if k["has_clube"]:
         serv.append(("Clube SMART (mensalidade)", _num(1), k["clube_tot"], False))
     tot_serv = round(sum(v for *_, v, _c in serv), 2)
