@@ -86,4 +86,4 @@ até o Diego ligar.
 - (07/12/2026, pedido do Diego) Títulos repetidos removidos: "Linhas" acima de "Linhas Ativas (Locação)" e "Serviços" acima
   da tabela cuja coluna já se chama "Serviço". O "NFS-e nº" (quando houver) passa a sair no cabeçalho da coluna Serviço.
 - (07/12/2026, pedido do Diego) Linhas de dados das tabelas (operadoras, outros valores, serviços) com **fundo branco**,
-  inclusive a coluna Subtotal; cabeçalhos e linhas de SUBTOTAL mantêm a cor. Só no layout novo.
+  exceto a coluna Subtotal, que segue verde claro; cabeçalhos e linhas de SUBTOTAL mantêm a cor. Só no layout novo.

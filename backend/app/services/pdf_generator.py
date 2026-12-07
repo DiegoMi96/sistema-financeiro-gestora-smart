@@ -616,8 +616,9 @@ _CSS_V2 = """
     padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: 1px;
   }
   td.td-neg { color: #B42318; }
-  /* linhas de dados com fundo branco (pedido do Diego, 07/12/2026); subtotais e cabeçalhos mantêm a cor */
-  tbody tr, td, td.td-green, td.td-clube { background: #fff; }
+  /* linhas de dados com fundo branco (pedido do Diego, 07/12/2026); coluna Subtotal (verde claro), subtotais e cabeçalhos mantêm a cor */
+  tbody tr, td { background: #fff; }
+  td.td-green, td.td-clube { background: var(--green-light); }
   .subtotal-row td { background: #ECECEC; }
   .subtotal-row td.td-green { background: var(--green); }
   .tbl-section-header td { background: var(--gray-dark); }
