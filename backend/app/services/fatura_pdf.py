@@ -10,6 +10,16 @@ from sqlalchemy import text
 from app.models import BillingCycle, BillingClientSummary, BillingAdjustment
 
 
+def _empresa(db: Session) -> dict:
+    """Configurações → Empresa (system_settings empresa_*). Campo vazio = o PDF usa o texto de antes."""
+    try:
+        rows = db.execute(text("SELECT key, value FROM system_settings WHERE key = ANY(:k)"),
+                          {"k": ["empresa_nome", "empresa_cnpj", "empresa_endereco", "empresa_email", "empresa_telefone", "empresa_logo"]}).fetchall()
+    except Exception:
+        return {}
+    return {k.replace("empresa_", ""): (v or "").strip() for k, v in rows}
+
+
 def pdf_cliente(db: Session, cycle_id: int, id_smart: str) -> tuple:
     """(bytes do PDF, nome do arquivo). LookupError se o cliente não estiver no ciclo."""
     from app.services.pdf_generator import generate_client_invoice_pdf
@@ -151,6 +161,7 @@ def pdf_cliente(db: Session, cycle_id: int, id_smart: str) -> tuple:
         cpf_cnpj_override=cpf_cnpj_raw,
         asaas_invoice_number=asaas_invoice_number,
         itau_nosso_numero=itau_nosso_numero,
+        empresa=_empresa(db),
     )
 
     return output.getvalue(), f"Fatura_{id_smart}_{cycle.month:02d}{cycle.year}.pdf"

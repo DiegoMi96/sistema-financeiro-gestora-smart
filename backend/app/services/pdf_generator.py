@@ -209,7 +209,7 @@ def _num(v) -> str:
 def generate_client_invoice_pdf(
     cycle, agg_rows, summary, adjustments,
     client=None, asaas_cust=None, nome_override=None, cpf_cnpj_override=None,
-    asaas_invoice_number=None, itau_nosso_numero=None, extras=None,
+    asaas_invoice_number=None, itau_nosso_numero=None, extras=None, empresa=None,
 ) -> io.BytesIO:
 
     today = datetime.date.today()
@@ -429,7 +429,16 @@ def generate_client_invoice_pdf(
     linhas_outros = "".join(_linha(l, "Padrão", q, v) for l, q, v in padrao) + \
                     "".join(_linha(l, "Clube Smart", q, v) for l, q, v in clube)
 
-    logo_uri = f"file://{_LOGO_PATH}"
+    # Dados da empresa e logo: Configurações → Empresa (07/12/2026). Campo vazio = texto/arquivo de antes.
+    emp = empresa or {}
+    logo_uri = emp.get("logo") if (emp.get("logo") or "").startswith("data:image") else f"file://{_LOGO_PATH}"
+    emp_nome     = escape(emp.get("nome") or "Gestora Smart Sim Card, Hardware e Software Ltda")
+    emp_endereco = escape(emp.get("endereco") or "Rua das Bandeiras, 35 - 2º Andar - Jardim - Santo André/SP - CEP: 09090-780")
+    emp_contato  = " &nbsp;|&nbsp; ".join(escape(x) for x in [
+        "CNPJ: " + (emp.get("cnpj") or "35.775.152/0001-40"),
+        emp.get("email") or "contasareceber@gestorasmart.com.br",
+        emp.get("telefone") or "(11) 91731-2712",
+    ])
 
     html_content = f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -451,10 +460,10 @@ def generate_client_invoice_pdf(
   </div>
 
   <div class="company-bar">
-    <div class="cb-name">Gestora Smart Sim Card, Hardware e Software Ltda</div>
+    <div class="cb-name">{emp_nome}</div>
     <div class="cb-details">
-      Rua das Bandeiras, 35 - 2º Andar - Jardim - Santo André/SP - CEP: 09090-780<br>
-      CNPJ: 35.775.152/0001-40 &nbsp;|&nbsp; contasareceber@gestorasmart.com.br &nbsp;|&nbsp; (11) 91731-2712
+      {emp_endereco}<br>
+      {emp_contato}
     </div>
   </div>
 

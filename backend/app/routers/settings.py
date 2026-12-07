@@ -160,6 +160,11 @@ def update_settings(
         # Ignora se o usuário não alterou campos mascarados (•••)
         if field in SENSITIVE and value and "•" in value:
             continue
+        if field == "empresa_logo" and value and value != _get(db, "empresa_logo"):
+            # logo novo: encaixa o desenho na mesma posição/proporção do original, para todas as telas
+            # (e o PDF) que usam o recorte fixo continuarem iguais — ver services/logo.py
+            from app.services.logo import normalizar_logo
+            value = normalizar_logo(value)
         _set(db, field, value)
 
     return {"ok": True}
