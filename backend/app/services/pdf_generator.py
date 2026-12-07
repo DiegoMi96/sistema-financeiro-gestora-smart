@@ -612,10 +612,12 @@ _CSS_V2 = """
   /* título dos tributos sem a linha embaixo e colado na própria tabela (respiro fica acima, separando de Serviços) */
   .section-title.st-trib { color: var(--gray-dark); border-bottom: none; padding-bottom: 0; margin-top: 12px; margin-bottom: 4px; }
   .clube-tag {
-    display: inline-block; background: #E8F0FE; color: #1D4ED8; font-size: 8.5px; font-weight: 700;
+    display: inline-block; background: #E3F2DC; color: #3F8A2A; font-size: 8.5px; font-weight: 700;
     padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: 1px;
   }
   td.td-neg { color: #B42318; }
+  /* blocos do topo com fundo branco (pedido do Diego, 07/12/2026); a borda continua delimitando */
+  .company-bar, .client-block, .period-bar { background: #fff; }
   /* linhas de dados com fundo branco (pedido do Diego, 07/12/2026); coluna Subtotal (verde claro), subtotais e cabeçalhos mantêm a cor */
   tbody tr, td { background: #fff; }
   td.td-green, td.td-clube { background: var(--green-light); }
