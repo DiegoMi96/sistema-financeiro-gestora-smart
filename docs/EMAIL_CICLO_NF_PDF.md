@@ -38,3 +38,21 @@ até o Diego ligar.
 - Se a nota não estiver pronta na hora do e-mail: segura o e-mail ou manda sem e a nota depois?
 - Clientes do Itaú também recebem nota pelo mesmo caminho?
 - Novo layout do PDF detalhado: fazer antes ou depois de ligar o anexo?
+
+## Decisões do Diego (07/12/2026)
+- **Nota fiscal:** hoje é emitida no **Conta Azul**; pode mudar para o **Omie** se precisar. Vai **anexada em PDF**.
+  Fica para depois da reunião de 08/12 (Peça 2 em espera).
+- **PDF detalhado vai mudar de layout:** entram **CBS e IBS** (reforma tributária). O Diego manda o modelo.
+  O layout novo entra só em `services/pdf_generator.py` — o anexo do e-mail e o download do Faturamento mudam juntos.
+
+## Feito em 07/12/2026 (Peça 1 + Peça 4, sem depender do layout)
+- `services/fatura_pdf.py` → `pdf_cliente(db, cycle_id, id_smart)`: fonte única do PDF; o endpoint
+  `GET /billing/cycles/{id}/clients/{id_smart}/pdf` passou a usar a mesma função (mesmo arquivo de antes).
+- Ciclo do e-mail: `conferencia_ciclo.ciclos_do_item(db, e)` (a mesma conferência boleto × ciclo que já roda antes de enviar);
+  o item da Fila não ganhou `cycle_id`.
+- `cobranca.detalhamento_lancamento`: com a chave **"Anexar o PDF detalhado do cliente"** (Configuração → Aviso de
+  lançamento; `regua_anexar_detalhamento`, **desligada** por padrão) o e-mail do lançamento leva
+  `Detalhamento_MM-AAAA_<cliente>.pdf` + selo "PDF anexado · Detalhamento da fatura" abaixo da tabela.
+  Sem PDF (ciclo não identificado, cliente fora do ciclo, erro ao gerar) **não sai**: fica "sem boleto" com o motivo.
+- Limite de 8 MB soma boletos do Itaú + PDF(s) detalhado(s). Prévia da Fila mostra o anexo.
+- Ligar a chave só depois do layout novo (CBS/IBS) aprovado.

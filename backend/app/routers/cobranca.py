@@ -225,9 +225,14 @@ def previa_envio(envio_id: int, current_user=_ler, db: Session = Depends(get_db)
                 + "\n\nO texto final é o do template aprovado na Umbler.", "para": e.telefone, "enviado": False}
     if e.etapa == svc.ETAPA_LANCAMENTO:
         est, dado = svc.preparar_lancamento(db, e, svc.hoje_br())
+        det = []
+        if est == "ok":
+            est, det = svc.detalhamento_lancamento(db, e, dado, cfg)
+            if est == "segurar":
+                dado = det
         if est != "ok":
             return {"assunto": et.assunto, "corpo": f"Este aviso não será enviado agora: {dado}", "para": e.destino, "enviado": False, "anexo": None, "sem_boleto": est == "segurar"}
-        m = svc.montar_email_lancamento(e, et, cfg, svc.hoje_br(), dado)
+        m = svc.montar_email_lancamento(e, et, cfg, svc.hoje_br(), dado, det)
         return {"assunto": m["assunto"], "corpo": m["texto"], "html": svc.html_com_imagens(m["html"], m["inline"]), "para": e.destino, "enviado": False,
                 "anexo": ", ".join(a[0] for a in m["anexos"]) or None, "sem_boleto": False}
     anexo = None
@@ -553,6 +558,7 @@ class ConfigIn(BaseModel):
     modo_teste: Optional[bool] = None
     email_teste: Optional[str] = None
     limite_diario: Optional[int] = None
+    anexar_detalhamento: Optional[bool] = None
     geracao_automatica: Optional[bool] = None
     remetente: Optional[str] = None
     envio_metodo: Optional[str] = None         # "smtp" | "brevo"
@@ -585,6 +591,7 @@ class ConfigIn(BaseModel):
 def ler_config(current_user=_admin, db: Session = Depends(get_db)):
     c = svc.carregar_cfg(db)
     return {"envio_ativo": c["regua_envio_ativo"] == "1", "modo_teste": c["regua_modo_teste"] == "1", "email_teste": c["regua_email_teste"],
+            "anexar_detalhamento": c["regua_anexar_detalhamento"] == "1",
             "limite_diario": svc._int(c["regua_limite_diario"], 300), "geracao_automatica": c["regua_geracao_automatica"] == "1",
             "remetente": c["cobranca_email_remetente"], "envio_metodo": c.get("cobranca_envio_metodo") or "smtp",
             "brevo_api_key_configurada": bool(c.get("cobranca_brevo_api_key")), "brevo_configurado": svc.brevo_configurado(c),
@@ -654,6 +661,8 @@ def salvar_config(body: ConfigIn, current_user=_admin, db: Session = Depends(get
         mapa["regua_modo_teste"] = "1" if body.modo_teste else "0"
     if body.geracao_automatica is not None:
         mapa["regua_geracao_automatica"] = "1" if body.geracao_automatica else "0"
+    if body.anexar_detalhamento is not None:
+        mapa["regua_anexar_detalhamento"] = "1" if body.anexar_detalhamento else "0"
     hhmm = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
     if body.horario_inicio is not None or body.horario_fim is not None:
         ini = body.horario_inicio if body.horario_inicio is not None else c["regua_horario_inicio"]

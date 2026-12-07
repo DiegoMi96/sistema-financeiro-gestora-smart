@@ -158,6 +158,10 @@ export default function ConfigTab({ onChange }) {
           <Campo rotulo="E só os emitidos nos últimos (dias)"><input type="number" min="1" max="60" className={inp} value={f.lancamento_janela_dias || 10} onChange={e => set('lancamento_janela_dias', parseInt(e.target.value || '10', 10))} /></Campo>
         </div>
         <button onClick={() => salvar({ lancamento_desde: f.lancamento_desde || '', lancamento_janela_dias: f.lancamento_janela_dias || 10 })} className="text-sm px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50">Salvar aviso de lançamento</button>
+        <div className="border border-gray-100 rounded-lg px-4 py-3 flex items-center gap-4">
+          <div className="flex-1"><p className="text-sm text-gray-800">Anexar o PDF detalhado do cliente</p><p className="text-xs text-gray-500">Ligado: o e-mail do lançamento leva também o detalhamento da fatura (o mesmo PDF do Faturamento → cliente). Se o PDF não puder ser gerado, o e-mail fica na Fila com o motivo e não sai sem ele.</p></div>
+          <button onClick={() => salvar({ anexar_detalhamento: !f.anexar_detalhamento }, 'Salvo')} className={`w-11 h-6 rounded-full relative ${f.anexar_detalhamento ? 'bg-green-500' : 'bg-gray-300'}`} aria-label="Anexar PDF detalhado"><span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full transition-all ${f.anexar_detalhamento ? 'left-[22px]' : 'left-0.5'}`} /></button>
+        </div>
       </section>
 
       <section className="space-y-3">

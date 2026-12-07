@@ -197,3 +197,22 @@ def conferir_item(db, e) -> tuple:
         return True, ""
     cnpjs = {e.cnpj} | {ref_cnpj(db, r) for r in refs}
     return situacao(conferir(db, cnpjs), refs)
+
+
+def ciclos_do_item(db, e) -> list:
+    """Ciclos (ids de billing_cycles, sem repetir) dos boletos de ciclo de um item da fila que passaram na conferência.
+    Usado para anexar o PDF detalhado do ciclo ao e-mail (07/12/2026). Avulsa e boleto que não confere ficam de fora."""
+    refs = refs_do_item(db, e)
+    if not refs:
+        return []
+    cnpjs = {e.cnpj} | {ref_cnpj(db, r) for r in refs}
+    conf = conferir(db, cnpjs)
+    rots = []
+    for r in refs:
+        v = conf.get(r)
+        if v and v.get("ok") and v.get("ciclo") and v["ciclo"] not in rots:
+            rots.append(v["ciclo"])
+    if not rots:
+        return []
+    ids = {f"{r.month:02d}/{r.year}": r.id for r in db.execute(_t("SELECT id, month, year FROM billing_cycles WHERE status IN ('APROVADO','FECHADO')"))}
+    return [ids[x] for x in rots if x in ids]

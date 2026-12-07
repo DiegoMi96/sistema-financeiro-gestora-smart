@@ -86,6 +86,7 @@ _EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$"
 _DEFAULTS_CFG = {
     "regua_envio_ativo": "0",          # chave geral — desligada até o Diego ligar
     "regua_modo_teste": "1",           # tudo vai para o e-mail de teste
+    "regua_anexar_detalhamento": "0",  # e-mail do ciclo leva o PDF detalhado do cliente (desligado até o Diego aprovar o layout novo)
     "regua_email_teste": "financeiro@gestorasmart.com.br",
     "regua_limite_diario": "300",
     "regua_janela_dias": "3",          # tolerância para gerar uma etapa atrasada (ex.: fim de semana)
@@ -1106,7 +1107,39 @@ def preparar_lancamento(db: Session, e, hoje: date) -> tuple:
     return "ok", boletos
 
 
-def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list) -> dict:
+def detalhamento_lancamento(db: Session, e, boletos: list, cfg: dict) -> tuple:
+    """PDF detalhado (Faturamento → cliente → PDF) de cada ciclo dos boletos do aviso de lançamento.
+    ('ok', [(nome, bytes, tipo), ...]) | ('segurar', motivo). Chave desligada = ('ok', []).
+    Sem o PDF o e-mail NÃO sai (fica "sem boleto" com o motivo na Fila) — decisão do plano de 05/12/2026."""
+    if cfg.get("regua_anexar_detalhamento") != "1":
+        return "ok", []
+    from app.services import conferencia_ciclo as cc
+    from app.services.fatura_pdf import pdf_cliente
+    ids = cc.ciclos_do_item(db, e)
+    if not ids:
+        return "segurar", "PDF detalhado: não deu para identificar o ciclo dos boletos (confira o boleto com o ciclo)"
+    doc = cc.doc_norm(e.cnpj or e.id_smart)
+    nome_cli = re.sub(r"[^A-Za-z0-9]+", "_", (e.nome or "cliente"))[:30].strip("_")
+    anexos = []
+    for cid in ids:
+        r = db.execute(_t("""SELECT s.id_smart, c.month, c.year FROM billing_client_summaries s JOIN billing_cycles c ON c.id = s.cycle_id
+                             WHERE s.cycle_id = :c AND ltrim(regexp_replace(COALESCE(s.id_smart,''), '\\D', '', 'g'), '0') = ltrim(:d, '0')
+                             LIMIT 1"""), {"c": cid, "d": doc}).fetchone()
+        if not r:
+            return "segurar", "PDF detalhado: cliente não encontrado no ciclo"
+        try:
+            dados, _ = pdf_cliente(db, cid, r.id_smart)
+        except Exception as ex:                             # nunca derruba o lote
+            logger.warning("cobranca: PDF detalhado falhou envio=%s ciclo=%s: %s", e.id, cid, str(ex)[:200])
+            return "segurar", f"PDF detalhado não foi gerado ({str(ex)[:120]})"
+        anexos.append((f"Detalhamento_{r.month:02d}-{r.year}_{nome_cli}.pdf", dados, "application/pdf"))
+    total = sum(len(b["anexo"]["bytes"]) for b in boletos if b.get("anexo")) + sum(len(a[1]) for a in anexos)
+    if total > 8 * 1024 * 1024:
+        return "segurar", "anexos grandes demais com o PDF detalhado (máx. 8 MB por e-mail)"
+    return "ok", anexos
+
+
+def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhes: list = None) -> dict:
     """E-mail único do cliente com TODOS os boletos novos dele: lista (vencimento, valor), PDF anexado (Itaú) ou botão da fatura (Asaas)."""
     class _E:                                              # objeto mínimo para o texto da etapa
         pass
@@ -1164,6 +1197,13 @@ def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list) -> dict
     tabela = ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0"><tr>'
               f'<th {th}>{_mk("rotulo_venc", escape(campo(lay["rotulo_venc"]) or "Vencimento"))}</th><th {th}>{_mk("rotulo_valor", escape(campo(lay["rotulo_valor"]) or "Valor"))}</th><th></th></tr>'
               + "".join(linhas_html) + '</table>')
+    if detalhes:                                           # PDF detalhado do ciclo anexado (chave regua_anexar_detalhamento)
+        anexos += list(detalhes)
+        txt.append("Detalhamento da fatura: PDF anexado")
+        tabela += ('<p style="margin:14px 0 0 0;font-size:13px;color:#374151">'
+                   '<span style="display:inline-block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px;'
+                   'font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap">PDF anexado</span>'
+                   '&nbsp; Detalhamento da fatura</p>')
     secao = secao_html(campo(lay["secao_titulo"]) or ("Suas faturas" if n > 1 else "Sua fatura"),
                        campo(lay["secao_sub"]) or "Consulte os dados da cobrança e a data de vencimento:", None, tabela)
     html = layout_email(campo(lay["titulo"]) or assunto, paras, secao, cfg, preheader=campo(lay["preheader"]) or re.sub(r"\s+", " ", corpo)[:110])
@@ -1497,11 +1537,15 @@ def processar_aprovados(db: Session, limite: int = 500) -> dict:
                     est, dado = preparar_lancamento(db, e, hoje)
                     if est == "descartar":
                         e.status, e.erro = "resolvido", dado; res["descartados"] += 1; db.commit(); continue
+                    if est == "ok":
+                        est, det = detalhamento_lancamento(db, e, dado, cfg)
+                        if est == "segurar":
+                            dado = det
                     if est == "segurar":
                         e.status, e.erro = "sem_boleto", dado
                         e.tentativas = max(0, (e.tentativas or 1) - 1)
                         db.commit(); res["descartados"] += 1; continue
-                    msgm = montar_email_lancamento(e, et, cfg, hoje, dado)
+                    msgm = montar_email_lancamento(e, et, cfg, hoje, dado, det)
                 else:
                     # e-mail com o boleto (Itaú: PDF anexado) ou o link da fatura (Asaas) nas etapas que levam boleto: sem isso, segura e avisa
                     anexo, link_atual, motivo_pdf = None, None, ""
