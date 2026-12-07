@@ -170,8 +170,9 @@ export default function WelcomePage() {
           const Icon   = ICONS[module.icon] || FileText
           const colors = COLOR_MAP[module.color] || COLOR_MAP.blue
           const coming = module.status === 'coming'
-          const locked = !coming && !!module.permission && !can(module.permission)
-          const disabled = coming || locked
+          const off    = module.status === 'disabled'
+          const locked = !coming && !off && !!module.permission && !can(module.permission)
+          const disabled = coming || off || locked
 
           return (
             <button
@@ -187,7 +188,7 @@ export default function WelcomePage() {
               style={{ minHeight: 195, pointerEvents: disabled ? 'none' : undefined }}
             >
               {/* Ícone */}
-              <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-3 ${locked ? 'bg-gray-100 text-gray-400' : colors.icon}`}>
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-3 ${locked || off ? 'bg-gray-100 text-gray-400' : colors.icon}`}>
                 {locked ? <Lock size={18} /> : <Icon size={18} />}
               </div>
 
@@ -202,8 +203,8 @@ export default function WelcomePage() {
               </div>
 
               {/* CTA */}
-              <div className={`flex items-center gap-1 text-xs font-semibold transition-colors mt-3 ${locked ? 'text-gray-400' : colors.cta}`}>
-                {coming ? 'Em breve' : locked ? 'Sem acesso' : 'Acessar'}
+              <div className={`flex items-center gap-1 text-xs font-semibold transition-colors mt-3 ${locked || off ? 'text-gray-400' : colors.cta}`}>
+                {coming ? 'Em breve' : off ? 'Desabilitado' : locked ? 'Sem acesso' : 'Acessar'}
                 {!disabled && <ChevronRight size={13} className="group-hover:translate-x-0.5 transition-transform" />}
               </div>
             </button>

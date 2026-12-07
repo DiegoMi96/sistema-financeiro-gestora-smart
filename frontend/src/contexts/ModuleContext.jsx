@@ -90,7 +90,9 @@ export const MODULES = [
     description: 'Dashboard financeiro SMT — cotações, resultados e operações Brasil e Portugal',
     icon:        'Globe2',
     color:       'violet',
-    status:      'active',
+    // Desabilitado a pedido do Diego (07/12/2026): card aparece cinza com
+    // "Desabilitado" e não abre. Voltar para 'active' para religar.
+    status:      'disabled',
     permission:  'can_view_smt',
     nav: [],
   },
@@ -168,7 +170,7 @@ export function ModuleProvider({ children }) {
 
   // Admin vê todos; demais veem apenas os que têm permissão
   const availableModules = MODULES.filter(
-    m => !m.permission || can(m.permission)
+    m => m.status !== 'disabled' && (!m.permission || can(m.permission))
   )
 
   // Se só tem acesso a um módulo, entra direto
