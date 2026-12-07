@@ -748,7 +748,6 @@ def _html_v2(**k) -> str:
     serviços complementares. Podem constar aluguéis, ativações, cancelamentos, uso adicional, fretes e serviços contratados.
   </div>
 
-  <div class="section-title">Linhas</div>
   <table>
     <colgroup>{cg_ativas}</colgroup>
     <tr class="tbl-section-header"><td colspan="5">Linhas Ativas (Locação)</td></tr>
@@ -771,10 +770,9 @@ def _html_v2(**k) -> str:
     </tbody>
   </table>
 
-  <div class="section-title">Serviços<span class="st-sub">{nfse}</span></div>
   <table>
     <colgroup>{cg_itens}</colgroup>
-    <tr class="tbl-col-header"><th>Serviço</th><th>Quantidade</th><th>Valor</th><th class="th-green">Subtotal</th></tr>
+    <tr class="tbl-col-header"><th>Serviço{nfse}</th><th>Quantidade</th><th>Valor</th><th class="th-green">Subtotal</th></tr>
     <tbody>
       {"".join(linha(l, q, v, c) for l, q, v, c in serv)}
       <tr class="subtotal-row">

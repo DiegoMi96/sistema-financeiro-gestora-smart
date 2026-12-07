@@ -83,3 +83,5 @@ até o Diego ligar.
   foi para o cabeçalho (abaixo da Emissão). Espaçamentos voltaram a ter respiro.
 - **Sempre 1 página:** se não couber, a página CSS cresce (5% por vez, até 75%) e a saída reduz na mesma proporção — o
   arquivo continua do mesmo tamanho; fatura comum fica na escala normal. (O `zoom` do write_pdf não muda a paginação.)
+- (07/12/2026, pedido do Diego) Títulos repetidos removidos: "Linhas" acima de "Linhas Ativas (Locação)" e "Serviços" acima
+  da tabela cuja coluna já se chama "Serviço". O "NFS-e nº" (quando houver) passa a sair no cabeçalho da coluna Serviço.
