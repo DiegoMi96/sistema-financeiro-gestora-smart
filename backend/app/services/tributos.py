@@ -2,7 +2,7 @@
 
 - Lista em system_settings.tributos_fatura (JSON): [{nome, aliquota (% ou null), incide, desde}].
   incide: "ambos" | "linhas" | "servicos"; desde: "AAAA-MM" (competência a partir da qual vale) ou "".
-- Só entra no PDF o tributo com alíquota preenchida (> 0) e vigente na competência da fatura.
+- Só entra no PDF o tributo com alíquota preenchida (inclusive 0%) e vigente na competência da fatura.
   Mesmo nome repetido com "desde" diferentes = histórico de alíquota: vale o mais recente ≤ competência.
 - Cálculo SEMPRE "por fora" (modelo de CBS/IBS): o valor da fatura NÃO muda; os tributos são destacados
   dentro dele. base = valor ÷ (1 + soma das alíquotas que incidem naquela origem); tributo = base × alíquota.
@@ -66,7 +66,7 @@ def carregar(db) -> list:
 
 
 def vigentes(lista: list, ano: int, mes: int) -> list:
-    """Tributos com alíquota > 0 valendo na competência (ano, mes), na ordem da lista."""
+    """Tributos com alíquota preenchida (inclusive 0%) valendo na competência (ano, mes), na ordem da lista."""
     comp = f"{ano:04d}-{mes:02d}"
     escolhido = {}
     for t in lista:
@@ -78,7 +78,7 @@ def vigentes(lista: list, ano: int, mes: int) -> list:
     ordem = []
     for t in lista:
         e = escolhido.get(t["nome"].lower())
-        if e is not None and e not in ordem and (e["aliquota"] or 0) > 0:
+        if e is not None and e not in ordem and e["aliquota"] is not None:   # 0% preenchido também aparece
             ordem.append(e)
     return ordem
 

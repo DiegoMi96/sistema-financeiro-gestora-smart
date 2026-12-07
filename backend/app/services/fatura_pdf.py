@@ -20,6 +20,11 @@ def _empresa(db: Session) -> dict:
     return {k.replace("empresa_", ""): (v or "").strip() for k, v in rows}
 
 
+def _tributos(db: Session) -> list:
+    from app.services import tributos as T
+    return T.carregar(db)
+
+
 def pdf_cliente(db: Session, cycle_id: int, id_smart: str) -> tuple:
     """(bytes do PDF, nome do arquivo). LookupError se o cliente não estiver no ciclo."""
     from app.services.pdf_generator import generate_client_invoice_pdf
@@ -162,6 +167,7 @@ def pdf_cliente(db: Session, cycle_id: int, id_smart: str) -> tuple:
         asaas_invoice_number=asaas_invoice_number,
         itau_nosso_numero=itau_nosso_numero,
         empresa=_empresa(db),
+        tributos=_tributos(db),
     )
 
     return output.getvalue(), f"Fatura_{id_smart}_{cycle.month:02d}{cycle.year}.pdf"

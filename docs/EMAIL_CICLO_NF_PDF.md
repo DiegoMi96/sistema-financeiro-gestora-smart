@@ -66,3 +66,16 @@ até o Diego ligar.
 - Conferência com o modelo (Fatura 933): Linhas batem (CBS 11.943,18 × modelo 11.943,17 — modelo trunca, sistema
   arredonda); Serviços do modelo (CBS 10,53 / IBS 0,09 sobre 106,50) só batem com mais ~2% na base (ISS?) — perguntar.
 - Quadro "Tributos incluídos" no PDF entra junto com o layout novo (pendente).
+
+## Layout novo do PDF (07/12/2026) — vale a partir da competência de DEZEMBRO/2026
+- `pdf_generator.LAYOUT_V2_DESDE = (2026, 12)` → `_html_v2`; ciclos anteriores seguem no layout antigo (documento já
+  enviado não muda). Exemplo: `docs/fatura_layout_novo_exemplo.pdf` (números do modelo + ajuste e desconto de frete).
+- FATURA Nº · Linhas Ativas (Locação) · Outros Valores das Linhas (cancelamento, pré-ativo, uso adicional, parcelas do
+  Clube com selo) · Subtotal Linhas · Serviços (SMS, mensageria, frete, desconto do frete 20% do Clube, mensalidade do
+  Clube) · Subtotal Serviços · Tributos incluídos (só com alíquota preenchida, inclusive 0%) · Total · nota da LC 214/2025
+  (só quando todos os tributos são CBS/IBS).
+- **Ajustes:** o banco guarda contestação de 2 jeitos (total descontado com componente intacto × componente já reduzido;
+  conferido em produção: 5 e 2 clientes no ciclo 66). A linha "Ajustes (contestação)" = total − tudo que foi listado →
+  a fatura sempre fecha e os tributos saem sobre o valor real.
+- Operadora fora da lista (OUTROS) agora aparece no layout novo (no antigo ficava de fora da tabela).
+- "NFS-e nº" só aparece quando houver número (depende da reunião de 08/12). Cabe em 1 página (espaçamentos mais justos).

@@ -14,6 +14,10 @@ OPERADORAS = ["ALGAR", "VIVO", "CLARO", "TIM", "ARQIA", "SIERRA"]
 MESES = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
          "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
 
+# Layout novo (modelo do Diego com CBS/IBS, 07/12/2026) a partir da competência de dezembro/2026;
+# ciclos anteriores continuam no layout antigo (documento já enviado não muda).
+LAYOUT_V2_DESDE = (2026, 12)
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _LOGO_PATH = os.path.join(_HERE, "gestora_logo.png")
 
@@ -210,6 +214,7 @@ def generate_client_invoice_pdf(
     cycle, agg_rows, summary, adjustments,
     client=None, asaas_cust=None, nome_override=None, cpf_cnpj_override=None,
     asaas_invoice_number=None, itau_nosso_numero=None, extras=None, empresa=None,
+    tributos=None, nfse_numero=None,
 ) -> io.BytesIO:
 
     today = datetime.date.today()
@@ -374,6 +379,7 @@ def generate_client_invoice_pdf(
         return v
 
     extra_rows = []
+    parcelas = []                                    # só as parcelas do Clube (layout novo: "Outros valores das linhas")
     parc_exc = parc_multa = 0.0
     n_desc = 0
     desc_tot = 0.0
@@ -387,10 +393,12 @@ def generate_client_invoice_pdf(
             parc_exc += val
             # No PDF o valor vai nas colunas Valor/Subtotal: o item não repete "– Total R$ ..."
             extra_rows.append((_re.sub(r"\s+–\s+Total R\$.*$", "", nome), 1, val))
+            parcelas.append(extra_rows[-1])
         elif st == "Parcela Multa":
             parc_multa += val
             # No PDF o item não repete "Multa total R$ ..." (o valor da parcela vai em Valor/Subtotal)
             extra_rows.append((_re.sub(r"Multa total R\$\s*[\d\.,]+\s+–\s+", "", nome), 1, val))
+            parcelas.append(extra_rows[-1])
         elif st == "Desconto Frete Clube Smart":
             n_desc += 1                                  # descontos de frete (negativos) somados numa linha só
             desc_tot += val
@@ -439,6 +447,21 @@ def generate_client_invoice_pdf(
         emp.get("email") or "contasareceber@gestorasmart.com.br",
         emp.get("telefone") or "(11) 91731-2712",
     ])
+
+    if (cycle.year, cycle.month) >= LAYOUT_V2_DESDE:
+        val_ajustes = float((getattr(summary, "total_ajustes", 0) or 0) if summary else 0)
+        html_content = _html_v2(
+            logo_uri=logo_uri, numero=numero, data_emissao=data_emissao, emp_nome=emp_nome, emp_endereco=emp_endereco,
+            emp_contato=emp_contato, razao=razao, cnpj=cnpj, endereco=endereco, email=email, telefone=telefone,
+            mes_ext=mes_ext, cycle=cycle, by_op=by_op, by_st=by_st, qtd_mb_txt=qtd_mb_txt,
+            val_cancel_linha=val_cancel + val_multa_out, val_exc_out=val_exc_out, parcelas=parcelas,
+            val_ajustes=val_ajustes, qtd_sms=qtd_sms, val_sms=val_sms, qtd_msg=qtd_msg, val_msg=val_msg,
+            qtd_frete=qtd_frete, val_frete=val_frete, n_desc=n_desc, desc_tot=desc_tot, has_clube=has_clube,
+            clube_tot=clube_tot, total=total, vencimento=vencimento, tributos=tributos or [], nfse_numero=nfse_numero)
+        buf = io.BytesIO()
+        HTML(string=html_content).write_pdf(buf, zoom=0.88)
+        buf.seek(0)
+        return buf
 
     html_content = f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -558,3 +581,220 @@ def generate_client_invoice_pdf(
     HTML(string=html_content).write_pdf(buf, zoom=0.88)
     buf.seek(0)
     return buf
+
+
+
+_CSS_V2 = """
+  /* logo: o arquivo tem ~34% de margem vazia em cima e ~27% embaixo (ver services/logo.py) — corta essa margem
+     para a fatura caber em 1 página como no modelo */
+  .logo-img { height: 112px; margin-top: -34px; margin-bottom: -27px; }
+  body { padding: 16px 40px 12px 40px; }
+  .header { padding-bottom: 6px; margin-bottom: 8px; }
+  .company-bar { padding: 6px 14px; margin-bottom: 6px; }
+  .block-body { padding: 6px 14px; line-height: 1.5; }
+  .client-block { margin-bottom: 6px; }
+  .period-bar { padding: 6px 14px; margin-bottom: 8px; }
+  td { padding: 3px 8px; }
+  .tbl-col-header th { padding: 3px 8px; }
+  .tbl-section-header td { padding: 3px 8px; }
+  table { margin-bottom: 5px; }
+  .section-title { margin-bottom: 5px; padding-bottom: 3px; }
+  .total-final { padding: 7px 20px 7px 24px; margin-bottom: 8px; }
+  .payment-table th { padding: 4px 10px; }
+  .section-title { text-align: left; margin-top: 4px; }
+  .st-sub { color: var(--gray-dark); letter-spacing: 0.6px; }
+  .section-title.st-trib { color: var(--gray-dark); }
+  .clube-tag {
+    display: inline-block; background: #E8F0FE; color: #1D4ED8; font-size: 8.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: 1px;
+  }
+  td.td-neg { color: #B42318; }
+  .trib-table th {
+    background: #ECECEC; color: var(--gray-dark); font-size: 10px; font-weight: 700;
+    padding: 4px 8px; text-align: center; border: 1px solid #E0E0E0;
+  }
+  .trib-table td { background: #fff; color: var(--text-muted); }
+  .trib-table tr.trib-total td { font-weight: 700; color: var(--text); background: #fff; border-top: 2px solid #CCC; }
+  .trib-table td.trib-tot { font-weight: 700; color: var(--text); }
+  .total-nota { text-align: right; font-size: 9.5px; color: var(--text-muted); margin: -6px 0 10px 0; }
+  .total-nota strong { color: var(--text); }
+"""
+
+
+def _html_v2(**k) -> str:
+    """Layout novo da fatura: Linhas (ativas + outros valores) · Serviços · Tributos incluídos · Total."""
+    from app.services import tributos as T
+
+    # ── Linhas ativas (locação) ──
+    op_rows, tot_ativos = [], 0.0
+    for op in OPERADORAS + ["OUTROS"]:
+        d = k["by_op"].get(op, {})
+        qtd, mens, atv = d.get("qtd", 0), d.get("mens", 0.0), d.get("atv", 0.0)
+        if not (qtd or mens or atv):
+            continue
+        tot_ativos += mens + atv
+        op_rows.append(f"<tr><td>{op}</td><td>{_num(qtd)}</td><td>{_brl(mens)}</td><td>{_brl(atv)}</td>"
+                       f"<td class='td-green'>{_brl(mens + atv)}</td></tr>")
+    if not op_rows:
+        op_rows.append(f"<tr><td>—</td><td>{_num(0)}</td><td>{_brl(0)}</td><td>{_brl(0)}</td><td class='td-green'>{_brl(0)}</td></tr>")
+
+    def linha(lbl, qtd, v, clube=False):
+        tag = '<span class="clube-tag">Clube SMART</span>' if clube else ""
+        neg = " td-neg" if v < -0.004 else ""
+        return (f'<tr><td class="td-item">{escape(lbl)}{tag}</td><td>{qtd}</td>'
+                f'<td class="{neg.strip()}">{_brl_neg(v)}</td><td class="td-green{neg}">{_brl_neg(v)}</td></tr>')
+
+    # ── Outros valores das linhas ──
+    outros = [("Cancelamento de linhas", _num(k["by_st"]["Cancelamento"]["qtd"]), k["val_cancel_linha"], False),
+              ("Pré-ativo", _num(k["by_st"]["Pré-ativo"]["qtd"]), 0.0, False),
+              ("Uso adicional de dados (MB)", k["qtd_mb_txt"], k["val_exc_out"], False)]
+    outros += [(lbl, _num(q), v, True) for lbl, q, v in k["parcelas"]]
+
+    # ── Serviços ──
+    serv = [("SMS", _num(k["qtd_sms"]), k["val_sms"], False),
+            ("Pacote de mensageria", _num(k["qtd_msg"]), k["val_msg"], False),
+            ("Frete", _num(k["qtd_frete"]), k["val_frete"], False)]
+    if k["n_desc"]:
+        serv.append((f"Desconto no frete ({_fmt_pct()}%)", _num(k["n_desc"]), k["desc_tot"], True))
+    if k["has_clube"]:
+        serv.append(("Clube SMART (mensalidade)", _num(1), k["clube_tot"], False))
+    tot_serv = round(sum(v for *_, v, _c in serv), 2)
+
+    # Ajustes: o banco guarda contestação de 2 jeitos (total já descontado com o componente intacto, OU o próprio
+    # componente reduzido). A linha mostra exatamente a diferença entre o total da fatura e o que está listado,
+    # para a fatura sempre fechar (e os tributos serem calculados sobre o valor real) — conferido em produção 07/12/2026.
+    resto = round(k["total"] - (tot_ativos + sum(v for *_, v, _c in outros) + tot_serv), 2)
+    if abs(resto) > 0.02:
+        outros.append(("Ajustes (contestação)" if abs(k["val_ajustes"]) > 0.004 else "Outros ajustes", "—", resto, False))
+    tot_linhas = round(tot_ativos + sum(v for *_, v, _c in outros), 2)
+
+    # ── Tributos incluídos (por fora; só os preenchidos e vigentes na competência) ──
+    tr = T.calcular(k["tributos"], k["cycle"].year, k["cycle"].month, {"linhas": tot_linhas, "servicos": tot_serv})
+    trib_html, nota = "", ""
+    if tr["tributos"]:
+        def pct(a):
+            return f"{a:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+        cab = "".join(f"<th>{escape(t['nome'])} ({pct(t['aliquota'])}%)</th>" for t in tr["tributos"])
+        n = len(tr["tributos"])
+        w_orig, w_tot = 16, 18
+        w = (100 - w_orig - w_tot) / n
+        cols = f'<col style="width:{w_orig}%;">' + "".join(f'<col style="width:{w:.2f}%;">' for _ in range(n)) + f'<col style="width:{w_tot}%;">'
+        def row(rot, vals, tot, cls=""):
+            return (f'<tr class="{cls}"><td>{rot}</td>' + "".join(f"<td>{_brl(v)}</td>" for v in vals)
+                    + f'<td class="trib-tot">{_brl(tot)}</td></tr>')
+        nomes = [t["nome"] for t in tr["tributos"]]
+        corpo = (row("Linhas", [tr["linhas"][x] for x in nomes], sum(tr["linhas"].values()))
+                 + row("Serviços", [tr["servicos"][x] for x in nomes], sum(tr["servicos"].values()))
+                 + row("Total", [tr["total"][x] for x in nomes], tr["soma"], "trib-total"))
+        trib_html = (f'<div class="section-title st-trib">Tributos incluídos</div>'
+                     f'<table class="trib-table"><colgroup>{cols}</colgroup>'
+                     f'<tr><th>Origem</th>{cab}<th>Total</th></tr><tbody>{corpo}</tbody></table>')
+        base = []
+        for x in nomes:
+            b = x.split("(")[0].strip()
+            if b not in base:
+                base.append(b)
+        so_reforma = all(b.upper() in ("CBS", "IBS") for b in base)
+        rot = " e ".join([", ".join(base[:-1]), base[-1]] if len(base) > 1 else base)
+        nota = (f'<div class="total-nota">dos quais <strong>{_brl(tr["soma"])}</strong> correspondem a {escape(rot)} destacados'
+                + (", conforme a LC 214/2025" if so_reforma else "") + "</div>")
+
+    nfse = f' · NFS-e nº {escape(str(k["nfse_numero"]))}' if k.get("nfse_numero") else ""
+    cg_ativas = '<col style="width:26%;"><col style="width:18%;"><col style="width:22%;"><col style="width:16%;"><col style="width:18%;">'
+    cg_itens = '<col style="width:52%;"><col style="width:14%;"><col style="width:16%;"><col style="width:18%;">'
+
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Fatura Gestora Smart</title>
+<style>{_CSS}{_CSS_V2}</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo-block"><img class="logo-img" src="{k['logo_uri']}"></div>
+    <div class="doc-id">
+      <div class="doc-number">FATURA Nº {k['numero']}</div>
+      <div class="doc-date">Emissão: {k['data_emissao']}</div>
+    </div>
+  </div>
+
+  <div class="company-bar">
+    <div class="cb-name">{k['emp_nome']}</div>
+    <div class="cb-details">{k['emp_endereco']}<br>{k['emp_contato']}</div>
+  </div>
+
+  <div class="client-block">
+    <div class="block-header">Dados do Cliente</div>
+    <div class="block-body">
+      <strong>Razão Social:</strong> {k['razao']}<br>
+      <strong>CNPJ/CPF:</strong> {k['cnpj']}<br>
+      <strong>Endereço:</strong> {k['endereco']}<br>
+      <strong>E-mail:</strong> {k['email']} &nbsp;|&nbsp; <strong>Tel:</strong> {k['telefone']}
+    </div>
+  </div>
+
+  <div class="period-bar">
+    <strong>[ Competência {k['mes_ext']} ]</strong> — Locação de linhas e SIM cards para conectividade M2M/IoT e
+    serviços complementares. Podem constar aluguéis, ativações, cancelamentos, uso adicional, fretes e serviços contratados.
+  </div>
+
+  <div class="section-title">Linhas</div>
+  <table>
+    <colgroup>{cg_ativas}</colgroup>
+    <tr class="tbl-section-header"><td colspan="5">Linhas Ativas (Locação)</td></tr>
+    <tr class="tbl-col-header">
+      <th>Operadora</th><th>Quantidade</th><th>Mensalidade</th><th>Ativação</th><th class="th-green">Subtotal</th>
+    </tr>
+    <tbody>{"".join(op_rows)}</tbody>
+  </table>
+
+  <table>
+    <colgroup>{cg_itens}</colgroup>
+    <tr class="tbl-section-header"><td colspan="4">Outros Valores das Linhas</td></tr>
+    <tr class="tbl-col-header"><th>Item</th><th>Quantidade</th><th>Valor</th><th class="th-green">Subtotal</th></tr>
+    <tbody>
+      {"".join(linha(l, q, v, c) for l, q, v, c in outros)}
+      <tr class="subtotal-row">
+        <td colspan="3" style="text-align:left;">SUBTOTAL LINHAS</td>
+        <td class="td-green">{_brl(tot_linhas)}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">Serviços<span class="st-sub">{nfse}</span></div>
+  <table>
+    <colgroup>{cg_itens}</colgroup>
+    <tr class="tbl-col-header"><th>Serviço</th><th>Quantidade</th><th>Valor</th><th class="th-green">Subtotal</th></tr>
+    <tbody>
+      {"".join(linha(l, q, v, c) for l, q, v, c in serv)}
+      <tr class="subtotal-row">
+        <td colspan="3" style="text-align:left;">SUBTOTAL SERVIÇOS</td>
+        <td class="td-green">{_brl(tot_serv)}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {trib_html}
+
+  <div class="total-final">
+    <span class="tf-label">Total Geral</span>
+    <span class="tf-value">{_brl(k['total'])}</span>
+  </div>
+  {nota}
+
+  <div class="section-title">Condições de Pagamento</div>
+  <table class="payment-table">
+    <tr><th>Nº</th><th>Vencimento</th><th>Valor (R$)</th><th>Forma</th><th>Observações</th></tr>
+    <tbody>
+      <tr>
+        <td>1</td><td>{k['vencimento']}</td><td><strong>{_brl(k['total'])}</strong></td>
+        <td><span class="badge-boleto">BOLETO</span> &nbsp;<span class="badge-pix">PIX</span></td>
+        <td>{k['mes_ext']}</td>
+      </tr>
+    </tbody>
+  </table>
+
+</body>
+</html>"""
