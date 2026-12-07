@@ -89,3 +89,5 @@ até o Diego ligar.
   exceto a coluna Subtotal, que segue verde claro; cabeçalhos e linhas de SUBTOTAL mantêm a cor. Só no layout novo.
 - (07/12/2026, pedido do Diego) Título "Tributos incluídos" sem a linha embaixo e encostado na própria tabela; o respiro
   ficou acima dele, separando da tabela de Serviços.
+- (07/12/2026, pedido do Diego) **Vencimento removido do cabeçalho** ("ficou feio") — o layout novo não mostra mais o
+  vencimento (fica no boleto/fatura). Linha **Total dos tributos** no estilo do SUBTOTAL LINHAS (cinza + valor em verde).

@@ -601,7 +601,6 @@ _CSS_V2 = """
   .logo-img { height: 112px; margin-top: -34px; margin-bottom: -27px; }
   body { padding: 18px 40px 12px 40px; }
   .header { padding-bottom: 6px; margin-bottom: 10px; }
-  .doc-id .doc-venc { font-size: 11px; color: var(--text); margin-top: 2px; }
   .company-bar { padding: 7px 14px; margin-bottom: 8px; }
   .block-body { padding: 7px 14px; line-height: 1.55; }
   .period-bar { padding: 7px 14px; margin-bottom: 10px; }
@@ -629,7 +628,9 @@ _CSS_V2 = """
     padding: 4px 8px; text-align: center; border: 1px solid #E0E0E0;
   }
   .trib-table td { background: #fff; color: var(--text-muted); }
-  .trib-table tr.trib-total td { font-weight: 700; color: var(--text); background: #fff; border-top: 2px solid #CCC; }
+  /* linha Total dos tributos no mesmo estilo do SUBTOTAL LINHAS: fundo cinza, negrito, valor final em verde */
+  .trib-table tr.trib-total td { font-weight: 700; font-size: 11px; color: var(--text); background: #ECECEC; }
+  .trib-table tr.trib-total td.trib-tot { background: var(--green); color: #fff; }
   .trib-table td.trib-tot { font-weight: 700; color: var(--text); }
   .total-nota { text-align: right; font-size: 9.5px; color: var(--text-muted); margin: -6px 0 10px 0; }
   .total-nota strong { color: var(--text); }
@@ -732,7 +733,6 @@ def _html_v2(**k) -> str:
     <div class="doc-id">
       <div class="doc-number">FATURA Nº {k['numero']}</div>
       <div class="doc-date">Emissão: {k['data_emissao']}</div>
-      <div class="doc-venc">Vencimento: <strong>{k['vencimento']}</strong></div>
     </div>
   </div>
 
