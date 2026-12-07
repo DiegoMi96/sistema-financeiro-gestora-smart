@@ -1193,6 +1193,10 @@ iframe.active{display:block}
               <option value="indicador_n2">Indicador N2</option>
               <option value="dealer">Dealer</option>
               <option value="projeto">Projeto Especial</option>
+              <!-- Broker: só aparece ao EDITAR um broker (07/12/2026). Sem esta opção o select
+                   ficava vazio na edição e salvar tirava o broker da lista. Criar broker continua
+                   pelo cadastro simplificado da seção Brokers. -->
+              <option value="broker" hidden>Broker</option>
             </select>
           </div>
           <div>
@@ -3350,6 +3354,11 @@ function cadModalModoNovo() {
   document.getElementById('cadModalNovoSubtitulo').textContent = 'Cadastre um novo parceiro preenchendo as informações abaixo.';
   document.getElementById('cadModalNovoBtnSalvar').textContent = 'Cadastrar parceiro';
   document.getElementById('cad_categoria').disabled = false;
+  cadOpcaoBroker(false);
+}
+function cadOpcaoBroker(mostrar) {
+  const opt = document.querySelector('#cad_categoria option[value="broker"]');
+  if (opt) opt.hidden = !mostrar;
 }
 function cadModalModoEdicao(nome) {
   document.getElementById('cadModalNovoTitulo').textContent = 'Editar Cadastro';
@@ -3364,6 +3373,7 @@ function cadEditar(tipo, id) {
 
   document.getElementById('cadDropdownMenu').classList.remove('open');
   renderCadastro();
+  cadOpcaoBroker(tipo === 'broker');
   document.getElementById('cad_categoria').value = tipo;
   cadCategoriaChanged();
   document.getElementById('cad_nome').value = entry.nome || '';
@@ -3416,6 +3426,7 @@ function cadSalvar() {
   const celular = document.getElementById('cad_celular').value.trim();
   const email = document.getElementById('cad_email').value.trim();
 
+  if (!CAD_KEY[tipo]) { alert('Selecione a categoria.'); return; }  // nunca salvar em lista inexistente (perderia o cadastro)
   if (!nome) { alert('Informe o nome completo.'); return; }
   if (!comercial) { alert('Selecione a qual executivo este cadastro está vinculado.'); return; }
   // CPF/cidade/apelido/conta/celular/e-mail idealmente vêm preenchidos, mas
@@ -3424,9 +3435,11 @@ function cadSalvar() {
   // cadastro completo). Em vez de travar tudo, deixa salvar só com nome +
   // vínculo e marca `pendente:true` — a lista mostra um aviso até alguém
   // completar os dados de pagamento (nunca inventar CPF/conta/PIX).
-  if (!cpf) { if (!confirm('CPF em branco — o cadastro fica marcado como "dados pendentes" até alguém completar. Continuar mesmo assim?')) return; }
+  const cnpjBrk = tipo === 'broker' ? document.getElementById('cad_cnpj').value.trim() : '';
+  if (!cpf && !cnpjBrk) { if (!confirm('CPF em branco — o cadastro fica marcado como "dados pendentes" até alguém completar. Continuar mesmo assim?')) return; }
 
-  const pendente = !cpf || !cidade || !conta || !celular || !email;
+  // Broker é cadastro simplificado: pendente só se não tiver nenhum documento (igual a brkCadastrar).
+  const pendente = tipo === 'broker' ? (!cpf && !cnpjBrk) : (!cpf || !cidade || !conta || !celular || !email);
 
   const dados = {
     nome,
