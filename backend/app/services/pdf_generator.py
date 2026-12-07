@@ -610,7 +610,8 @@ _CSS_V2 = """
   .total-final { margin-top: 4px; margin-bottom: 8px; }
   .section-title { text-align: left; margin-top: 4px; }
   .st-sub { color: var(--gray-dark); letter-spacing: 0.6px; }
-  .section-title.st-trib { color: var(--gray-dark); }
+  /* título dos tributos sem a linha embaixo e colado na própria tabela (respiro fica acima, separando de Serviços) */
+  .section-title.st-trib { color: var(--gray-dark); border-bottom: none; padding-bottom: 0; margin-top: 12px; margin-bottom: 4px; }
   .clube-tag {
     display: inline-block; background: #E8F0FE; color: #1D4ED8; font-size: 8.5px; font-weight: 700;
     padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: 1px;

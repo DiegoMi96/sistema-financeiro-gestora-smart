@@ -87,3 +87,5 @@ até o Diego ligar.
   da tabela cuja coluna já se chama "Serviço". O "NFS-e nº" (quando houver) passa a sair no cabeçalho da coluna Serviço.
 - (07/12/2026, pedido do Diego) Linhas de dados das tabelas (operadoras, outros valores, serviços) com **fundo branco**,
   exceto a coluna Subtotal, que segue verde claro; cabeçalhos e linhas de SUBTOTAL mantêm a cor. Só no layout novo.
+- (07/12/2026, pedido do Diego) Título "Tributos incluídos" sem a linha embaixo e encostado na própria tabela; o respiro
+  ficou acima dele, separando da tabela de Serviços.
