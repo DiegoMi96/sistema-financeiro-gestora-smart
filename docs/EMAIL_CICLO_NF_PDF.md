@@ -90,6 +90,6 @@ até o Diego ligar.
 - (07/12/2026, pedido do Diego) Título "Tributos incluídos" sem a linha embaixo e encostado na própria tabela; o respiro
   ficou acima dele, separando da tabela de Serviços.
 - (07/12/2026, pedido do Diego) **Vencimento removido do cabeçalho** ("ficou feio") — o layout novo não mostra mais o
-  vencimento (fica no boleto/fatura). Linha **Total dos tributos** no estilo do SUBTOTAL LINHAS (cinza + valor em verde).
+  vencimento (fica no boleto/fatura). Total dos tributos: testado no estilo do subtotal (cinza + verde), o Diego preferiu o original (fundo branco, negrito, linha acima).
 - (07/12/2026, pedido do Diego) Selo **"Clube SMART" verde** (antes azul). Blocos do topo (dados da Smart, dados do
   cliente, competência) com **fundo branco**, mantendo a borda.

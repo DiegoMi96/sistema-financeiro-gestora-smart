@@ -630,9 +630,7 @@ _CSS_V2 = """
     padding: 4px 8px; text-align: center; border: 1px solid #E0E0E0;
   }
   .trib-table td { background: #fff; color: var(--text-muted); }
-  /* linha Total dos tributos no mesmo estilo do SUBTOTAL LINHAS: fundo cinza, negrito, valor final em verde */
-  .trib-table tr.trib-total td { font-weight: 700; font-size: 11px; color: var(--text); background: #ECECEC; }
-  .trib-table tr.trib-total td.trib-tot { background: var(--green); color: #fff; }
+  .trib-table tr.trib-total td { font-weight: 700; color: var(--text); background: #fff; border-top: 2px solid #CCC; }
   .trib-table td.trib-tot { font-weight: 700; color: var(--text); }
   .total-nota { text-align: right; font-size: 9.5px; color: var(--text-muted); margin: -6px 0 10px 0; }
   .total-nota strong { color: var(--text); }
