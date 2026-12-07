@@ -510,9 +510,15 @@ function Empresa({ cfg, save }) {
   const [logo, setLogo] = useState(cfg?.empresa_logo || null)
   const [dragging, setDragging] = useState(false)
   const fileRef = useRef(null)
+  // Tributos destacados na fatura (07/12/2026): só aparecem no PDF os que tiverem alíquota preenchida
+  const [tributos, setTributos] = useState(() => {
+    try { return (JSON.parse(cfg?.tributos_fatura || '[]') || []).map(t => ({ ...t, aliquota: t.aliquota == null ? '' : String(t.aliquota).replace('.', ',') })) }
+    catch { return [] }
+  })
+  const setTrib = (i, k, v) => setTributos(l => l.map((t, j) => j === i ? { ...t, [k]: v } : t))
 
   const set = (k) => (e) => setForm(p => ({ ...p, [k]: e.target.value }))
-  const handleSave = () => save.mutate({ ...form, empresa_logo: logo })
+  const handleSave = () => save.mutate({ ...form, empresa_logo: logo, tributos_fatura: JSON.stringify(tributos) })
 
   const readFile = (file) => {
     if (!file || !file.type.startsWith('image/')) return
@@ -618,6 +624,63 @@ function Empresa({ cfg, save }) {
               className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
         </div>
+      </div>
+
+      {/* Tributos destacados na fatura */}
+      <div className="gs-card p-5 space-y-3">
+        <div>
+          <h2 className="gs-section-title">Tributos destacados na fatura</h2>
+          <p className="text-xs text-gray-500 mt-1">
+            Só aparece no PDF o tributo com alíquota preenchida. O valor da fatura não muda: os tributos são destacados dentro dele,
+            calculados por fora (base = valor ÷ (1 + soma das alíquotas); tributo = base × alíquota). Para mudar uma alíquota sem
+            alterar faturas antigas, adicione o mesmo tributo de novo com a nova data em "Vale a partir de".
+          </p>
+        </div>
+        <div className="overflow-hidden rounded-lg border border-gray-100">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-100">
+                <th className="text-left px-3 py-2 font-medium text-gray-500">Tributo</th>
+                <th className="text-center px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Alíquota (%)</th>
+                <th className="text-center px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Incide sobre</th>
+                <th className="text-center px-3 py-2 font-medium text-gray-500 whitespace-nowrap">Vale a partir de</th>
+                <th className="px-3 py-2" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {tributos.map((t, i) => (
+                <tr key={i}>
+                  <td className="px-3 py-1.5">
+                    <input type="text" value={t.nome} maxLength={30} onChange={e => setTrib(i, 'nome', e.target.value)}
+                      className="w-full h-8 px-2 border border-gray-200 rounded-md bg-white text-xs focus:ring-2 focus:ring-green-500 focus:outline-none" />
+                  </td>
+                  <td className="px-3 py-1.5 text-center">
+                    <input type="text" inputMode="decimal" value={t.aliquota} placeholder="—" onChange={e => setTrib(i, 'aliquota', e.target.value.replace(/[^0-9,.]/g, ''))}
+                      className="w-24 h-8 px-2 border border-gray-200 rounded-md bg-white text-xs text-center focus:ring-2 focus:ring-green-500 focus:outline-none" />
+                  </td>
+                  <td className="px-3 py-1.5 text-center">
+                    <select value={t.incide || 'ambos'} onChange={e => setTrib(i, 'incide', e.target.value)}
+                      className="h-8 px-2 border border-gray-200 rounded-md bg-white text-xs focus:ring-2 focus:ring-green-500 focus:outline-none">
+                      <option value="ambos">Linhas e Serviços</option>
+                      <option value="linhas">Só Linhas</option>
+                      <option value="servicos">Só Serviços</option>
+                    </select>
+                  </td>
+                  <td className="px-3 py-1.5 text-center">
+                    <input type="month" value={t.desde || ''} onChange={e => setTrib(i, 'desde', e.target.value)}
+                      className="h-8 px-2 border border-gray-200 rounded-md bg-white text-xs focus:ring-2 focus:ring-green-500 focus:outline-none" />
+                  </td>
+                  <td className="px-3 py-1.5 text-center">
+                    <button onClick={() => setTributos(l => l.filter((_, j) => j !== i))} title="Remover"
+                      className="text-[11px] text-red-400 hover:text-red-600 underline">Remover</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button onClick={() => setTributos(l => [...l, { nome: '', aliquota: '', incide: 'ambos', desde: '' }])}
+          className="text-sm px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50">+ Adicionar tributo</button>
       </div>
 
       {/* Sistema */}

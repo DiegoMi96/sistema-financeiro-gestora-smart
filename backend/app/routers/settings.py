@@ -11,6 +11,7 @@ import httpx
 import json
 
 from app.database import Base, get_db
+from app.services import tributos as tributos_svc
 from app.routers.auth import get_current_user
 from app.models import User, UserRole
 from app.config import settings as env_settings
@@ -69,6 +70,7 @@ class SettingsOut(BaseModel):
     empresa_email:       str
     empresa_telefone:    str
     empresa_logo:        str
+    tributos_fatura:     str = "[]"
     mensageria_valor:    str
     cnpj_excluidos:      str
     prefixos_excluidos:  str
@@ -89,6 +91,7 @@ class SettingsIn(BaseModel):
     empresa_email:       Optional[str] = None
     empresa_telefone:    Optional[str] = None
     empresa_logo:        Optional[str] = None
+    tributos_fatura:     Optional[str] = None
     mensageria_valor:    Optional[str] = None
     cnpj_excluidos:      Optional[str] = None
     prefixos_excluidos:  Optional[str] = None
@@ -123,6 +126,7 @@ def get_settings(
         empresa_email       = _get(db, "empresa_email")     or "financeiro@gestorasmart.com.br",
         empresa_telefone    = _get(db, "empresa_telefone")  or "(11) 8977-0913",
         empresa_logo        = _get(db, "empresa_logo"),
+        tributos_fatura     = json.dumps(tributos_svc.carregar(db), ensure_ascii=False),
         mensageria_valor    = _get(db, "mensageria_valor") or "9.90",
         cnpj_excluidos      = _get(db, "cnpj_excluidos") or "22222222222\n24152616000146",
         prefixos_excluidos  = _get(db, "prefixos_excluidos") or "ANUIDADE",
@@ -156,10 +160,19 @@ def update_settings(
     if body.asaas_criar_modo is not None and body.asaas_criar_modo not in ("sandbox", "producao"):
         raise HTTPException(status_code=422, detail='Ambiente inválido: use "sandbox" ou "producao".')
 
+    tributos_ok = None
+    if body.tributos_fatura is not None:                   # valida ANTES de gravar qualquer campo
+        try:
+            tributos_ok = json.dumps(tributos_svc.validar(body.tributos_fatura), ensure_ascii=False)
+        except ValueError as ex:
+            raise HTTPException(status_code=422, detail=str(ex))
+
     for field, value in body.model_dump(exclude_none=True).items():
         # Ignora se o usuário não alterou campos mascarados (•••)
         if field in SENSITIVE and value and "•" in value:
             continue
+        if field == "tributos_fatura":
+            value = tributos_ok
         if field == "empresa_logo" and value and value != _get(db, "empresa_logo"):
             # logo novo: encaixa o desenho na mesma posição/proporção do original, para todas as telas
             # (e o PDF) que usam o recorte fixo continuarem iguais — ver services/logo.py

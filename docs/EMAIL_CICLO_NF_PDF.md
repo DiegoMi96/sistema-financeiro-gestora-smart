@@ -56,3 +56,13 @@ até o Diego ligar.
   Sem PDF (ciclo não identificado, cliente fora do ciclo, erro ao gerar) **não sai**: fica "sem boleto" com o motivo.
 - Limite de 8 MB soma boletos do Itaú + PDF(s) detalhado(s). Prévia da Fila mostra o anexo.
 - Ligar a chave só depois do layout novo (CBS/IBS) aprovado.
+
+## Tributos na fatura (07/12/2026)
+- Configurações → Empresa → **Tributos destacados na fatura** (`system_settings.tributos_fatura`, JSON;
+  `services/tributos.py`). Vem com CBS, IBS (E), IBS (M), ISS, PIS, COFINS, ICMS sem alíquota; "+ Adicionar tributo".
+- Só aparece no PDF o que tiver alíquota > 0 e "vale a partir de" ≤ competência (mesmo nome repetido = histórico).
+- **Decisão do Diego: todos calculados por fora** (vão usar só CBS/IBS): base = valor ÷ (1 + Σ alíquotas da origem);
+  tributo = base × alíquota. Valor da fatura não muda.
+- Conferência com o modelo (Fatura 933): Linhas batem (CBS 11.943,18 × modelo 11.943,17 — modelo trunca, sistema
+  arredonda); Serviços do modelo (CBS 10,53 / IBS 0,09 sobre 106,50) só batem com mais ~2% na base (ISS?) — perguntar.
+- Quadro "Tributos incluídos" no PDF entra junto com o layout novo (pendente).
