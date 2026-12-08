@@ -141,7 +141,7 @@ _DEFAULTS_CFG = {
     "email_url_linkedin": "https://www.linkedin.com/company/gestora-smart/",
     "email_rodape_email": "comunicados@gestorasmart.com.br",
     "email_rodape_endereco": "R. das Bandeiras, 35 – Jardim Santo André – SP, 09090-780",
-    "email_rodape_copyright": "Gestora SMART © {ano} · Todos os direitos reservados.",
+    "email_rodape_copyright": "Gestora SMART © {ano} – Todos os direitos reservados.",
     "email_rodape_descadastro": "Não quero mais receber estes e-mails",
     "email_rodape_slogan": "SIMCARD | HARDWARE | SOFTWARE",
 }
@@ -443,7 +443,7 @@ _ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "email_assets
 _CACHE: dict = {}
 _IMAGENS = ("logo-topo", "cabecalho-decoracao", "icone-banco", "icone-calendario", "icone-email", "icone-instagram",
             "icone-linkedin", "icone-local", "logo-rodape-branco", "icone-cal-verde", "icone-moedas", "icone-info",
-            "icone-email-verde", "icone-whatsapp", "rodape-onda")
+            "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-novo", "icone-local-novo")
 
 
 def _ler(nome: str) -> bytes:
@@ -551,6 +551,12 @@ def secao_html(titulo: str, subtitulo: str, cartoes: list = None, extra: str = "
     return out
 
 
+def _endereco_2_linhas(t: str) -> str:
+    """'R. das Bandeiras, 35 – Jardim' / 'Santo André – SP, 09090-780' (quebra depois da 1ª palavra após o primeiro ' – ')."""
+    m = re.match(r"^(.+? – \S+)\s+(.+)$", t or "")
+    return f"{escape(m.group(1))}<br>{escape(m.group(2))}" if m else escape(t or "")
+
+
 def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, preheader: str = "") -> str:
     """Monta o e-mail final a partir do modelo da marca. `corpo_paras` e `secao` já vêm com HTML seguro (escapado).
     Rodapé/contatos vêm das configurações (email_*); tudo é escapado aqui."""
@@ -597,18 +603,18 @@ def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, pr
     for chave, cid, nome in (("url_instagram", "icone-instagram", "Instagram"), ("url_linkedin", "icone-linkedin", "LinkedIn")):
         u = url_ok(g[chave])
         if u:
-            redes += (f'<td style="padding:0 14px 0 0;"><a href="{escape(u, quote=True)}" target="_blank" style="text-decoration:none;">'
-                      f'<img src="cid:{cid}" width="22" height="22" alt="{nome}" style="display:block;width:22px;height:22px;border:0;"></a></td>')
+            redes += (f'<td style="padding:0 20px 0 0;"><a href="{escape(u, quote=True)}" target="_blank" style="text-decoration:none;">'
+                      f'<img src="cid:{cid}" width="24" height="24" alt="{nome}" style="display:block;width:24px;height:24px;border:0;"></a></td>')
     em = lambda v: escape(re.sub(r"[^A-Za-z0-9._%+@-]", "", v or ""), quote=True)
-    slogan = escape(g["rodape_slogan"]).replace(" | ", "&nbsp;|&nbsp;")
+    slogan = escape(g["rodape_slogan"]).replace(" | ", "&nbsp;&nbsp;|&nbsp;&nbsp;")
     mapa = dict((("TITLE", escape(titulo)), ("PREHEADER", escape(preheader or titulo)), ("H1A", a),
                  ("H1B", b), ("CORPO", _mk("texto", corpo_paras, bloco=True)), ("SECAO", secao),
                  ("DUVIDA_TITULO", _mk("duvida_titulo", escape(g["duvida_titulo"]))), ("DUVIDA_TEXTO", _mk("duvida_texto", escape(g["duvida_texto"]))),
                  ("CONTATO_EMAIL", em(g["contato_email"])), ("CONTATO_FONE", _mk("contato_fone", escape(g["contato_fone"]))),
                  ("REDES_TEXTO", _mk("redes_texto", escape(g["redes_texto"]))), ("TD_REDES", redes),
-                 ("RODAPE_EMAIL", em(g["rodape_email"])), ("ENDERECO", _mk("rodape_endereco", escape(g["rodape_endereco"]))),
+                 ("RODAPE_EMAIL", em(g["rodape_email"])), ("ENDERECO", _mk("rodape_endereco", _endereco_2_linhas(g["rodape_endereco"]))),
                  ("MAPS_URL", "https://www.google.com/maps/search/?api=1&amp;query=" + quote_plus(g["rodape_endereco"])),
-                 ("COPYRIGHT", _mk("rodape_copyright", escape(g["rodape_copyright"].replace("{ano}", ano)))),
+                 ("COPYRIGHT", _mk("rodape_copyright", re.sub(r"^Gestora SMART", "<b>Gestora SMART</b>", escape(g["rodape_copyright"].replace("{ano}", ano).replace(" · ", " – "))))),
                  ("DESCADASTRO_TEXTO", _mk("rodape_descadastro", escape(g["rodape_descadastro"]))), ("SLOGAN", _mk("rodape_slogan", slogan))))
     return re.sub(r"\{\{([A-Z_0-9]+)\}\}", lambda x: mapa.get(x.group(1), x.group(0)), m)
 
