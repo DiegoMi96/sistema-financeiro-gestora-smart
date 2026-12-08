@@ -1201,7 +1201,7 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
 def _caixa_info(frase: str) -> str:
     """Faixa verde-clara com o ícone (i) e o aviso dos anexos."""
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            'style="margin:14px 0 0 0;border-radius:14px;background-color:#eef8e7;"><tr>'
+            'style="margin:14px 0 0 0;border-radius:14px;background-color:#f7f9fa;"><tr>'
             '<td valign="middle" width="50" style="width:50px;padding:14px 0 14px 18px;"><img src="cid:icone-info" width="30" height="30" alt="" style="display:block;width:30px;height:30px;border:0;"></td>'
             '<td valign="middle" width="1" style="width:1px;padding:16px 0 16px 14px;"><div style="width:2px;height:34px;background-color:#3c962c;font-size:0;line-height:0;">&nbsp;</div></td>'
             f'<td valign="middle" style="padding:14px 18px 14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#111827;">{frase}</td>'
