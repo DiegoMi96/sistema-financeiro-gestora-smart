@@ -71,67 +71,75 @@
 
     <!-- Contato -->
     <tr>
-      <td class="px" style="padding:36px 48px 44px 48px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;color:#374151;">
-        <p style="margin:0 0 6px 0;font-size:18px;line-height:24px;font-weight:bold;color:#111827;">{{DUVIDA_TITULO}}</p>
-        <p style="margin:0 0 6px 0;">{{DUVIDA_TEXTO}}</p>
-        <p style="margin:0;">
-          <a href="mailto:{{CONTATO_EMAIL}}" style="color:#1a8a3c;font-weight:bold;text-decoration:none;">{{CONTATO_EMAIL}}</a>
-          &nbsp;|&nbsp; <span style="color:#111827;font-weight:bold;">{{CONTATO_FONE}}</span>
-        </p>
+      <td class="px" style="padding:36px 48px 40px 48px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;color:#374151;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" style="width:36px;height:3px;line-height:3px;font-size:0;background-color:#3cc46a;">&nbsp;</td></tr></table>
+        <p style="margin:14px 0 6px 0;font-size:22px;line-height:28px;font-weight:bold;color:#111827;">{{DUVIDA_TITULO}}</p>
+        <p style="margin:0 0 18px 0;">{{DUVIDA_TEXTO}}</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td class="col" valign="middle" style="padding:0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                <td valign="middle" width="30" style="width:30px;padding:0 8px 0 0;"><img src="cid:icone-email-verde" width="22" height="22" alt="" style="display:block;width:22px;height:22px;border:0;"></td>
+                <td valign="middle" style="font-size:15px;line-height:22px;"><a href="mailto:{{CONTATO_EMAIL}}" style="color:#1a8a3c;font-weight:bold;text-decoration:none;">{{CONTATO_EMAIL}}</a></td>
+              </tr></table>
+            </td>
+            <td class="fdiv" valign="middle" style="padding:0 12px;font-size:20px;line-height:22px;color:#9ca3af;">|</td>
+            <td class="col" valign="middle" style="padding:0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                <td valign="middle" width="30" style="width:30px;padding:0 8px 0 0;"><img src="cid:icone-whatsapp" width="22" height="22" alt="" style="display:block;width:22px;height:22px;border:0;"></td>
+                <td valign="middle" style="font-size:15px;line-height:22px;color:#111827;font-weight:bold;white-space:nowrap;">{{CONTATO_FONE}}</td>
+              </tr></table>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
 
     <!-- Rodapé -->
     <tr>
-      <td style="background-color:#080d10;background-image:linear-gradient(90deg,#0f2418 0%,#080d10 38%);padding:0;">
+      <td style="background-color:#103a26;padding:0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
-            <td class="fpx" style="padding:38px 32px 26px 32px;">
+            <td class="fpx" style="padding:34px 32px 18px 32px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td class="fcol" width="140" valign="middle" style="width:140px;">
-                    <img src="cid:logo-rodape-branco" width="140" alt="Gestora SMART" style="display:block;width:140px;height:auto;border:0;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold;color:#ffffff;">
+                  <td class="fcol" width="170" valign="middle" style="width:170px;">
+                    <img src="cid:logo-rodape-branco" width="170" alt="Gestora SMART" style="display:block;width:170px;height:auto;border:0;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold;color:#ffffff;">
                   </td>
                   <td class="fdiv" width="20" style="width:20px;font-size:0;line-height:0;">&nbsp;</td>
-                  <td class="fdiv" width="1" style="width:1px;background-color:#2a3138;font-size:0;line-height:0;">&nbsp;</td>
+                  <td class="fdiv" width="1" style="width:1px;background-color:#4d7360;font-size:0;line-height:0;">&nbsp;</td>
                   <td class="fdiv" width="18" style="width:18px;font-size:0;line-height:0;">&nbsp;</td>
-                  <td class="fcol" width="130" valign="top" style="width:130px;font-family:Arial,Helvetica,sans-serif;">
-                    <p style="margin:0 0 12px 0;font-size:12px;line-height:17px;color:#c4cad1;">{{REDES_TEXTO}}</p>
+                  <td class="fcol" width="140" valign="middle" style="width:140px;font-family:Arial,Helvetica,sans-serif;">
+                    <p style="margin:0 0 10px 0;font-size:12px;line-height:17px;color:#d5ddd8;">{{REDES_TEXTO}}</p>
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
                       {{TD_REDES}}
                     </tr></table>
                   </td>
                   <td class="fdiv" width="18" style="width:18px;font-size:0;line-height:0;">&nbsp;</td>
-                  <td class="fdiv" width="1" style="width:1px;background-color:#2a3138;font-size:0;line-height:0;">&nbsp;</td>
+                  <td class="fdiv" width="1" style="width:1px;background-color:#4d7360;font-size:0;line-height:0;">&nbsp;</td>
                   <td class="fdiv" width="20" style="width:20px;font-size:0;line-height:0;">&nbsp;</td>
-                  <td class="fcol" valign="top" style="font-family:Arial,Helvetica,sans-serif;">
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                      <tr>
-                        <td valign="top" width="20" style="width:20px;padding:2px 0 0 0;"><img src="cid:icone-email" width="13" alt="" style="display:block;width:13px;height:auto;border:0;"></td>
-                        <td valign="top" style="padding:0 0 14px 0;font-size:12px;line-height:17px;"><a href="mailto:{{RODAPE_EMAIL}}" style="color:#e6e9ed;text-decoration:none;">{{RODAPE_EMAIL}}</a></td>
-                      </tr>
-                      <tr>
-                        <td valign="top" width="20" style="width:20px;padding:2px 0 0 0;"><img src="cid:icone-local" width="12" alt="" style="display:block;width:12px;height:auto;border:0;"></td>
-                        <td valign="top" style="font-size:12px;line-height:17px;"><a href="{{MAPS_URL}}" target="_blank" style="color:#3d7be0;text-decoration:underline;">{{ENDERECO}}</a></td>
-                      </tr>
-                    </table>
+                  <td class="fcol" valign="middle" style="font-family:Arial,Helvetica,sans-serif;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                      <td valign="middle" width="24" style="width:24px;padding:0 8px 0 0;"><img src="cid:icone-local" width="16" alt="" style="display:block;width:16px;height:auto;border:0;"></td>
+                      <td valign="middle" style="font-size:12px;line-height:18px;"><a href="{{MAPS_URL}}" target="_blank" style="color:#e6ece8;text-decoration:none;">{{ENDERECO}}</a></td>
+                    </tr></table>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="height:1px;line-height:1px;font-size:0;background-color:#3d8a55;background-image:linear-gradient(90deg,#0d2a1a,#6fd08a 50%,#0d2a1a);">&nbsp;</td>
+            <td style="padding:0;font-size:0;line-height:0;"><img src="cid:rodape-onda" width="600" height="34" alt="" style="display:block;width:100%;max-width:600px;height:34px;border:0;"></td>
           </tr>
           <tr>
-            <td class="fpx" style="background-color:#05090b;padding:18px 32px 20px 32px;">
+            <td class="fpx" style="background-color:#0c2b1c;padding:16px 32px 16px 32px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td class="fcol" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:17px;color:#9aa3ad;">
+                  <td class="fcol" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:17px;color:#e6ece8;">
                     {{COPYRIGHT}}<br>
-                    <a href="mailto:{{RODAPE_EMAIL}}?subject=Descadastrar" style="color:#9aa3ad;text-decoration:underline;">{{DESCADASTRO_TEXTO}}</a>
+                    <a href="mailto:{{RODAPE_EMAIL}}?subject=Descadastrar" style="font-size:10px;color:#7f9488;text-decoration:underline;">{{DESCADASTRO_TEXTO}}</a>
                   </td>
-                  <td class="fcol fright" align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:9px;line-height:14px;letter-spacing:2px;color:#8b949e;white-space:nowrap;">
+                  <td class="fcol fright" align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:14px;letter-spacing:2px;color:#d5ddd8;white-space:nowrap;">
                     {{SLOGAN}}
                   </td>
                 </tr>

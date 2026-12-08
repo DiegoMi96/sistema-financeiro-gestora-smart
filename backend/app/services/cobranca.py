@@ -442,7 +442,8 @@ def layout_global(cfg: dict) -> dict:
 _ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "email_assets")
 _CACHE: dict = {}
 _IMAGENS = ("logo-topo", "cabecalho-decoracao", "icone-banco", "icone-calendario", "icone-email", "icone-instagram",
-            "icone-linkedin", "icone-local", "logo-rodape-branco")
+            "icone-linkedin", "icone-local", "logo-rodape-branco", "icone-cal-verde", "icone-moedas", "icone-info",
+            "icone-email-verde", "icone-whatsapp", "rodape-onda")
 
 
 def _ler(nome: str) -> bytes:
@@ -1139,23 +1140,51 @@ def detalhamento_lancamento(db: Session, e, boletos: list, cfg: dict) -> tuple:
     return "ok", anexos
 
 
-def _bloco_anexos(itens: list) -> str:
-    """Quadro "Anexos deste e-mail": uma linha por PDF (selo PDF · título · competência/vencimento). HTML de e-mail (tabelas)."""
-    linhas = []
-    for i, (tit, sub) in enumerate(itens):
-        topo = "border-top:1px solid #e5e7eb;" if i else ""
-        linhas.append(
-            f'<tr><td width="44" style="{topo}padding:11px 0 11px 14px;vertical-align:middle">'
-            '<span style="display:inline-block;width:32px;height:22px;line-height:22px;text-align:center;background:#163B2C;'
-            'color:#ffffff;font-size:10px;font-weight:700;border-radius:4px;letter-spacing:0.5px">PDF</span></td>'
-            f'<td style="{topo}padding:11px 14px 11px 10px;vertical-align:middle;font-size:14px;color:#111827">'
-            f'<b>{escape(tit)}</b>'
-            + (f'<div style="font-size:12px;color:#6b7280;margin-top:2px">{escape(sub)}</div>' if sub else "")
-            + '</td></tr>')
-    return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 0 0">'
-            '<tr><td style="font-size:12px;color:#9ca3af;font-weight:bold;padding-bottom:6px">Anexos deste e-mail</td></tr>'
-            '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            'style="border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb">' + "".join(linhas) + '</table></td></tr></table>')
+def _frase_anexos(boleto_pdf: int, detalhes: list) -> str:
+    """'O boleto, o detalhamento da fatura e a nota fiscal <b>seguem anexados</b> a este e-mail para sua conferência.'"""
+    itens = []
+    if boleto_pdf:
+        itens.append(("os boletos" if boleto_pdf > 1 else "o boleto", "m"))
+    for nome_arq, _d, _t in (detalhes or []):
+        itens.append(("a nota fiscal", "f") if nome_arq.startswith("NotaFiscal") else ("o detalhamento da fatura", "m"))
+    if not itens:
+        return ""
+    nomes = [t for t, _g in itens]
+    lista = nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
+    lista = lista[0].upper() + lista[1:]
+    if len(itens) == 1 and boleto_pdf <= 1:
+        verbo = "segue anexada" if itens[0][1] == "f" else "segue anexado"
+    else:
+        verbo = "seguem anexados"
+    return f"{escape(lista)} <b>{verbo}</b> a este e-mail para sua conferência."
+
+
+def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, botao: str = "") -> str:
+    """Cartão verde-claro do modelo: [calendário] Vencimento / data | [moedas] Valor / R$ (+ botão da fatura do Asaas)."""
+    def metade(ic, rot, val, pad):
+        return (f'<td class="col" width="50%" valign="middle" style="padding:{pad};">'
+                '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td valign="middle" width="52" style="width:52px;padding:0 12px 0 0;"><img src="cid:{ic}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;"></td>'
+                '<td valign="middle" style="font-family:Arial,Helvetica,sans-serif;">'
+                f'<div style="font-size:14px;line-height:18px;color:#374151;">{rot}</div>'
+                f'<div style="font-size:22px;line-height:28px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
+                '</td></tr></table></td>')
+    linha_botao = (f'<tr><td colspan="3" align="center" style="padding:0 20px 20px 20px;">{botao}</td></tr>' if botao else "")
+    return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            'style="border:1px solid #cfe8cd;border-radius:12px;background-color:#f3fbf2;">'
+            '<tr>' + metade("icone-cal-verde", rot_venc, venc, "20px 16px 20px 24px")
+            + '<td class="col-gap" width="1" style="width:1px;padding:22px 0;"><div style="width:1px;height:44px;background-color:#b9dcb6;font-size:0;line-height:0;">&nbsp;</div></td>'
+            + metade("icone-moedas", rot_valor, valor, "20px 16px 20px 28px") + '</tr>' + linha_botao + '</table>')
+
+
+def _caixa_info(frase: str) -> str:
+    """Faixa verde-clara com o ícone (i) e o aviso dos anexos."""
+    return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            'style="margin:18px 0 0 0;border-radius:10px;background-color:#eaf6e8;"><tr>'
+            '<td valign="middle" width="54" style="width:54px;padding:16px 0 16px 18px;"><img src="cid:icone-info" width="34" height="34" alt="" style="display:block;width:34px;height:34px;border:0;"></td>'
+            '<td valign="middle" width="1" style="width:1px;padding:16px 0 16px 14px;"><div style="width:2px;height:34px;background-color:#2bb24c;font-size:0;line-height:0;">&nbsp;</div></td>'
+            f'<td valign="middle" style="padding:14px 18px 14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#111827;">{frase}</td>'
+            '</tr></table>')
 
 
 def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhes: list = None) -> dict:
@@ -1182,51 +1211,39 @@ def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhe
     campo = lambda v: renderizar("", v, x, hoje, prazo, anexa=True, link_txt=link_txt)[1] if v else ""
     botao = campo(lay["botao_fatura"]) or "Ver fatura"
     txt = [corpo, "", "Seus boletos:"]
-    linhas_html, anexos = [], []
+    rot_venc = _mk("rotulo_venc", escape(campo(lay["rotulo_venc"]) or "Vencimento"))
+    rot_valor = _mk("rotulo_valor", escape(campo(lay["rotulo_valor"]) or "Valor"))
+    cartoes, anexos, n_pdf = [], [], 0
+    nome_cli = re.sub(r"[^A-Za-z0-9]+", "_", (e.nome or "cliente"))[:30].strip("_")
     for i, b in enumerate(boletos, 1):
         rot = f"Boleto {i} de {n}" if n > 1 else "Boleto"
         txt.append(f"- {rot}: vencimento {b['venc'].strftime('%d/%m/%Y')} — {brl(b['valor'])}" + (f" — {b['link']}" if b.get("link") else " — PDF anexado"))
         if MOSTRAR_LINHA_DIGITAVEL and b.get("anexo") and b["anexo"].get("linha"):
             txt.append(f"  Linha digitável: {b['anexo']['linha']}")
-        acao, linha_html = "", ""
+        bt = ""
         if b.get("link"):
-            acao = (f'<a href="{escape(b["link"], quote=True)}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;'
-                    f'font-weight:700;font-size:13px;padding:8px 16px;border-radius:6px">{_mk("botao_fatura", escape(botao))}</a>')
+            bt = (f'<a href="{escape(b["link"], quote=True)}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;'
+                  f'font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:14px;padding:11px 26px;border-radius:8px">{_mk("botao_fatura", escape(botao))}</a>')
         elif b.get("anexo"):
-            acao = ('<span style="display:inline-block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px;'
-                    'font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap">PDF anexado</span>')
-            if MOSTRAR_LINHA_DIGITAVEL and b["anexo"].get("linha"):
-                linha_html = ('<tr><td colspan="3" style="padding:4px 0 14px 0">'
-                              '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
-                              '<td style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px">'
-                              '<div style="font-size:11px;color:#6b7280;letter-spacing:0.3px">LINHA DIGITÁVEL <span style="text-transform:none;letter-spacing:0">· copie e cole no app do seu banco</span></div>'
-                              f'<div style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:bold;color:#111827;word-break:break-all;margin-top:4px">{escape(b["anexo"]["linha"])}</div>'
-                              '</td></tr></table></td></tr>')
-            nome_cli = re.sub(r"[^A-Za-z0-9]+", "_", (e.nome or "cliente"))[:30].strip("_")
+            n_pdf += 1
             anexos.append((f"Boleto_{b['venc'].strftime('%d-%m-%Y')}_{nome_cli}_{i}.pdf", b["anexo"]["bytes"], "application/pdf"))
-        topo = "border-top:1px solid #e5e7eb;" if i > 1 else ""
-        pad_b = "0" if linha_html else "10px"
-        linhas_html.append(f'<tr><td style="padding:10px 8px {pad_b} 0;{topo}font-size:14px;color:#111827;white-space:nowrap"><b>{b["venc"].strftime("%d/%m/%Y")}</b></td>'
-                           f'<td style="padding:10px 8px {pad_b} 0;{topo}font-size:14px;color:#111827;white-space:nowrap"><b>{escape(brl(b["valor"]))}</b></td>'
-                           f'<td style="padding:10px 0 {pad_b} 0;{topo}text-align:right">{acao}</td></tr>{linha_html}')
+        cab = (f'<p style="margin:{"18px" if i > 1 else "0"} 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#6b7280;">{rot}</p>' if n > 1 else "")
+        cartoes.append(cab + _cartao_fatura(escape(b["venc"].strftime("%d/%m/%Y")), escape(brl(b["valor"])), rot_venc, rot_valor, bt))
+        if MOSTRAR_LINHA_DIGITAVEL and b.get("anexo") and b["anexo"].get("linha"):
+            cartoes.append('<p style="margin:8px 0 0 0;font-family:Consolas,Menlo,monospace;font-size:13px;color:#111827;word-break:break-all">'
+                           f'Linha digitável: {escape(b["anexo"]["linha"])}</p>')
     if n > 1:
         txt.append(f"Total: {brl(x.valor)}")
+        cartoes.append(f'<p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#111827;">Total: <b>{escape(brl(x.valor))}</b></p>')
     paras = "".join(f'<p style="margin:0 0 16px 0;">{escape(bl).replace(chr(10), "<br>")}</p>' for bl in corpo.split("\n\n"))
-    th = 'align="left" style="font-size:12px;color:#9ca3af;padding-bottom:6px;font-weight:bold"'
-    tabela = ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0"><tr>'
-              f'<th {th}>{_mk("rotulo_venc", escape(campo(lay["rotulo_venc"]) or "Vencimento"))}</th><th {th}>{_mk("rotulo_valor", escape(campo(lay["rotulo_valor"]) or "Valor"))}</th><th></th></tr>'
-              + "".join(linhas_html) + '</table>')
+    tabela = "".join(cartoes)
     if detalhes:                                           # PDF detalhado do ciclo (+ nota fiscal) anexados
-        itens = [(f"Boleto {i} de {n}" if n > 1 else "Boleto", f"Vencimento {b['venc'].strftime('%d/%m/%Y')}")
-                 for i, b in enumerate(boletos, 1) if b.get("anexo") and not b.get("link")]
         for nome_arq, _d, _t2 in detalhes:
-            mm = re.search(r"_(\d{2})-(\d{4})_", nome_arq)
-            comp = f"Competência {MESES[int(mm.group(1))]}/{mm.group(2)}" if mm else ""
-            tit = "Nota fiscal" if nome_arq.startswith("NotaFiscal") else "Detalhamento da fatura"
-            itens.append((tit, comp))
-            txt.append(f"{tit}: PDF anexado")
+            txt.append(("Nota fiscal" if nome_arq.startswith("NotaFiscal") else "Detalhamento da fatura") + ": PDF anexado")
         anexos += list(detalhes)
-        tabela += _bloco_anexos(itens)
+    frase = _frase_anexos(n_pdf, detalhes)
+    if frase:
+        tabela += _caixa_info(frase)
     secao = secao_html(campo(lay["secao_titulo"]) or ("Suas faturas" if n > 1 else "Sua fatura"),
                        campo(lay["secao_sub"]) or "Consulte os dados da cobrança e a data de vencimento:", None, tabela)
     html = layout_email(campo(lay["titulo"]) or assunto, paras, secao, cfg, preheader=campo(lay["preheader"]) or re.sub(r"\s+", " ", corpo)[:110])
