@@ -529,8 +529,8 @@ def secao_html(titulo: str, subtitulo: str, cartoes: list = None, extra: str = "
     """Bloco 'O que muda' do modelo: barrinha verde, título, até 2 cartões (ícone, destaque, texto) e HTML extra."""
     out = ('<tr><td class="px" style="padding:24px 48px 0 48px;font-family:Arial,Helvetica,sans-serif;">'
            '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" style="width:36px;height:3px;line-height:3px;font-size:0;background-color:#3cc46a;">&nbsp;</td></tr></table>'
-           f'<p style="margin:14px 0 4px 0;font-size:24px;line-height:30px;font-weight:bold;color:#111827;">{_mk("secao_titulo", escape(titulo))}</p>'
-           + (f'<p style="margin:0;font-size:15px;line-height:22px;color:#6b7280;">{_mk("secao_sub", escape(subtitulo))}</p>' if subtitulo else '') + '</td></tr>')
+           f'<p style="margin:12px 0 2px 0;font-size:21px;line-height:26px;font-weight:bold;color:#111827;">{_mk("secao_titulo", escape(titulo))}</p>'
+           + (f'<p style="margin:0;font-size:14px;line-height:20px;color:#6b7280;">{_mk("secao_sub", escape(subtitulo))}</p>' if subtitulo else '') + '</td></tr>')
     if cartoes:
         def card(ic, destaque, txt, esq):
             chave = "card_valor" if esq else "card_venc"
@@ -580,7 +580,7 @@ def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, pr
             k = len(p) - 1
             while k > 1 and not _cabe_numa_linha(" ".join(p[:k]), 25, 330):
                 k -= 1
-            fonte = '<span style="font-size:25px;line-height:30px;">{}</span>'
+            fonte = '<span style="font-size:23px;line-height:28px;">{}</span>'
             a = fonte.format(escape(" ".join(p[:k])))
             b = fonte.format(f'<span style="color:#111827;">{escape(" ".join(p[k:]))}</span> {escape(m_data.group(0))}')
             m_comp = None
@@ -652,7 +652,7 @@ def montar_email(e, et, cfg: dict, hoje: date, anexo: dict = None, link_atual: s
     for bloco in corpo.split("\n\n"):
         h = escape(bloco).replace("\n", "<br>")
         h = re.sub(r"(https?://[^\s<]+)", r'<a href="\1" style="color:#15803d">\1</a>', h)
-        paras.append(f'<p style="margin:0 0 16px 0;">{h}</p>')
+        paras.append(f'<p style="margin:0 0 12px 0;">{h}</p>')
     lay = layout_etapa(et)
     prazo = _int(cfg["regua_prazo_bloqueio_dias"], 3)
     campo = lambda v: renderizar("", v, e, hoje, prazo, anexa=levaboleto)[1] if v else ""      # layout aceita {campos} como o texto
@@ -1169,14 +1169,14 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
     """Cartão verde-claro do modelo: [calendário] Vencimento / data | [moedas] Valor / R$.
     Asaas (com link): + divisor e botão verde-escuro [documento] Ver fatura › na mesma linha (modelo do Diego, 08/12/2026)."""
     com_botao = bool(link)
-    ic, fs, w_ic = (34, 20, 44) if com_botao else (40, 22, 52)
+    ic, fs, w_ic = (32, 18, 42) if com_botao else (36, 20, 48)
     def metade(ic_nome, rot, val, pad):
         return (f'<td class="col" valign="middle" style="padding:{pad};">'
                 '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
                 f'<td valign="middle" width="{w_ic}" style="width:{w_ic}px;padding:0 10px 0 0;"><img src="cid:{ic_nome}" width="{ic}" height="{ic}" alt="" style="display:block;width:{ic}px;height:{ic}px;border:0;"></td>'
                 '<td valign="middle" style="font-family:Arial,Helvetica,sans-serif;">'
-                f'<div style="font-size:14px;line-height:18px;color:#374151;">{rot}</div>'
-                f'<div style="font-size:{fs}px;line-height:28px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
+                f'<div style="font-size:13px;line-height:17px;color:#374151;">{rot}</div>'
+                f'<div style="font-size:{fs}px;line-height:25px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
                 '</td></tr></table></td>')
     divisor = ('<td class="col-gap" width="1" style="width:1px;padding:18px 0;"><div style="width:1px;height:44px;'
                'background-color:#b9dcb6;font-size:0;line-height:0;">&nbsp;</div></td>')
@@ -1201,9 +1201,9 @@ def _caixa_info(frase: str) -> str:
     """Faixa verde-clara com o ícone (i) e o aviso dos anexos."""
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
             'style="margin:14px 0 0 0;border-radius:10px;background-color:#eaf6e8;"><tr>'
-            '<td valign="middle" width="54" style="width:54px;padding:16px 0 16px 18px;"><img src="cid:icone-info" width="34" height="34" alt="" style="display:block;width:34px;height:34px;border:0;"></td>'
+            '<td valign="middle" width="50" style="width:50px;padding:14px 0 14px 18px;"><img src="cid:icone-info" width="30" height="30" alt="" style="display:block;width:30px;height:30px;border:0;"></td>'
             '<td valign="middle" width="1" style="width:1px;padding:16px 0 16px 14px;"><div style="width:2px;height:34px;background-color:#2bb24c;font-size:0;line-height:0;">&nbsp;</div></td>'
-            f'<td valign="middle" style="padding:14px 18px 14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#111827;">{frase}</td>'
+            f'<td valign="middle" style="padding:14px 18px 14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#111827;">{frase}</td>'
             '</tr></table>')
 
 
@@ -1254,7 +1254,7 @@ def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhe
     if n > 1:
         txt.append(f"Total: {brl(x.valor)}")
         cartoes.append(f'<p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#111827;">Total: <b>{escape(brl(x.valor))}</b></p>')
-    paras = "".join(f'<p style="margin:0 0 16px 0;">{escape(bl).replace(chr(10), "<br>")}</p>' for bl in corpo.split("\n\n"))
+    paras = "".join(f'<p style="margin:0 0 12px 0;">{escape(bl).replace(chr(10), "<br>")}</p>' for bl in corpo.split("\n\n"))
     tabela = "".join(cartoes)
     if detalhes:                                           # PDF detalhado do ciclo (+ nota fiscal) anexados
         for nome_arq, _d, _t2 in detalhes:
