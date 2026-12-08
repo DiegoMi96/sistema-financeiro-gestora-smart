@@ -1179,11 +1179,11 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
                 f'<div style="font-size:{fs}px;line-height:25px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
                 '</td></tr></table></td>')
     divisor = ('<td class="col-gap" width="1" style="width:1px;padding:18px 0;"><div style="width:1px;height:44px;'
-               'background-color:#b9dcb6;font-size:0;line-height:0;">&nbsp;</div></td>')
+               'background-color:#b5d9a3;font-size:0;line-height:0;">&nbsp;</div></td>')
     if com_botao:
         botao = ('<td class="col" valign="middle" align="right" style="padding:16px 16px 16px 12px;">'
-                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#1f4d2c;border-radius:8px;'
-                 'padding:12px 14px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
+                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#255928;border-radius:10px;'
+                 'padding:13px 16px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
                  '<img src="cid:icone-doc-branco" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;vertical-align:middle;">'
                  f'<span style="color:#ffffff;font-size:14px;font-weight:bold;vertical-align:middle;padding:0 10px 0 7px;">{rot_botao}</span>'
                  '<span style="color:#ffffff;font-size:18px;font-weight:bold;vertical-align:middle;">&rsaquo;</span></a></td>')
@@ -1193,16 +1193,17 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
         celulas = (metade("icone-cal-verde", rot_venc, venc, "16px 16px 16px 24px") + divisor
                    + metade("icone-moedas", rot_valor, valor, "16px 16px 16px 28px"))
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            'style="border:1px solid #cfe8cd;border-radius:12px;background-color:#f3fbf2;">'
+            'style="border:1px solid #d5edc5;border-radius:16px;background-color:#f1faea;'
+            'background-image:linear-gradient(225deg,#c9f197 0%,#ddf6bb 12%,#eef9e5 32%,#f4fbef 100%);">'
             f'<tr>{celulas}</tr></table>')
 
 
 def _caixa_info(frase: str) -> str:
     """Faixa verde-clara com o ícone (i) e o aviso dos anexos."""
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            'style="margin:14px 0 0 0;border-radius:10px;background-color:#eaf6e8;"><tr>'
+            'style="margin:14px 0 0 0;border-radius:14px;background-color:#eef8e7;"><tr>'
             '<td valign="middle" width="50" style="width:50px;padding:14px 0 14px 18px;"><img src="cid:icone-info" width="30" height="30" alt="" style="display:block;width:30px;height:30px;border:0;"></td>'
-            '<td valign="middle" width="1" style="width:1px;padding:16px 0 16px 14px;"><div style="width:2px;height:34px;background-color:#2bb24c;font-size:0;line-height:0;">&nbsp;</div></td>'
+            '<td valign="middle" width="1" style="width:1px;padding:16px 0 16px 14px;"><div style="width:2px;height:34px;background-color:#3c962c;font-size:0;line-height:0;">&nbsp;</div></td>'
             f'<td valign="middle" style="padding:14px 18px 14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#111827;">{frase}</td>'
             '</tr></table>')
 
