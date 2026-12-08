@@ -98,3 +98,5 @@ até o Diego ligar.
 - (08/12/2026, pedido do Diego) Um subtotal só para as duas tabelas de linhas, numa faixa separada abaixo de "Outros
   valores": **SUBTOTAL (LINHAS ATIVAS + OUTROS VALORES)** — deixa claro que soma as duas (é a base de "Linhas" nos
   tributos). Testado subtotal por tabela (3 subtotais) e descartado.
+- (08/12/2026, pedido do Diego) Faixa "SUBTOTAL (LINHAS ATIVAS + OUTROS VALORES)" removida; voltou o **SUBTOTAL LINHAS**
+  original (última linha da tabela Outros Valores das Linhas, soma ativas + outros valores).
