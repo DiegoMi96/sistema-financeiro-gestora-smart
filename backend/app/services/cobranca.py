@@ -527,7 +527,7 @@ def _mk(campo: str, html: str, bloco: bool = False) -> str:
 
 def secao_html(titulo: str, subtitulo: str, cartoes: list = None, extra: str = "") -> str:
     """Bloco 'O que muda' do modelo: barrinha verde, título, até 2 cartões (ícone, destaque, texto) e HTML extra."""
-    out = ('<tr><td class="px" style="padding:36px 48px 0 48px;font-family:Arial,Helvetica,sans-serif;">'
+    out = ('<tr><td class="px" style="padding:24px 48px 0 48px;font-family:Arial,Helvetica,sans-serif;">'
            '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" style="width:36px;height:3px;line-height:3px;font-size:0;background-color:#3cc46a;">&nbsp;</td></tr></table>'
            f'<p style="margin:14px 0 4px 0;font-size:24px;line-height:30px;font-weight:bold;color:#111827;">{_mk("secao_titulo", escape(titulo))}</p>'
            + (f'<p style="margin:0;font-size:15px;line-height:22px;color:#6b7280;">{_mk("secao_sub", escape(subtitulo))}</p>' if subtitulo else '') + '</td></tr>')
@@ -547,7 +547,7 @@ def secao_html(titulo: str, subtitulo: str, cartoes: list = None, extra: str = "
         out += ('<tr><td class="cards" style="padding:24px 24px 0 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;">'
                 f'<tr>{celulas}</tr></table></td></tr>')
     if extra:
-        out += f'<tr><td class="px" style="padding:24px 48px 0 48px;font-family:Arial,Helvetica,sans-serif;">{extra}</td></tr>'
+        out += f'<tr><td class="px" style="padding:18px 48px 0 48px;font-family:Arial,Helvetica,sans-serif;">{extra}</td></tr>'
     return out
 
 
@@ -1178,15 +1178,15 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, botao: 
     linha_botao = (f'<tr><td colspan="3" align="center" style="padding:0 20px 20px 20px;">{botao}</td></tr>' if botao else "")
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
             'style="border:1px solid #cfe8cd;border-radius:12px;background-color:#f3fbf2;">'
-            '<tr>' + metade("icone-cal-verde", rot_venc, venc, "20px 16px 20px 24px")
+            '<tr>' + metade("icone-cal-verde", rot_venc, venc, "16px 16px 16px 24px")
             + '<td class="col-gap" width="1" style="width:1px;padding:22px 0;"><div style="width:1px;height:44px;background-color:#b9dcb6;font-size:0;line-height:0;">&nbsp;</div></td>'
-            + metade("icone-moedas", rot_valor, valor, "20px 16px 20px 28px") + '</tr>' + linha_botao + '</table>')
+            + metade("icone-moedas", rot_valor, valor, "16px 16px 16px 28px") + '</tr>' + linha_botao + '</table>')
 
 
 def _caixa_info(frase: str) -> str:
     """Faixa verde-clara com o ícone (i) e o aviso dos anexos."""
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            'style="margin:18px 0 0 0;border-radius:10px;background-color:#eaf6e8;"><tr>'
+            'style="margin:14px 0 0 0;border-radius:10px;background-color:#eaf6e8;"><tr>'
             '<td valign="middle" width="54" style="width:54px;padding:16px 0 16px 18px;"><img src="cid:icone-info" width="34" height="34" alt="" style="display:block;width:34px;height:34px;border:0;"></td>'
             '<td valign="middle" width="1" style="width:1px;padding:16px 0 16px 14px;"><div style="width:2px;height:34px;background-color:#2bb24c;font-size:0;line-height:0;">&nbsp;</div></td>'
             f'<td valign="middle" style="padding:14px 18px 14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#111827;">{frase}</td>'
