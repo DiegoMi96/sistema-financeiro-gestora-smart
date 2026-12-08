@@ -95,3 +95,6 @@ até o Diego ligar.
   cliente, competência) com **fundo branco**, mantendo a borda.
 - (07/12/2026, pedido do Diego) **Desconto no frete (Clube) foi para "Outros valores das linhas"**: abate da base de
   Linhas nos tributos; em Serviços o frete aparece cheio. Total da fatura não muda.
+- (08/12/2026, pedido do Diego) Um subtotal só para as duas tabelas de linhas, numa faixa separada abaixo de "Outros
+  valores": **SUBTOTAL (LINHAS ATIVAS + OUTROS VALORES)** — deixa claro que soma as duas (é a base de "Linhas" nos
+  tributos). Testado subtotal por tabela (3 subtotais) e descartado.
