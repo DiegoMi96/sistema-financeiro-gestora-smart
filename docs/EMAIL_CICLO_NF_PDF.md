@@ -115,3 +115,7 @@ até o Diego ligar.
 - O código está **só na branch `fatura-layout-board`** (commit separado; `main` segue com o layout aprovado antes).
   Quando aprovar: `git merge fatura-layout-board` e deixar `_ESTILO_V2 = "a"` ou `"b"` em `pdf_generator.py`
   (remover o estilo não escolhido). A logo branca da A é gerada na hora (`_logo_claro`).
+- (08/12/2026) O Diego apresentou ao board **v3_modelo** (topo branco, dados da Smart em linha, cliente em cartão de 3
+  colunas, faixas quase pretas) e **v4_modelo** (= Proposta B: cartões Smart/Cliente lado a lado, faixas verde-escuro).
+  Na branch: `_ESTILO_V2 = "c"` → v3, `"b"` → v4 (`"a"` = topo verde-escuro, não apresentado). PDFs com o mesmo nome
+  em `docs/propostas_layout_board/`.
