@@ -106,3 +106,12 @@ até o Diego ligar.
 - (08/12/2026, pedido do Diego) Faixa "SUBTOTAL LINHAS (Linhas Ativas + Outros Valores)" removida. Ficam **dois
   subtotais** nas linhas: SUBTOTAL LINHAS ATIVAS e SUBTOTAL OUTROS VALORES (+ SUBTOTAL SERVIÇOS). A base de "Linhas"
   nos tributos continua sendo a soma dos dois (não aparece mais escrita no PDF).
+
+## Roupa nova do PDF — aguardando o board (08/12/2026)
+- O Diego levou duas propostas ao board (`docs/propostas_layout_board/`): **A** (topo verde-escuro com a logo em
+  branco, faixas em degradê, onda no rodapé) e **B** (topo branco, faixas verde-escuro sólido). Nas duas: cartões
+  "Dados da Smart" / "Dados do cliente" lado a lado, competência em destaque, faixa com ícone por tabela, Total Geral em
+  degradê; tributos sem verde.
+- O código está **só na branch `fatura-layout-board`** (commit separado; `main` segue com o layout aprovado antes).
+  Quando aprovar: `git merge fatura-layout-board` e deixar `_ESTILO_V2 = "a"` ou `"b"` em `pdf_generator.py`
+  (remover o estilo não escolhido). A logo branca da A é gerada na hora (`_logo_claro`).
