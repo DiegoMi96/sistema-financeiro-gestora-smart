@@ -1179,7 +1179,7 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
                 f'<div style="font-size:{fs}px;line-height:25px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
                 '</td></tr></table></td>')
     divisor = ('<td class="col-gap" width="1" style="width:1px;padding:18px 0;"><div style="width:1px;height:44px;'
-               'background-color:#bae8c1;font-size:0;line-height:0;">&nbsp;</div></td>')
+               'background-color:#d9dfe2;font-size:0;line-height:0;">&nbsp;</div></td>')
     if com_botao:
         botao = ('<td class="col" valign="middle" align="right" style="padding:16px 16px 16px 12px;">'
                  f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#255928;border-radius:10px;'
@@ -1193,8 +1193,7 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
         celulas = (metade("icone-cal-verde", rot_venc, venc, "16px 16px 16px 24px") + divisor
                    + metade("icone-moedas", rot_valor, valor, "16px 16px 16px 28px"))
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            'style="border:1px solid #cdeed3;border-radius:16px;background-color:#edf4ef;'
-            'background-image:linear-gradient(225deg,#a5e1af 0%,#c2eac9 12%,#dbf2df 28%,#edf4ef 55%,#f7f9fa 100%);">'
+            'style="border:1px solid #e6eaec;border-radius:16px;background-color:#f7f9fa;">'
             f'<tr>{celulas}</tr></table>')
 
 
