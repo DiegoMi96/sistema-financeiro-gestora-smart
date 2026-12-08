@@ -103,3 +103,6 @@ até o Diego ligar.
 - (08/12/2026, decisão final do Diego) **Três subtotais**: SUBTOTAL LINHAS ATIVAS (fim das operadoras), SUBTOTAL OUTROS
   VALORES (fim de Outros Valores) e, numa faixa separada, SUBTOTAL LINHAS (Linhas Ativas + Outros Valores) — a base de
   "Linhas" nos tributos. Substitui as duas notas acima sobre o subtotal.
+- (08/12/2026, pedido do Diego) Faixa "SUBTOTAL LINHAS (Linhas Ativas + Outros Valores)" removida. Ficam **dois
+  subtotais** nas linhas: SUBTOTAL LINHAS ATIVAS e SUBTOTAL OUTROS VALORES (+ SUBTOTAL SERVIÇOS). A base de "Linhas"
+  nos tributos continua sendo a soma dos dois (não aparece mais escrita no PDF).
