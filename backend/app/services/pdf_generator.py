@@ -714,7 +714,7 @@ _CSS_V3 = """
 """
 
 
-# Duas propostas de acabamento (08/12/2026) — pré-visualização; fica só a escolhida
+# Propostas de acabamento (08/12/2026) levadas ao board: "c" (v3_modelo) e "b" (v4_modelo); "a" = topo verde-escuro. Fica só a escolhida
 _ESTILO_V2 = "a"
 
 _SWOOSH = ('<svg width="420" height="110" viewBox="0 0 420 110" preserveAspectRatio="none">'
@@ -784,6 +784,8 @@ _CSS_EST = {
     "b": _CSS_CARDS + """
   td.card-h, .sec { background: var(--verde-escuro); }
 """,
+    # C (= v3 apresentado ao board): topo branco, cliente em cartão de 3 colunas, faixas quase pretas (#1F2B26)
+    "c": "",
 }
 
 
@@ -872,7 +874,31 @@ def _html_v2(**k) -> str:
     # ── topo: cabeçalho + cartões "Dados da Smart" / "Dados do cliente" lado a lado ──
     est = _ESTILO_V2 if _ESTILO_V2 in _CSS_EST else "b"
     c_ic = "#6BBF4E"
-    if est == "a":   # faixa verde-escura com a logo em branco
+    if est == "c":   # v3: topo branco, dados da Smart em linha, cliente em cartão de 3 colunas, faixas quase pretas
+        topo = f"""<div class="hd">
+    <div class="logo-block"><img class="logo-img" src="{k['logo_uri']}"></div>
+    <div class="hd-id">
+      <div class="hd-num">FATURA <span>Nº {k['numero']}</span></div>
+      <div class="hd-date">{_ic('calendario', c_ic, 12)} Emissão: {k['data_emissao']}</div>
+    </div>
+  </div>
+  <div class="emp">
+    <div class="emp-nome">{k['emp_nome']}</div>
+    <div class="emp-l">{_ic('pino', c_ic)} {k['emp_endereco']}</div>
+    <div class="emp-l">{_ic('doc', c_ic)} CNPJ: {k['emp_cnpj']}<span class="sep"></span>{_ic('email', c_ic)} {k['emp_email']}<span class="sep"></span>{_ic('fone', c_ic)} {k['emp_tel']}</div>
+  </div>
+  <table class="cli"><tr>
+    <td class="cli-tag">{_ic('pessoa', c_ic, 22)}<div>Dados do<br>cliente</div></td>
+    <td class="cli-a"><strong>Razão Social:</strong> {k['razao']}<br><strong>CNPJ/CPF:</strong> {k['cnpj']}</td>
+    <td class="cli-b">
+      <div>{_ic('pino', c_ic)} <strong>Endereço:</strong> {k['endereco']}</div>
+      <div>{_ic('email', c_ic)} <strong>E-mail:</strong> {k['email']}</div>
+      <div>{_ic('fone', c_ic)} <strong>Tel:</strong> {k['telefone']}</div>
+    </td>
+  </tr></table>"""
+        onda = ""
+        cab = None
+    elif est == "a":   # faixa verde-escura com a logo em branco
         cab = (f'<div class="hd-a"><div class="hd-a-swoosh">{_SWOOSH}</div>'
                f'<img class="logo-img" src="{_logo_claro(k["logo_uri"])}">'
                f'<div class="hd-id">{_ic("doc", "#FFFFFF", 30)}<div><div class="hd-num">FATURA <span>Nº {k["numero"]}</span></div>'
@@ -881,7 +907,8 @@ def _html_v2(**k) -> str:
         cab = (f'<div class="hd"><div class="logo-block"><img class="logo-img" src="{k["logo_uri"]}"></div>'
                f'<div class="hd-id"><div class="hd-num">FATURA <span>Nº {k["numero"]}</span></div>'
                f'<div class="hd-date">{_ic("calendario", c_ic, 12)} Emissão: {k["data_emissao"]}</div></div></div>')
-    topo = cab + f"""
+    if cab is not None:
+      topo = cab + f"""
   <table class="cards">
     <tr><td class="card-h">{_ic('predio', '#FFFFFF', 15)} Dados da Smart</td><td class="card-gap"></td>
         <td class="card-h">{_ic('pessoa', '#FFFFFF', 15)} Dados do cliente</td></tr>
@@ -901,7 +928,7 @@ def _html_v2(**k) -> str:
           <div>{_ic('fone', c_ic)} <strong>Tel:</strong> {k['telefone']}</div>
         </td></tr>
   </table>"""
-    onda = f'<div class="onda">{_ONDA}</div>' if est == "a" else ""
+      onda = f'<div class="onda">{_ONDA}</div>' if est == "a" else ""
     cg_ativas = '<col style="width:26%;"><col style="width:18%;"><col style="width:22%;"><col style="width:16%;"><col style="width:18%;">'
     cg_itens = '<col style="width:52%;"><col style="width:14%;"><col style="width:16%;"><col style="width:18%;">'
 
