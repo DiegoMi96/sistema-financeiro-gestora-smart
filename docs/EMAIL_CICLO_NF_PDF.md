@@ -119,3 +119,7 @@ até o Diego ligar.
   colunas, faixas quase pretas) e **v4_modelo** (= Proposta B: cartões Smart/Cliente lado a lado, faixas verde-escuro).
   Na branch: `_ESTILO_V2 = "c"` → v3, `"b"` → v4 (`"a"` = topo verde-escuro, não apresentado). PDFs com o mesmo nome
   em `docs/propostas_layout_board/`.
+- (08/12/2026) **Board aprovou o v4_modelo.** Branch `fatura-layout-board` incorporada ao `main`; ficou só o v4
+  (`_CSS_V4`: topo branco, cartões Smart/Cliente lado a lado, faixas verde-escuro sólido). Estilos A e C, logo branca,
+  traço e onda foram removidos do código. PDF gerado idêntico ao `v4_modelo.pdf`; layout antigo (até nov/2026) conferido
+  sem mudança. Exemplo: `docs/fatura_layout_novo_exemplo.pdf`.

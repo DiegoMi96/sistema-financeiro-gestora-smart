@@ -714,41 +714,6 @@ _CSS_V3 = """
 """
 
 
-# Propostas de acabamento (08/12/2026) levadas ao board: "c" (v3_modelo) e "b" (v4_modelo); "a" = topo verde-escuro. Fica só a escolhida
-_ESTILO_V2 = "a"
-
-_SWOOSH = ('<svg width="420" height="110" viewBox="0 0 420 110" preserveAspectRatio="none">'
-           '<path d="M0 110 C120 100 220 60 300 0 L340 0 C260 70 150 105 40 110 Z" fill="#6BBF4E" opacity="0.55"/>'
-           '<path d="M60 110 C180 95 270 55 360 0 L420 0 L420 0 C330 70 230 105 120 110 Z" fill="#9BE07F" opacity="0.25"/></svg>')
-_ONDA = ('<svg width="100%" height="26" viewBox="0 0 800 34" preserveAspectRatio="none">'
-         '<path d="M0 34 L0 22 C200 2 420 30 800 4 L800 34 Z" fill="#6BBF4E" opacity="0.35"/>'
-         '<path d="M0 34 L0 28 C260 14 480 34 800 16 L800 34 Z" fill="#163B2C"/></svg>')
-
-
-def _logo_claro(uri: str) -> str:
-    """Versão da logo para fundo escuro: o texto escuro (cinza/preto) vira branco; as cores e a transparência ficam."""
-    import base64
-    from PIL import Image
-    try:
-        if uri.startswith("data:image"):
-            dados = base64.b64decode(uri.split(",", 1)[1])
-        else:
-            with open(uri.replace("file://", ""), "rb") as f:
-                dados = f.read()
-        im = Image.open(io.BytesIO(dados)).convert("RGBA")
-        px = im.load()
-        for y in range(im.height):
-            for x in range(im.width):
-                r, g, b, a = px[x, y]
-                if a and max(r, g, b) < 110 and max(r, g, b) - min(r, g, b) < 40:
-                    px[x, y] = (255, 255, 255, a)
-        out = io.BytesIO()
-        im.save(out, "PNG")
-        return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
-    except Exception:
-        return uri
-
-
 _CSS_CARDS = """
   table.cards { table-layout: fixed; border-collapse: separate; border-spacing: 0; margin-bottom: 9px; }
   table.cards td { border: none; text-align: left; vertical-align: top; }
@@ -763,30 +728,11 @@ _CSS_CARDS = """
   .card-div { border-top: 1px solid #D5D9D6; margin: 4px 0; }
   .hd { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--green); }
 """
-_CSS_EST = {
-    # A: fiel ao modelo — faixa verde-escura no topo com a logo branca, faixas em degradê verde, onda no rodapé
-    "a": _CSS_CARDS + """
-  body { padding-bottom: 54px; }
-  .hd-a { position: relative; margin: -18px -40px 12px -40px; padding: 12px 40px 10px 40px; overflow: hidden;
-    background: linear-gradient(110deg, #0E2B1F 0%, #163B2C 55%, #1F5233 100%);
-    display: flex; justify-content: space-between; align-items: center; }
-  .hd-a-swoosh { position: absolute; left: 230px; top: 0; }
-  .hd-a .logo-img { position: relative; }
-  .hd-a .hd-id { position: relative; display: flex; align-items: center; border-left: 2px solid #9BE07F; padding-left: 16px; }
-  .hd-a .hd-id > .ic { margin-right: 12px; }
-  .hd-a .hd-num { color: #fff; font-size: 22px; }
-  .hd-a .hd-num span { color: #9BE07F; }
-  .hd-a .hd-date { color: #E5EFE8; text-align: left; }
-  td.card-h, .sec { background: linear-gradient(90deg, #12382A 0%, #1C5332 65%, #2E7A3A 100%); }
-  .onda { position: fixed; left: 0; right: 0; bottom: 0; height: 26px; }
-""",
-    # B: sóbria — topo branco (logo original), faixas verde-escuro sólido, sem onda
-    "b": _CSS_CARDS + """
+# Modelo aprovado pelo board em 08/12/2026 ("v4_modelo"): topo branco, cartões Smart/Cliente lado a lado,
+# faixas das tabelas e dos cartões em verde-escuro sólido
+_CSS_V4 = _CSS_CARDS + """
   td.card-h, .sec { background: var(--verde-escuro); }
-""",
-    # C (= v3 apresentado ao board): topo branco, cliente em cartão de 3 colunas, faixas quase pretas (#1F2B26)
-    "c": "",
-}
+"""
 
 
 def _html_v2(**k) -> str:
@@ -871,44 +817,11 @@ def _html_v2(**k) -> str:
 
     nfse = f' · NFS-e nº {escape(str(k["nfse_numero"]))}' if k.get("nfse_numero") else ""
 
-    # ── topo: cabeçalho + cartões "Dados da Smart" / "Dados do cliente" lado a lado ──
-    est = _ESTILO_V2 if _ESTILO_V2 in _CSS_EST else "b"
+    # ── topo: cabeçalho + cartões "Dados da Smart" / "Dados do cliente" lado a lado (modelo v4, aprovado 08/12/2026) ──
     c_ic = "#6BBF4E"
-    if est == "c":   # v3: topo branco, dados da Smart em linha, cliente em cartão de 3 colunas, faixas quase pretas
-        topo = f"""<div class="hd">
-    <div class="logo-block"><img class="logo-img" src="{k['logo_uri']}"></div>
-    <div class="hd-id">
-      <div class="hd-num">FATURA <span>Nº {k['numero']}</span></div>
-      <div class="hd-date">{_ic('calendario', c_ic, 12)} Emissão: {k['data_emissao']}</div>
-    </div>
-  </div>
-  <div class="emp">
-    <div class="emp-nome">{k['emp_nome']}</div>
-    <div class="emp-l">{_ic('pino', c_ic)} {k['emp_endereco']}</div>
-    <div class="emp-l">{_ic('doc', c_ic)} CNPJ: {k['emp_cnpj']}<span class="sep"></span>{_ic('email', c_ic)} {k['emp_email']}<span class="sep"></span>{_ic('fone', c_ic)} {k['emp_tel']}</div>
-  </div>
-  <table class="cli"><tr>
-    <td class="cli-tag">{_ic('pessoa', c_ic, 22)}<div>Dados do<br>cliente</div></td>
-    <td class="cli-a"><strong>Razão Social:</strong> {k['razao']}<br><strong>CNPJ/CPF:</strong> {k['cnpj']}</td>
-    <td class="cli-b">
-      <div>{_ic('pino', c_ic)} <strong>Endereço:</strong> {k['endereco']}</div>
-      <div>{_ic('email', c_ic)} <strong>E-mail:</strong> {k['email']}</div>
-      <div>{_ic('fone', c_ic)} <strong>Tel:</strong> {k['telefone']}</div>
-    </td>
-  </tr></table>"""
-        onda = ""
-        cab = None
-    elif est == "a":   # faixa verde-escura com a logo em branco
-        cab = (f'<div class="hd-a"><div class="hd-a-swoosh">{_SWOOSH}</div>'
-               f'<img class="logo-img" src="{_logo_claro(k["logo_uri"])}">'
-               f'<div class="hd-id">{_ic("doc", "#FFFFFF", 30)}<div><div class="hd-num">FATURA <span>Nº {k["numero"]}</span></div>'
-               f'<div class="hd-date">{_ic("calendario", "#9BE07F", 12)} Emissão: {k["data_emissao"]}</div></div></div></div>')
-    else:
-        cab = (f'<div class="hd"><div class="logo-block"><img class="logo-img" src="{k["logo_uri"]}"></div>'
-               f'<div class="hd-id"><div class="hd-num">FATURA <span>Nº {k["numero"]}</span></div>'
-               f'<div class="hd-date">{_ic("calendario", c_ic, 12)} Emissão: {k["data_emissao"]}</div></div></div>')
-    if cab is not None:
-      topo = cab + f"""
+    topo = f"""<div class="hd"><div class="logo-block"><img class="logo-img" src="{k['logo_uri']}"></div>
+    <div class="hd-id"><div class="hd-num">FATURA <span>Nº {k['numero']}</span></div>
+    <div class="hd-date">{_ic('calendario', c_ic, 12)} Emissão: {k['data_emissao']}</div></div></div>
   <table class="cards">
     <tr><td class="card-h">{_ic('predio', '#FFFFFF', 15)} Dados da Smart</td><td class="card-gap"></td>
         <td class="card-h">{_ic('pessoa', '#FFFFFF', 15)} Dados do cliente</td></tr>
@@ -928,7 +841,6 @@ def _html_v2(**k) -> str:
           <div>{_ic('fone', c_ic)} <strong>Tel:</strong> {k['telefone']}</div>
         </td></tr>
   </table>"""
-      onda = f'<div class="onda">{_ONDA}</div>' if est == "a" else ""
     cg_ativas = '<col style="width:26%;"><col style="width:18%;"><col style="width:22%;"><col style="width:16%;"><col style="width:18%;">'
     cg_itens = '<col style="width:52%;"><col style="width:14%;"><col style="width:16%;"><col style="width:18%;">'
 
@@ -937,9 +849,9 @@ def _html_v2(**k) -> str:
 <head>
 <meta charset="UTF-8">
 <title>Fatura Gestora Smart</title>
-<style>{_CSS}{_CSS_V2}{_CSS_V3}{_CSS_EST[est]}</style>
+<style>{_CSS}{_CSS_V2}{_CSS_V3}{_CSS_V4}</style>
 </head>
-<body class="est-{est}">
+<body>
 
 {topo}
 
@@ -996,6 +908,6 @@ def _html_v2(**k) -> str:
     <span class="tf-value">{_brl(k['total'])}</span>
   </div>
   {nota}
-  {onda}
+
 </body>
 </html>"""
