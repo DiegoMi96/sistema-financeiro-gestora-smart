@@ -100,3 +100,6 @@ até o Diego ligar.
   tributos). Testado subtotal por tabela (3 subtotais) e descartado.
 - (08/12/2026, pedido do Diego) Faixa "SUBTOTAL (LINHAS ATIVAS + OUTROS VALORES)" removida; voltou o **SUBTOTAL LINHAS**
   original (última linha da tabela Outros Valores das Linhas, soma ativas + outros valores).
+- (08/12/2026, decisão final do Diego) **Três subtotais**: SUBTOTAL LINHAS ATIVAS (fim das operadoras), SUBTOTAL OUTROS
+  VALORES (fim de Outros Valores) e, numa faixa separada, SUBTOTAL LINHAS (Linhas Ativas + Outros Valores) — a base de
+  "Linhas" nos tributos. Substitui as duas notas acima sobre o subtotal.

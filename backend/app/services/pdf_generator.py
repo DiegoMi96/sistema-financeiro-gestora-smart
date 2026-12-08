@@ -616,6 +616,9 @@ _CSS_V2 = """
     padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: 1px;
   }
   td.td-neg { color: #B42318; }
+  .tot-linhas .subtotal-row td { background: #DADADA; }
+  .tot-linhas .subtotal-row td.td-green { background: var(--green); }
+  .tl-sub { font-weight: 400; font-size: 9.5px; color: var(--text-muted); margin-left: 4px; }
   /* blocos do topo com fundo branco (pedido do Diego, 07/12/2026); a borda continua delimitando */
   .company-bar, .client-block, .period-bar { background: #fff; }
   /* linhas de dados com fundo branco (pedido do Diego, 07/12/2026); coluna Subtotal (verde claro), subtotais e cabeçalhos mantêm a cor */
@@ -764,7 +767,12 @@ def _html_v2(**k) -> str:
     <tr class="tbl-col-header">
       <th>Operadora</th><th>Quantidade</th><th>Mensalidade</th><th>Ativação</th><th class="th-green">Subtotal</th>
     </tr>
-    <tbody>{"".join(op_rows)}</tbody>
+    <tbody>{"".join(op_rows)}
+      <tr class="subtotal-row">
+        <td colspan="4" style="text-align:left;">SUBTOTAL LINHAS ATIVAS</td>
+        <td class="td-green">{_brl(tot_ativos)}</td>
+      </tr>
+    </tbody>
   </table>
 
   <table>
@@ -774,10 +782,19 @@ def _html_v2(**k) -> str:
     <tbody>
       {"".join(linha(l, q, v, c) for l, q, v, c in outros)}
       <tr class="subtotal-row">
-        <td colspan="3" style="text-align:left;">SUBTOTAL LINHAS</td>
-        <td class="td-green">{_brl(tot_linhas)}</td>
+        <td colspan="3" style="text-align:left;">SUBTOTAL OUTROS VALORES</td>
+        <td class="td-green">{_brl(tot_linhas - tot_ativos)}</td>
       </tr>
     </tbody>
+  </table>
+
+  <!-- Subtotal Linhas separado das tabelas: deixa claro que soma Linhas Ativas + Outros Valores (base dos tributos de Linhas) -->
+  <table class="tot-linhas">
+    <colgroup>{cg_itens}</colgroup>
+    <tr class="subtotal-row">
+      <td colspan="3" style="text-align:left;">SUBTOTAL LINHAS <span class="tl-sub">(Linhas Ativas + Outros Valores)</span></td>
+      <td class="td-green">{_brl(tot_linhas)}</td>
+    </tr>
   </table>
 
   <table>
