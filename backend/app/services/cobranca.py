@@ -1139,6 +1139,25 @@ def detalhamento_lancamento(db: Session, e, boletos: list, cfg: dict) -> tuple:
     return "ok", anexos
 
 
+def _bloco_anexos(itens: list) -> str:
+    """Quadro "Anexos deste e-mail": uma linha por PDF (selo PDF · título · competência/vencimento). HTML de e-mail (tabelas)."""
+    linhas = []
+    for i, (tit, sub) in enumerate(itens):
+        topo = "border-top:1px solid #e5e7eb;" if i else ""
+        linhas.append(
+            f'<tr><td width="44" style="{topo}padding:11px 0 11px 14px;vertical-align:middle">'
+            '<span style="display:inline-block;width:32px;height:22px;line-height:22px;text-align:center;background:#163B2C;'
+            'color:#ffffff;font-size:10px;font-weight:700;border-radius:4px;letter-spacing:0.5px">PDF</span></td>'
+            f'<td style="{topo}padding:11px 14px 11px 10px;vertical-align:middle;font-size:14px;color:#111827">'
+            f'<b>{escape(tit)}</b>'
+            + (f'<div style="font-size:12px;color:#6b7280;margin-top:2px">{escape(sub)}</div>' if sub else "")
+            + '</td></tr>')
+    return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 0 0">'
+            '<tr><td style="font-size:12px;color:#9ca3af;font-weight:bold;padding-bottom:6px">Anexos deste e-mail</td></tr>'
+            '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            'style="border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb">' + "".join(linhas) + '</table></td></tr></table>')
+
+
 def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhes: list = None) -> dict:
     """E-mail único do cliente com TODOS os boletos novos dele: lista (vencimento, valor), PDF anexado (Itaú) ou botão da fatura (Asaas)."""
     class _E:                                              # objeto mínimo para o texto da etapa
@@ -1197,13 +1216,17 @@ def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhe
     tabela = ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0"><tr>'
               f'<th {th}>{_mk("rotulo_venc", escape(campo(lay["rotulo_venc"]) or "Vencimento"))}</th><th {th}>{_mk("rotulo_valor", escape(campo(lay["rotulo_valor"]) or "Valor"))}</th><th></th></tr>'
               + "".join(linhas_html) + '</table>')
-    if detalhes:                                           # PDF detalhado do ciclo anexado (chave regua_anexar_detalhamento)
+    if detalhes:                                           # PDF detalhado do ciclo (+ nota fiscal) anexados
+        itens = [(f"Boleto {i} de {n}" if n > 1 else "Boleto", f"Vencimento {b['venc'].strftime('%d/%m/%Y')}")
+                 for i, b in enumerate(boletos, 1) if b.get("anexo") and not b.get("link")]
+        for nome_arq, _d, _t2 in detalhes:
+            mm = re.search(r"_(\d{2})-(\d{4})_", nome_arq)
+            comp = f"Competência {MESES[int(mm.group(1))]}/{mm.group(2)}" if mm else ""
+            tit = "Nota fiscal" if nome_arq.startswith("NotaFiscal") else "Detalhamento da fatura"
+            itens.append((tit, comp))
+            txt.append(f"{tit}: PDF anexado")
         anexos += list(detalhes)
-        txt.append("Detalhamento da fatura: PDF anexado")
-        tabela += ('<p style="margin:14px 0 0 0;font-size:13px;color:#374151">'
-                   '<span style="display:inline-block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px;'
-                   'font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap">PDF anexado</span>'
-                   '&nbsp; Detalhamento da fatura</p>')
+        tabela += _bloco_anexos(itens)
     secao = secao_html(campo(lay["secao_titulo"]) or ("Suas faturas" if n > 1 else "Sua fatura"),
                        campo(lay["secao_sub"]) or "Consulte os dados da cobrança e a data de vencimento:", None, tabela)
     html = layout_email(campo(lay["titulo"]) or assunto, paras, secao, cfg, preheader=campo(lay["preheader"]) or re.sub(r"\s+", " ", corpo)[:110])
