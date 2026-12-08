@@ -442,6 +442,9 @@ def generate_client_invoice_pdf(
     logo_uri = emp.get("logo") if (emp.get("logo") or "").startswith("data:image") else f"file://{_LOGO_PATH}"
     emp_nome     = escape(emp.get("nome") or "Gestora Smart Sim Card, Hardware e Software Ltda")
     emp_endereco = escape(emp.get("endereco") or "Rua das Bandeiras, 35 - 2º Andar - Jardim - Santo André/SP - CEP: 09090-780")
+    emp_cnpj  = escape(emp.get("cnpj") or "35.775.152/0001-40")
+    emp_email = escape(emp.get("email") or "contasareceber@gestorasmart.com.br")
+    emp_tel   = escape(emp.get("telefone") or "(11) 91731-2712")
     emp_contato  = " &nbsp;|&nbsp; ".join(escape(x) for x in [
         "CNPJ: " + (emp.get("cnpj") or "35.775.152/0001-40"),
         emp.get("email") or "contasareceber@gestorasmart.com.br",
@@ -452,7 +455,7 @@ def generate_client_invoice_pdf(
         val_ajustes = float((getattr(summary, "total_ajustes", 0) or 0) if summary else 0)
         html_content = _html_v2(
             logo_uri=logo_uri, numero=numero, data_emissao=data_emissao, emp_nome=emp_nome, emp_endereco=emp_endereco,
-            emp_contato=emp_contato, razao=razao, cnpj=cnpj, endereco=endereco, email=email, telefone=telefone,
+            emp_contato=emp_contato, emp_cnpj=emp_cnpj, emp_email=emp_email, emp_tel=emp_tel, razao=razao, cnpj=cnpj, endereco=endereco, email=email, telefone=telefone,
             mes_ext=mes_ext, cycle=cycle, by_op=by_op, by_st=by_st, qtd_mb_txt=qtd_mb_txt,
             val_cancel_linha=val_cancel + val_multa_out, val_exc_out=val_exc_out, parcelas=parcelas,
             val_ajustes=val_ajustes, qtd_sms=qtd_sms, val_sms=val_sms, qtd_msg=qtd_msg, val_msg=val_msg,
@@ -637,6 +640,153 @@ _CSS_V2 = """
 """
 
 
+# Ícones do layout novo (SVG em linha, traço simples; o WeasyPrint desenha direto, sem arquivo externo)
+_ICONES = {
+    "pessoa": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+    "calendario": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "pino": '<path d="M12 22s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+    "email": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    "fone": '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    "doc": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    "barras": '<path d="M5 20v-4M10 20v-8M15 20v-11M20 20v-15"/>',
+    "camadas": '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+    "caixa": '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
+    "pct": '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    "predio": '<rect x="4" y="3" width="11" height="18" rx="1"/><path d="M15 9h5v12h-5M8 7h3M8 11h3M8 15h3"/>',
+    "moedas": '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+}
+
+
+def _ic(nome: str, cor: str, tam: int = 11) -> str:
+    return (f'<svg class="ic" width="{tam}" height="{tam}" viewBox="0 0 24 24" fill="none" stroke="{cor}" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{_ICONES[nome]}</svg>')
+
+
+# Roupa nova do layout novo (08/12/2026, a partir do modelo do Diego): faixas escuras com ícone por seção, cliente
+# em cartão de 3 colunas, competência em destaque verde claro e Total Geral em degradê. Sem faixa escura no topo
+# (a logo é escura) e sem onda no rodapé. Tributos continuam sem verde (pedido do Diego, 07/12/2026).
+_CSS_V3 = """
+  :root { --verde-escuro: #163B2C; --faixa: #1F2B26; --cinza-cab: #E9ECEA; }
+  .ic { display: inline-block; vertical-align: -2px; }
+  .hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .hd-id { text-align: right; border-left: 2px solid var(--green); padding-left: 16px; }
+  .hd-num { font-size: 21px; font-weight: 800; color: var(--verde-escuro); letter-spacing: -0.3px; white-space: nowrap; }
+  .hd-num span { color: var(--green); }
+  .hd-date { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .emp { border-bottom: 2px solid var(--green); padding-bottom: 7px; margin-bottom: 9px; }
+  .emp-nome { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 3px; }
+  .emp-l { font-size: 10px; color: var(--text-muted); line-height: 1.75; }
+  .emp-l .sep { display: inline-block; width: 1px; height: 10px; background: #BBB; margin: 0 9px; vertical-align: -1px; }
+  table.cli, table.comp { table-layout: auto; margin-bottom: 8px; border-collapse: separate; border-spacing: 0; }
+  table.cli td, table.comp td { border: none; text-align: left; vertical-align: middle; }
+  table.cli { background: #F5F6F5; border-radius: 8px; }
+  table.cli td { background: #F5F6F5; font-size: 10.5px; line-height: 1.7; padding: 7px 14px; }
+  td.cli-tag { background: var(--verde-escuro) !important; color: #fff !important; width: 18%; border-radius: 8px;
+    font-size: 10.5px !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; line-height: 1.35 !important; }
+  td.cli-tag .ic { float: left; margin: 1px 9px 0 0; }
+  td.cli-a { width: 37%; border-right: 1px solid #D5D9D6 !important; }
+  td.cli-b .ic { vertical-align: -2px; }
+  table.comp { background: var(--green-light); border-radius: 8px; }
+  table.comp td { background: var(--green-light); padding: 7px 14px; }
+  td.comp-a { width: 24%; border-right: 1px solid #BFDDB1 !important; color: #2F6B22; }
+  td.comp-a .ic { display: inline-block; vertical-align: middle; margin-right: 9px; }
+  td.comp-a div { display: inline-block; vertical-align: middle; line-height: 1.25; }
+  td.comp-a span { font-size: 10px; font-weight: 700; color: var(--text); }
+  td.comp-a strong { font-size: 14px; color: #2F6B22; }
+  td.comp-b { font-size: 10px; color: var(--text-muted); line-height: 1.55; }
+  .sec { background: var(--faixa); color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.7px; padding: 6px 12px; border-radius: 7px 7px 0 0; }
+  .sec .ic { margin-right: 6px; }
+  table.tb { margin-bottom: 9px; }
+  .tb .tbl-col-header th { background: var(--cinza-cab); color: var(--text); font-weight: 700; border: 1px solid #DCE0DD; }
+  .tb .tbl-col-header th.th-green { background: var(--green); color: #fff; }
+  .tb td { border: 1px solid #E6E8E6; }
+  td.td-op { font-weight: 700; }
+  .tb .subtotal-row td { background: var(--cinza-cab); }
+  .tb .subtotal-row td.td-green { background: var(--green); color: #fff; font-size: 12px; }
+  .trib-table th { background: var(--cinza-cab); color: var(--text); }
+  .total-final { background: linear-gradient(100deg, var(--verde-escuro) 0%, var(--verde-escuro) 52%, var(--green) 100%);
+    border-radius: 8px; padding: 10px 22px; margin-top: 2px; }
+  .total-final .tf-label { font-size: 14px; font-weight: 800; letter-spacing: 1px; opacity: 1; }
+  .total-final .tf-label .ic { vertical-align: -4px; margin-right: 8px; }
+  .total-final .tf-value { font-size: 24px; }
+  .total-nota { margin: -4px 0 0 0; text-align: center; }
+"""
+
+
+# Duas propostas de acabamento (08/12/2026) — pré-visualização; fica só a escolhida
+_ESTILO_V2 = "a"
+
+_SWOOSH = ('<svg width="420" height="110" viewBox="0 0 420 110" preserveAspectRatio="none">'
+           '<path d="M0 110 C120 100 220 60 300 0 L340 0 C260 70 150 105 40 110 Z" fill="#6BBF4E" opacity="0.55"/>'
+           '<path d="M60 110 C180 95 270 55 360 0 L420 0 L420 0 C330 70 230 105 120 110 Z" fill="#9BE07F" opacity="0.25"/></svg>')
+_ONDA = ('<svg width="100%" height="26" viewBox="0 0 800 34" preserveAspectRatio="none">'
+         '<path d="M0 34 L0 22 C200 2 420 30 800 4 L800 34 Z" fill="#6BBF4E" opacity="0.35"/>'
+         '<path d="M0 34 L0 28 C260 14 480 34 800 16 L800 34 Z" fill="#163B2C"/></svg>')
+
+
+def _logo_claro(uri: str) -> str:
+    """Versão da logo para fundo escuro: o texto escuro (cinza/preto) vira branco; as cores e a transparência ficam."""
+    import base64
+    from PIL import Image
+    try:
+        if uri.startswith("data:image"):
+            dados = base64.b64decode(uri.split(",", 1)[1])
+        else:
+            with open(uri.replace("file://", ""), "rb") as f:
+                dados = f.read()
+        im = Image.open(io.BytesIO(dados)).convert("RGBA")
+        px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                if a and max(r, g, b) < 110 and max(r, g, b) - min(r, g, b) < 40:
+                    px[x, y] = (255, 255, 255, a)
+        out = io.BytesIO()
+        im.save(out, "PNG")
+        return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+    except Exception:
+        return uri
+
+
+_CSS_CARDS = """
+  table.cards { table-layout: fixed; border-collapse: separate; border-spacing: 0; margin-bottom: 9px; }
+  table.cards td { border: none; text-align: left; vertical-align: top; }
+  td.card-gap { width: 3%; background: #fff !important; }
+  td.card-h { color: #fff; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+    padding: 6px 12px; border-radius: 7px 7px 0 0; }
+  td.card-h .ic { margin-right: 6px; vertical-align: -3px; }
+  td.card-b { background: #F5F6F5; border-left: 4px solid var(--green) !important; border-radius: 0 0 7px 7px;
+    padding: 8px 12px; font-size: 10.5px; line-height: 1.7; color: var(--text); }
+  td.card-b .ic { margin-right: 4px; }
+  .card-nome { font-size: 12.5px; font-weight: 800; line-height: 1.3; margin-bottom: 4px; }
+  .card-div { border-top: 1px solid #D5D9D6; margin: 4px 0; }
+  .hd { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--green); }
+"""
+_CSS_EST = {
+    # A: fiel ao modelo — faixa verde-escura no topo com a logo branca, faixas em degradê verde, onda no rodapé
+    "a": _CSS_CARDS + """
+  body { padding-bottom: 54px; }
+  .hd-a { position: relative; margin: -18px -40px 12px -40px; padding: 12px 40px 10px 40px; overflow: hidden;
+    background: linear-gradient(110deg, #0E2B1F 0%, #163B2C 55%, #1F5233 100%);
+    display: flex; justify-content: space-between; align-items: center; }
+  .hd-a-swoosh { position: absolute; left: 230px; top: 0; }
+  .hd-a .logo-img { position: relative; }
+  .hd-a .hd-id { position: relative; display: flex; align-items: center; border-left: 2px solid #9BE07F; padding-left: 16px; }
+  .hd-a .hd-id > .ic { margin-right: 12px; }
+  .hd-a .hd-num { color: #fff; font-size: 22px; }
+  .hd-a .hd-num span { color: #9BE07F; }
+  .hd-a .hd-date { color: #E5EFE8; text-align: left; }
+  td.card-h, .sec { background: linear-gradient(90deg, #12382A 0%, #1C5332 65%, #2E7A3A 100%); }
+  .onda { position: fixed; left: 0; right: 0; bottom: 0; height: 26px; }
+""",
+    # B: sóbria — topo branco (logo original), faixas verde-escuro sólido, sem onda
+    "b": _CSS_CARDS + """
+  td.card-h, .sec { background: var(--verde-escuro); }
+""",
+}
+
+
 def _html_v2(**k) -> str:
     """Layout novo da fatura: Linhas (ativas + outros valores) · Serviços · Tributos incluídos · Total."""
     from app.services import tributos as T
@@ -649,7 +799,7 @@ def _html_v2(**k) -> str:
         if not (qtd or mens or atv):
             continue
         tot_ativos += mens + atv
-        op_rows.append(f"<tr><td>{op}</td><td>{_num(qtd)}</td><td>{_brl(mens)}</td><td>{_brl(atv)}</td>"
+        op_rows.append(f"<tr><td class='td-op'>{op}</td><td>{_num(qtd)}</td><td>{_brl(mens)}</td><td>{_brl(atv)}</td>"
                        f"<td class='td-green'>{_brl(mens + atv)}</td></tr>")
     if not op_rows:
         op_rows.append(f"<tr><td>—</td><td>{_num(0)}</td><td>{_brl(0)}</td><td>{_brl(0)}</td><td class='td-green'>{_brl(0)}</td></tr>")
@@ -704,8 +854,8 @@ def _html_v2(**k) -> str:
         corpo = (row("Linhas", [tr["linhas"][x] for x in nomes], sum(tr["linhas"].values()))
                  + row("Serviços", [tr["servicos"][x] for x in nomes], sum(tr["servicos"].values()))
                  + row("Total", [tr["total"][x] for x in nomes], tr["soma"], "trib-total"))
-        trib_html = (f'<div class="section-title st-trib">Tributos incluídos</div>'
-                     f'<table class="trib-table"><colgroup>{cols}</colgroup>'
+        trib_html = (f'<div class="sec">{_ic("pct", "#6BBF4E", 13)} Tributos incluídos</div>'
+                     f'<table class="trib-table tb"><colgroup>{cols}</colgroup>'
                      f'<tr><th>Origem</th>{cab}<th>Total</th></tr><tbody>{corpo}</tbody></table>')
         base = []
         for x in nomes:
@@ -718,6 +868,40 @@ def _html_v2(**k) -> str:
                 + (", conforme a LC 214/2025" if so_reforma else "") + "</div>")
 
     nfse = f' · NFS-e nº {escape(str(k["nfse_numero"]))}' if k.get("nfse_numero") else ""
+
+    # ── topo: cabeçalho + cartões "Dados da Smart" / "Dados do cliente" lado a lado ──
+    est = _ESTILO_V2 if _ESTILO_V2 in _CSS_EST else "b"
+    c_ic = "#6BBF4E"
+    if est == "a":   # faixa verde-escura com a logo em branco
+        cab = (f'<div class="hd-a"><div class="hd-a-swoosh">{_SWOOSH}</div>'
+               f'<img class="logo-img" src="{_logo_claro(k["logo_uri"])}">'
+               f'<div class="hd-id">{_ic("doc", "#FFFFFF", 30)}<div><div class="hd-num">FATURA <span>Nº {k["numero"]}</span></div>'
+               f'<div class="hd-date">{_ic("calendario", "#9BE07F", 12)} Emissão: {k["data_emissao"]}</div></div></div></div>')
+    else:
+        cab = (f'<div class="hd"><div class="logo-block"><img class="logo-img" src="{k["logo_uri"]}"></div>'
+               f'<div class="hd-id"><div class="hd-num">FATURA <span>Nº {k["numero"]}</span></div>'
+               f'<div class="hd-date">{_ic("calendario", c_ic, 12)} Emissão: {k["data_emissao"]}</div></div></div>')
+    topo = cab + f"""
+  <table class="cards">
+    <tr><td class="card-h">{_ic('predio', '#FFFFFF', 15)} Dados da Smart</td><td class="card-gap"></td>
+        <td class="card-h">{_ic('pessoa', '#FFFFFF', 15)} Dados do cliente</td></tr>
+    <tr><td class="card-b">
+          <div class="card-nome">{k['emp_nome']}</div>
+          <div>{_ic('pino', c_ic)} {k['emp_endereco']}</div>
+          <div>{_ic('doc', c_ic)} CNPJ: {k['emp_cnpj']}</div>
+          <div>{_ic('email', c_ic)} {k['emp_email']}</div>
+          <div>{_ic('fone', c_ic)} {k['emp_tel']}</div>
+        </td><td class="card-gap"></td>
+        <td class="card-b">
+          <div><strong>Razão Social:</strong> {k['razao']}</div>
+          <div><strong>CNPJ/CPF:</strong> {k['cnpj']}</div>
+          <div class="card-div"></div>
+          <div>{_ic('pino', c_ic)} <strong>Endereço:</strong> {k['endereco']}</div>
+          <div>{_ic('email', c_ic)} <strong>E-mail:</strong> {k['email']}</div>
+          <div>{_ic('fone', c_ic)} <strong>Tel:</strong> {k['telefone']}</div>
+        </td></tr>
+  </table>"""
+    onda = f'<div class="onda">{_ONDA}</div>' if est == "a" else ""
     cg_ativas = '<col style="width:26%;"><col style="width:18%;"><col style="width:22%;"><col style="width:16%;"><col style="width:18%;">'
     cg_itens = '<col style="width:52%;"><col style="width:14%;"><col style="width:16%;"><col style="width:18%;">'
 
@@ -726,41 +910,21 @@ def _html_v2(**k) -> str:
 <head>
 <meta charset="UTF-8">
 <title>Fatura Gestora Smart</title>
-<style>{_CSS}{_CSS_V2}</style>
+<style>{_CSS}{_CSS_V2}{_CSS_V3}{_CSS_EST[est]}</style>
 </head>
-<body>
+<body class="est-{est}">
 
-  <div class="header">
-    <div class="logo-block"><img class="logo-img" src="{k['logo_uri']}"></div>
-    <div class="doc-id">
-      <div class="doc-number">FATURA Nº {k['numero']}</div>
-      <div class="doc-date">Emissão: {k['data_emissao']}</div>
-    </div>
-  </div>
+{topo}
 
-  <div class="company-bar">
-    <div class="cb-name">{k['emp_nome']}</div>
-    <div class="cb-details">{k['emp_endereco']}<br>{k['emp_contato']}</div>
-  </div>
+  <table class="comp"><tr>
+    <td class="comp-a" style="white-space:nowrap;">{_ic('calendario', '#3F8A2A', 22)}<div><span>Competência</span><br><strong>{k['mes_ext']}</strong></div></td>
+    <td class="comp-b">Locação de linhas e SIM cards para conectividade M2M/IoT e serviços complementares.
+      Podem constar aluguéis, ativações, cancelamentos, uso adicional, fretes e serviços contratados.</td>
+  </tr></table>
 
-  <div class="client-block">
-    <div class="block-header">Dados do Cliente</div>
-    <div class="block-body">
-      <strong>Razão Social:</strong> {k['razao']}<br>
-      <strong>CNPJ/CPF:</strong> {k['cnpj']}<br>
-      <strong>Endereço:</strong> {k['endereco']}<br>
-      <strong>E-mail:</strong> {k['email']} &nbsp;|&nbsp; <strong>Tel:</strong> {k['telefone']}
-    </div>
-  </div>
-
-  <div class="period-bar">
-    <strong>[ Competência {k['mes_ext']} ]</strong> — Locação de linhas e SIM cards para conectividade M2M/IoT e
-    serviços complementares. Podem constar aluguéis, ativações, cancelamentos, uso adicional, fretes e serviços contratados.
-  </div>
-
-  <table>
+  <div class="sec">{_ic('barras', '#6BBF4E', 13)} Linhas Ativas (Locação)</div>
+  <table class="tb">
     <colgroup>{cg_ativas}</colgroup>
-    <tr class="tbl-section-header"><td colspan="5">Linhas Ativas (Locação)</td></tr>
     <tr class="tbl-col-header">
       <th>Operadora</th><th>Quantidade</th><th>Mensalidade</th><th>Ativação</th><th class="th-green">Subtotal</th>
     </tr>
@@ -772,9 +936,9 @@ def _html_v2(**k) -> str:
     </tbody>
   </table>
 
-  <table>
+  <div class="sec">{_ic('camadas', '#6BBF4E', 13)} Outros Valores das Linhas</div>
+  <table class="tb">
     <colgroup>{cg_itens}</colgroup>
-    <tr class="tbl-section-header"><td colspan="4">Outros Valores das Linhas</td></tr>
     <tr class="tbl-col-header"><th>Item</th><th>Quantidade</th><th>Valor</th><th class="th-green">Subtotal</th></tr>
     <tbody>
       {"".join(linha(l, q, v, c) for l, q, v, c in outros)}
@@ -785,9 +949,10 @@ def _html_v2(**k) -> str:
     </tbody>
   </table>
 
-  <table>
+  <div class="sec">{_ic('caixa', '#6BBF4E', 13)} Serviços{nfse}</div>
+  <table class="tb">
     <colgroup>{cg_itens}</colgroup>
-    <tr class="tbl-col-header"><th>Serviço{nfse}</th><th>Quantidade</th><th>Valor</th><th class="th-green">Subtotal</th></tr>
+    <tr class="tbl-col-header"><th>Serviço</th><th>Quantidade</th><th>Valor</th><th class="th-green">Subtotal</th></tr>
     <tbody>
       {"".join(linha(l, q, v, c) for l, q, v, c in serv)}
       <tr class="subtotal-row">
@@ -800,10 +965,10 @@ def _html_v2(**k) -> str:
   {trib_html}
 
   <div class="total-final">
-    <span class="tf-label">Total Geral</span>
+    <span class="tf-label">{_ic('moedas', '#9BE07F', 20)} Total Geral</span>
     <span class="tf-value">{_brl(k['total'])}</span>
   </div>
   {nota}
-
+  {onda}
 </body>
 </html>"""
