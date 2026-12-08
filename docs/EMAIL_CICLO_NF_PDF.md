@@ -123,3 +123,11 @@ até o Diego ligar.
   (`_CSS_V4`: topo branco, cartões Smart/Cliente lado a lado, faixas verde-escuro sólido). Estilos A e C, logo branca,
   traço e onda foram removidos do código. PDF gerado idêntico ao `v4_modelo.pdf`; layout antigo (até nov/2026) conferido
   sem mudança. Exemplo: `docs/fatura_layout_novo_exemplo.pdf`.
+- (08/12/2026) **Parcelas no PDF novo:** o item mostra só `Parcela 1/3 – cancelamento – nov/26` ou
+  `Parcela 1/3 – uso adicional – nov/26` (com ` – saldo antecipado` quando for o caso) e a quantidade vai na coluna
+  Quantidade (nº de linhas canceladas; MB no uso adicional, ex. `12 MB`). Lido do "Nome do pedido" por `_parcela_v2`;
+  texto fora do padrão mantém o texto antigo com quantidade 1. Conferido em produção: as 437 parcelas existentes
+  (221 excedente, 216 multa) seguem o padrão. Layout antigo (até nov/2026) não muda.
+- (08/12/2026) **Tributos: a fatura NÃO tem ISS, só CBS e IBS** (confirmado pelo Diego). A base dos Serviços continua
+  com CBS + IBS (a diferença do modelo do board, 10,53, vinha do ISS que ele supunha).
+- (08/12/2026) Notas fiscais (NF/NFS-e): ainda em reunião, nada aprovado — não mexer.

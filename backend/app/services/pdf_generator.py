@@ -393,12 +393,12 @@ def generate_client_invoice_pdf(
             parc_exc += val
             # No PDF o valor vai nas colunas Valor/Subtotal: o item não repete "– Total R$ ..."
             extra_rows.append((_re.sub(r"\s+–\s+Total R\$.*$", "", nome), 1, val))
-            parcelas.append(extra_rows[-1])
+            parcelas.append(_parcela_v2("excedente", nome, val) or extra_rows[-1])
         elif st == "Parcela Multa":
             parc_multa += val
             # No PDF o item não repete "Multa total R$ ..." (o valor da parcela vai em Valor/Subtotal)
             extra_rows.append((_re.sub(r"Multa total R\$\s*[\d\.,]+\s+–\s+", "", nome), 1, val))
-            parcelas.append(extra_rows[-1])
+            parcelas.append(_parcela_v2("multa", nome, val) or extra_rows[-1])
         elif st == "Desconto Frete Clube Smart":
             n_desc += 1                                  # descontos de frete (negativos) somados numa linha só
             desc_tot += val
@@ -657,6 +657,31 @@ _ICONES = {
 }
 
 
+def _parcela_v2(tipo: str, nome: str, val: float):
+    """Layout novo: "Parcela 1/3 – cancelamento – nov/26" com a quantidade (linhas / MB) na coluna Quantidade
+    (pedido do Diego, 08/12/2026). Lê o texto gravado pelo Clube (services/clube.py):
+      excedente: "Parcela 1/3 – MB total 12.340 – Consumo set/26 – Total R$ 90,00"
+      multa:     "Parcela 1/3 – Multa total R$ 120,00 – 8 linhas – Cancelamento set/26"
+    (+ " – saldo antecipado (cancelamento total)" quando antecipada). Texto fora do padrão → None (usa o de antes)."""
+    import re as _re
+    m = _re.match(r"\s*Parcela\s+(\d+)/(\d+)", nome or "")
+    if not m:
+        return None
+    parc = f"Parcela {m.group(1)}/{m.group(2)}"
+    ant = " – saldo antecipado" if "saldo antecipado" in nome else ""
+    if tipo == "excedente":
+        q = _re.search(r"MB total\s+([\d\.]+)", nome)
+        mes = _re.search(r"Consumo\s+(\S+)", nome)
+        if not (q and mes):
+            return None
+        return (f"{parc} – uso adicional – {mes.group(1)}{ant}", f"{q.group(1)} MB", val)
+    q = _re.search(r"–\s*(\d+)\s+linhas?\b", nome)
+    mes = _re.search(r"Cancelamento\s+(\S+)", nome)
+    if not (q and mes):
+        return None
+    return (f"{parc} – cancelamento – {mes.group(1)}{ant}", int(q.group(1)), val)
+
+
 def _ic(nome: str, cor: str, tam: int = 11) -> str:
     return (f'<svg class="ic" width="{tam}" height="{tam}" viewBox="0 0 24 24" fill="none" stroke="{cor}" '
             f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{_ICONES[nome]}</svg>')
@@ -762,7 +787,7 @@ def _html_v2(**k) -> str:
     outros = [("Cancelamento de linhas", _num(k["by_st"]["Cancelamento"]["qtd"]), k["val_cancel_linha"], False),
               ("Pré-ativo", _num(k["by_st"]["Pré-ativo"]["qtd"]), 0.0, False),
               ("Uso adicional de dados (MB)", k["qtd_mb_txt"], k["val_exc_out"], False)]
-    outros += [(lbl, _num(q), v, True) for lbl, q, v in k["parcelas"]]
+    outros += [(lbl, q if isinstance(q, str) else _num(q), v, True) for lbl, q, v in k["parcelas"]]
     # Desconto do frete (Clube) fica em "Outros valores das linhas" (pedido do Diego, 07/12/2026): abate da base
     # de Linhas nos tributos, não da base de Serviços — o frete em Serviços aparece cheio.
     if k["n_desc"]:
