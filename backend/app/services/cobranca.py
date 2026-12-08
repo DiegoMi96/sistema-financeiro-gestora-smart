@@ -443,7 +443,7 @@ _ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "email_assets
 _CACHE: dict = {}
 _IMAGENS = ("logo-topo", "cabecalho-decoracao", "icone-banco", "icone-calendario", "icone-email", "icone-instagram",
             "icone-linkedin", "icone-local", "logo-rodape-branco", "icone-cal-verde", "icone-moedas", "icone-info",
-            "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-novo", "icone-local-novo")
+            "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-novo", "icone-local-novo", "icone-doc-branco")
 
 
 def _ler(nome: str) -> bytes:
@@ -1165,22 +1165,36 @@ def _frase_anexos(boleto_pdf: int, detalhes: list) -> str:
     return f"{escape(lista)} <b>{verbo}</b> a este e-mail para sua conferência."
 
 
-def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, botao: str = "") -> str:
-    """Cartão verde-claro do modelo: [calendário] Vencimento / data | [moedas] Valor / R$ (+ botão da fatura do Asaas)."""
-    def metade(ic, rot, val, pad):
-        return (f'<td class="col" width="50%" valign="middle" style="padding:{pad};">'
+def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: str = None, rot_botao: str = "") -> str:
+    """Cartão verde-claro do modelo: [calendário] Vencimento / data | [moedas] Valor / R$.
+    Asaas (com link): + divisor e botão verde-escuro [documento] Ver fatura › na mesma linha (modelo do Diego, 08/12/2026)."""
+    com_botao = bool(link)
+    ic, fs, w_ic = (34, 20, 44) if com_botao else (40, 22, 52)
+    def metade(ic_nome, rot, val, pad):
+        return (f'<td class="col" valign="middle" style="padding:{pad};">'
                 '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
-                f'<td valign="middle" width="52" style="width:52px;padding:0 12px 0 0;"><img src="cid:{ic}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;"></td>'
+                f'<td valign="middle" width="{w_ic}" style="width:{w_ic}px;padding:0 10px 0 0;"><img src="cid:{ic_nome}" width="{ic}" height="{ic}" alt="" style="display:block;width:{ic}px;height:{ic}px;border:0;"></td>'
                 '<td valign="middle" style="font-family:Arial,Helvetica,sans-serif;">'
                 f'<div style="font-size:14px;line-height:18px;color:#374151;">{rot}</div>'
-                f'<div style="font-size:22px;line-height:28px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
+                f'<div style="font-size:{fs}px;line-height:28px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
                 '</td></tr></table></td>')
-    linha_botao = (f'<tr><td colspan="3" align="center" style="padding:0 20px 20px 20px;">{botao}</td></tr>' if botao else "")
+    divisor = ('<td class="col-gap" width="1" style="width:1px;padding:18px 0;"><div style="width:1px;height:44px;'
+               'background-color:#b9dcb6;font-size:0;line-height:0;">&nbsp;</div></td>')
+    if com_botao:
+        botao = ('<td class="col" valign="middle" align="right" style="padding:16px 16px 16px 12px;">'
+                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#1f4d2c;border-radius:8px;'
+                 'padding:12px 14px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
+                 '<img src="cid:icone-doc-branco" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;vertical-align:middle;">'
+                 f'<span style="color:#ffffff;font-size:14px;font-weight:bold;vertical-align:middle;padding:0 10px 0 7px;">{rot_botao}</span>'
+                 '<span style="color:#ffffff;font-size:18px;font-weight:bold;vertical-align:middle;">&rsaquo;</span></a></td>')
+        celulas = (metade("icone-cal-verde", rot_venc, venc, "16px 12px 16px 18px") + divisor
+                   + metade("icone-moedas", rot_valor, valor, "16px 12px 16px 16px") + divisor + botao)
+    else:
+        celulas = (metade("icone-cal-verde", rot_venc, venc, "16px 16px 16px 24px") + divisor
+                   + metade("icone-moedas", rot_valor, valor, "16px 16px 16px 28px"))
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
             'style="border:1px solid #cfe8cd;border-radius:12px;background-color:#f3fbf2;">'
-            '<tr>' + metade("icone-cal-verde", rot_venc, venc, "16px 16px 16px 24px")
-            + '<td class="col-gap" width="1" style="width:1px;padding:22px 0;"><div style="width:1px;height:44px;background-color:#b9dcb6;font-size:0;line-height:0;">&nbsp;</div></td>'
-            + metade("icone-moedas", rot_valor, valor, "16px 16px 16px 28px") + '</tr>' + linha_botao + '</table>')
+            f'<tr>{celulas}</tr></table>')
 
 
 def _caixa_info(frase: str) -> str:
@@ -1226,15 +1240,14 @@ def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhe
         txt.append(f"- {rot}: vencimento {b['venc'].strftime('%d/%m/%Y')} — {brl(b['valor'])}" + (f" — {b['link']}" if b.get("link") else " — PDF anexado"))
         if MOSTRAR_LINHA_DIGITAVEL and b.get("anexo") and b["anexo"].get("linha"):
             txt.append(f"  Linha digitável: {b['anexo']['linha']}")
-        bt = ""
         if b.get("link"):
-            bt = (f'<a href="{escape(b["link"], quote=True)}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;'
-                  f'font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:14px;padding:11px 26px;border-radius:8px">{_mk("botao_fatura", escape(botao))}</a>')
+            pass
         elif b.get("anexo"):
             n_pdf += 1
             anexos.append((f"Boleto_{b['venc'].strftime('%d-%m-%Y')}_{nome_cli}_{i}.pdf", b["anexo"]["bytes"], "application/pdf"))
         cab = (f'<p style="margin:{"18px" if i > 1 else "0"} 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#6b7280;">{rot}</p>' if n > 1 else "")
-        cartoes.append(cab + _cartao_fatura(escape(b["venc"].strftime("%d/%m/%Y")), escape(brl(b["valor"])), rot_venc, rot_valor, bt))
+        cartoes.append(cab + _cartao_fatura(escape(b["venc"].strftime("%d/%m/%Y")), escape(brl(b["valor"])), rot_venc, rot_valor,
+                                            b.get("link"), _mk("botao_fatura", escape(botao))))
         if MOSTRAR_LINHA_DIGITAVEL and b.get("anexo") and b["anexo"].get("linha"):
             cartoes.append('<p style="margin:8px 0 0 0;font-family:Consolas,Menlo,monospace;font-size:13px;color:#111827;word-break:break-all">'
                            f'Linha digitável: {escape(b["anexo"]["linha"])}</p>')
