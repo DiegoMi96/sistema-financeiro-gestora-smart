@@ -1182,7 +1182,7 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
                'background-color:#d9dfe2;font-size:0;line-height:0;">&nbsp;</div></td>')
     if com_botao:
         botao = ('<td class="col" valign="middle" align="right" style="padding:16px 16px 16px 12px;">'
-                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#255928;border-radius:10px;'
+                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#0d1f10;border-radius:10px;'
                  'padding:13px 16px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
                  '<img src="cid:icone-doc-branco" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;vertical-align:middle;">'
                  f'<span style="color:#ffffff;font-size:14px;font-weight:bold;vertical-align:middle;padding:0 10px 0 7px;">{rot_botao}</span>'
