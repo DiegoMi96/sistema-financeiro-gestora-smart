@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',sans-serif;background:#F5F5F5;color:#1a2332;font-size:13px;line-height:1.5}
-.page{max-width:1600px;margin:0 auto;padding:40px 24px 80px}
+.page{max-width:1600px;margin:0 auto;padding:24px 28px 80px}
 /* Paleta unificada com o resto do Comissionamento (28/10/2026, pedido do
    Diego — as 3 telas de gestão/diretoria tinham cor própria desconectada
    do verde da marca usado em Vendedor/Dealer/Indicador/shell). --navy e
@@ -20,8 +20,9 @@ body{font-family:'Inter',sans-serif;background:#F5F5F5;color:#1a2332;font-size:1
    gradiente #060E07→#1c4d24→#060E07) — pedido do Diego, no lugar do verde
    anterior (#166B4A, depois #0b3d2a, nenhum dos dois batia com o tom real). */
 :root{--navy:#1c4d24;--teal:#1E9B6B;--teal-light:#eaf5f0;--gold:#b8863f;--gold-bg:#fdf6ec;--gold-border:#e8d5b5}
-.header{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:18px;border-bottom:3px solid var(--navy);margin-bottom:26px}
-.header-left h1{font-size:24px;font-weight:800;color:var(--navy)}
+.header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.header-left h1{font-size:21px;font-weight:700;color:#111827;letter-spacing:-.4px;line-height:1.2;padding-left:12px;border-left:4px solid #3CB54A}
+.header-left .hsub{font-size:12px;color:#6B7280;margin-top:3px;padding-left:16px}
 .tab-nav{display:flex;border-bottom:1px solid #e2e5ea;margin-bottom:28px}
 .tab-btn{background:none;border:none;border-bottom:2.5px solid transparent;margin-bottom:-1px;padding:9px 18px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#99a3b4;cursor:pointer;font-family:'Inter',sans-serif;transition:color .15s}
 .tab-btn.active{color:var(--navy);border-bottom-color:var(--navy)}
@@ -149,17 +150,22 @@ tr.total-row td{font-weight:700;background:#eef1f6;border-top:1px solid #d1d7e0;
 <div class="header">
   <div class="header-left">
     <h1>Gestor de Operações</h1>
+    <div class="hsub">Resultado da operação pelas regras de comissionamento vigentes</div>
   </div>
 </div>
 
 <div class="tab-nav">
-  <button class="tab-btn active" data-tab="calc">Calculadora Mensal</button>
+  <button class="tab-btn active" data-tab="resumo">Resumo</button>
+  <button class="tab-btn" data-tab="calc">Lançamento do mês</button>
   <button class="tab-btn" data-tab="ciclo">Ciclo &amp; Bônus Extras</button>
   <button class="tab-btn" data-tab="config">Configurações</button>
 </div>
 
 <!-- ═══ CALCULADORA MENSAL ═══ -->
-<div id="tab-calc" class="tab-panel active">
+<!-- ═══ RESUMO (layout aprovado 09/12/2026; só leitura — resumo_perfil.js) ═══ -->
+<div id="tab-resumo" class="tab-panel active"></div>
+
+<div id="tab-calc" class="tab-panel">
 
   <div class="kpi-grid">
     <div class="kpi sat"><div class="kpi-label">Satisfação pós-vendas</div><div class="kpi-val" id="k_sat" style="color:#2563eb">R$ 0</div><div class="kpi-sub" id="k_sat_sub">—</div></div>
@@ -428,6 +434,7 @@ tr.total-row td{font-weight:700;background:#eef1f6;border-top:1px solid #d1d7e0;
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="resumo_perfil.js?v=1"></script>
 <script>
 // ─── DEFAULTS ─────────────────────────────────────────
 // Honorário fixo por nível — só referência informativa (não entra no total
@@ -910,6 +917,49 @@ function addFaixaSat(){config.satFaixas.push({min:98,max:100,bonus:500});buildCo
 function addFaixaEfic(){config.eficFaixas.push({max:6000,bonus:50});buildConfig();}
 function addFaixaAud(){config.audFaixas.push({max:4000,bonus:50});buildConfig();}
 function saveConfig(){if(!LS.set('go1_cfg',config)){showToast('Não foi possível salvar — armazenamento cheio ou bloqueado. Avise o suporte.','#b83232');return;}updateCalc();showToast('Salvo ✓');}
+
+// ─── ABA RESUMO (09/12/2026) — só leitura, mesmas funções de cálculo desta página ───
+function resumoAdapterGO() {
+  const pc = v => (Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+  const barra = pct => `<span class="bar"><i style="width:${Math.max(0, Math.min(pct, 100))}%"></i></span>`;
+  // mesma lógica de calcSat (inclusive os intervalos entre faixas, que pagam 0)
+  const satFx = p => { const F = config.satFaixas || []; for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; if (p >= f.min && p <= f.max) return f; if (p > f.max && i === F.length - 1) return f; } return null; };
+  const despFx = (F, v) => (F || []).find(f => v <= f.max) || null;
+  return {
+    titulo: 'Gestor de Operações', pessoa: 'Thalles Marques', bonusCat: 'gestor',
+    meses: () => Object.keys(mdata).sort(),
+    comp: m => { const c = calcMonth(mdata[m] || {}); return [
+      { k: 'sat', nome: 'Satisfação pós-vendas', val: c.satB }, { k: 'efic', nome: 'Eficiência de base', val: c.eficB },
+      { k: 'aud', nome: 'Auditoria de base', val: c.audB }, { k: 'trei', nome: 'Treinamentos', val: c.treiB },
+      { k: 'ext', nome: 'Bônus extras', val: extrasDoMes(m) }]; },
+    kpis: (m, pa, u) => { const d = mdata[m] || {}, a = pa ? (mdata[pa] || {}) : null, sa = pa ? u.lbl(pa) : '', vz = '—';
+      return [
+        { ic: 'sat', label: 'Satisfação pós-vendas', val: d.sat != null ? pc(d.sat) : vz, sub: d.sat != null ? u.variacao(d.sat, a && a.sat, sa) : 'sem lançamento' },
+        { ic: 'efi', label: 'Desperdício · eficiência', val: d.efic != null ? u.rs(d.efic) : vz, sub: d.efic != null ? u.variacao(d.efic, a && a.efic, sa, true) : 'sem lançamento' },
+        { ic: 'aud', label: 'Desperdício · auditoria', val: d.aud != null ? u.rs(d.aud) : vz, sub: d.aud != null ? u.variacao(d.aud, a && a.aud, sa, true) : 'sem lançamento' },
+      ]; },
+    metasSub: 'Satisfação: quanto maior, melhor · Desperdícios: quanto menor, melhor (cada pilar paga só a faixa em que caiu)',
+    metas: (m, u) => {
+      const d = mdata[m] || {}, c = calcMonth(d), vz = '<span class="vz">—</span>';
+      const SF = (config.satFaixas || []).slice().sort((a, b) => a.min - b.min);
+      let satRow;
+      if (d.sat == null) satRow = `<tr><td class="l n">Satisfação pós-vendas</td><td>${vz}</td><td class="l"><span class="pill no">sem lançamento</span></td><td class="n">${vz}</td><td class="l">—</td><td>—</td></tr>`;
+      else { const f = satFx(d.sat), nx = SF.find(x => x.min > d.sat) || null;
+        satRow = `<tr><td class="l n">Satisfação pós-vendas</td><td>${pc(d.sat)}</td><td class="l">${f ? `<span class="pill ok">${f.min}–${f.max}% → ${u.rs(f.bonus)}</span>` : '<span class="pill no">fora das faixas</span>'}</td><td class="n">${c.satB ? u.rs(c.satB) : vz}</td><td class="l">${nx ? `${barra(d.sat / nx.min * 100)}≥ ${nx.min}% → ${u.rs(nx.bonus)}` : '<span class="pill ok">faixa máxima</span>'}</td><td>${nx ? '+' + (Math.round((nx.min - d.sat) * 100) / 100).toLocaleString('pt-BR') + ' p.p.' : '—'}</td></tr>`; }
+      const desp = (nome, v, F, val) => {
+        if (v == null) return `<tr><td class="l n">${nome}</td><td>${vz}</td><td class="l"><span class="pill no">sem lançamento</span></td><td class="n">${vz}</td><td class="l">—</td><td>—</td></tr>`;
+        const FF = (F || []).slice().sort((a, b) => a.max - b.max), f = despFx(FF, v), i = f ? FF.indexOf(f) : FF.length, nx = i > 0 ? FF[i - 1] : null;
+        return `<tr><td class="l n">${nome}</td><td>${u.rs(v)}</td><td class="l">${f ? `<span class="pill ok">até ${u.rs(f.max)} → ${u.rs(f.bonus)}</span>` : `<span class="pill no">acima de ${u.rs(FF.length ? FF[FF.length - 1].max : 0)}</span>`}</td><td class="n">${val ? u.rs(val) : vz}</td><td class="l">${nx ? `${barra(v ? nx.max / v * 100 : 100)}até ${u.rs(nx.max)} → ${u.rs(nx.bonus)}` : '<span class="pill ok">faixa máxima</span>'}</td><td>${nx ? 'reduzir ' + u.rs(v - nx.max) : '—'}</td></tr>`; };
+      const trei = d.trei || 0;
+      return satRow + desp('Desperdício · eficiência de base', d.efic, config.eficFaixas, c.eficB) + desp('Desperdício · auditoria de base', d.aud, config.audFaixas, c.audB) +
+        `<tr><td class="l n">Treinamentos</td><td>${trei}</td><td class="l"><span class="pill ${trei ? 'ok' : 'no'}">${u.rs(config.treiVal || 0)} por treinamento comprovado</span></td><td class="n">${c.treiB ? u.rs(c.treiB) : vz}</td><td class="l">—</td><td>—</td></tr>`;
+    },
+    primeiraEtapa: m => mdata[m] ? ['Lançamento do mês', 'Feito no perfil', true] : ['Lançamento do mês', 'Pendente', false],
+    exportar: () => exportCiclo(),
+  };
+}
+document.addEventListener('DOMContentLoaded', () => { if (window.RESUMO) { setTimeout(() => RESUMO.init(resumoAdapterGO()), 400); setTimeout(() => RESUMO.render(), 2500); } });
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'resumo' && window.RESUMO) RESUMO.render(); }));
 </script>
 </body>
 </html>

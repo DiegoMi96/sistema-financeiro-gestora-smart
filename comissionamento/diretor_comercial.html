@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',sans-serif;background:#F5F5F5;color:#1a2332;font-size:13px;line-height:1.5}
-.page{max-width:1600px;margin:0 auto;padding:40px 24px 80px}
+.page{max-width:1600px;margin:0 auto;padding:24px 28px 80px}
 /* Paleta unificada com o resto do Comissionamento (28/10/2026, pedido do
    Diego) — --navy resolve pro verde da marca em vez de azul-marinho
    próprio. --gold fica: é destaque de conquista (Marco atingido), não
@@ -18,8 +18,9 @@ body{font-family:'Inter',sans-serif;background:#F5F5F5;color:#1a2332;font-size:1
    anterior (#166B4A, depois #0b3d2a, nenhum dos dois batia com o tom real). */
 :root{--navy:#1c4d24;--gold:#b8863f;--gold-bg:#fdf6ec;--gold-border:#e8d5b5}
 
-.header{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:18px;border-bottom:3px solid var(--navy);margin-bottom:26px}
-.header-left h1{font-size:24px;font-weight:800;color:var(--navy)}
+.header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.header-left h1{font-size:21px;font-weight:700;color:#111827;letter-spacing:-.4px;line-height:1.2;padding-left:12px;border-left:4px solid #3CB54A}
+.header-left .hsub{font-size:12px;color:#6B7280;margin-top:3px;padding-left:16px}
 
 .tab-nav{display:flex;border-bottom:1px solid #e2e5ea;margin-bottom:28px}
 .tab-btn{background:none;border:none;border-bottom:2.5px solid transparent;margin-bottom:-1px;padding:9px 18px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#99a3b4;cursor:pointer;font-family:'Inter',sans-serif;transition:color .15s}
@@ -125,17 +126,22 @@ tr:last-child td{border-bottom:none}
 <div class="header">
   <div class="header-left">
     <h1>Diretor Comercial</h1>
+    <div class="hsub">Resultado da área comercial pelas regras de comissionamento vigentes</div>
   </div>
 </div>
 
 <div class="tab-nav">
-  <button class="tab-btn active" data-tab="calc">Calculadora Mensal</button>
+  <button class="tab-btn active" data-tab="resumo">Resumo</button>
+  <button class="tab-btn" data-tab="calc">Lançamento do mês</button>
   <button class="tab-btn" data-tab="ciclo">Ciclo &amp; Bonificações</button>
   <button class="tab-btn" data-tab="config">Configurações</button>
 </div>
 
 <!-- ═══ CALCULADORA MENSAL ═══ -->
-<div id="tab-calc" class="tab-panel active">
+<!-- ═══ RESUMO (layout aprovado 09/12/2026; só leitura — resumo_perfil.js) ═══ -->
+<div id="tab-resumo" class="tab-panel active"></div>
+
+<div id="tab-calc" class="tab-panel">
 
   <div class="kpi-grid" id="kpiGrid">
     <div class="kpi"><div class="kpi-label">Volume (Gross Adds)</div><div class="kpi-val" id="k_volume">R$ 0</div><div class="kpi-sub" id="k_volume_sub">—</div></div>
@@ -339,6 +345,7 @@ tr:last-child td{border-bottom:none}
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="resumo_perfil.js?v=1"></script>
 <script>
 // ─── DEFAULTS ────────────────────────────────────────
 // Honorário fixo + verba de apoio — só referência informativa (não entra no
@@ -906,6 +913,50 @@ function addMarcoBase() {
   config.marcosBase.push({ marco: (last?.marco || 0) + 100000, bonus: (last?.bonus || 0) + 1000, pago: false, dataPag: '' });
   buildMarcosBaseConfig(); renderBaseConquistada();
 }
+
+// ─── ABA RESUMO (09/12/2026) — só leitura, mesmas funções de cálculo desta página ───
+function resumoAdapterDC() {
+  const int = v => (Number(v) || 0).toLocaleString('pt-BR');
+  const fx = (faixas, v) => { let m = null; (faixas || []).forEach(f => { if (v >= f.min && (!m || f.min > m.min)) m = f; }); return m; };
+  const px = (faixas, v) => (faixas || []).slice().sort((a, b) => a.min - b.min).find(f => v < f.min) || null;
+  const barra = pct => `<span class="bar"><i style="width:${Math.max(0, Math.min(pct, 100))}%"></i></span>`;
+  return {
+    titulo: 'Diretor Comercial', pessoa: 'Johnny Herbert', bonusCat: 'diretorComercial',
+    meses: () => [...new Set([...Object.keys(mdata), ...Object.keys(DADOS_HIST)])].filter(m => Object.keys(dadosDoMes(m)).length).sort(),
+    comp: m => { const c = calcMonth(dadosDoMes(m)); return [
+      { k: 'vol', nome: 'Volume de vendas', val: c.volumeBonus }, { k: 'cresc', nome: 'Crescimento líquido', val: c.crescBonus },
+      { k: 'hw', nome: 'Hardware', val: c.hwBonus }, { k: 'sat', nome: 'Satisfação', val: c.satBonus },
+      { k: 'news', nome: 'SMART News', val: c.newsBonus }, { k: 'ext', nome: 'Extras do mês', val: extrasDoMes(m) }]; },
+    kpis: (m, pa, u) => { const d = dadosDoMes(m), a = pa ? dadosDoMes(pa) : null, sa = pa ? u.lbl(pa) : '';
+      return [
+        { ic: 'bar', label: 'Volume de vendas', val: int(d.volume), sub: u.variacao(d.volume || 0, a && a.volume, sa) },
+        { ic: 'up', label: 'Crescimento líquido', val: int(d.cresc), sub: d.cancelImp != null ? int(d.cancelImp) + ' cancelamentos' : u.variacao(d.cresc || 0, a && a.cresc, sa) },
+        { ic: 'box', label: 'Equipamentos', val: int(d.hw), sub: 'unidades vendidas' },
+      ]; },
+    metasSub: 'Bateu a faixa, leva o valor — só a maior faixa atingida paga',
+    metas: (m, u) => {
+      const d = dadosDoMes(m), c = calcMonth(d), vz = '<span class="vz">—</span>';
+      const linha = (nome, real, un, faixas, val) => { const f = fx(faixas, real), n = px(faixas, real);
+        return `<tr><td class="l n">${nome}</td><td>${int(real)} ${un}</td><td class="l">${f ? `<span class="pill ok">≥ ${int(f.min)} → ${u.rs(f.bonus)}</span>` : '<span class="pill no">abaixo da 1ª faixa</span>'}</td><td class="n">${val ? u.rs(val) : vz}</td><td class="l">${n ? `${barra(real / n.min * 100)}≥ ${int(n.min)} → ${u.rs(n.bonus)}` : '<span class="pill ok">faixa máxima</span>'}</td><td>${n ? int(n.min - real) + ' ' + un : '—'}</td></tr>`; };
+      const hwFix = (config.faixasHw || []).filter(f => f.tipo === 'fixo').map(f => ({ min: f.min, bonus: f.valor }));
+      const hwUn = (config.faixasHw || []).find(f => f.tipo === 'unidade');
+      const hw = d.hw || 0, fh = fx(hwFix, hw), nh = px(hwFix, hw);
+      const hwRow = `<tr><td class="l n">Hardware</td><td>${int(hw)} unid.</td><td class="l">${fh ? `<span class="pill ok">≥ ${int(fh.min)} → ${u.rs(fh.bonus)}</span>` : (hw ? `<span class="pill ok">${int(hw)} × ${u.rs(hwUn ? hwUn.valor : 0)}</span>` : '<span class="pill no">sem venda</span>')}</td><td class="n">${c.hwBonus ? u.rs(c.hwBonus) : vz}</td><td class="l">${nh ? `${barra(hw / nh.min * 100)}≥ ${int(nh.min)} → ${u.rs(nh.bonus)}` : '<span class="pill ok">faixa máxima</span>'}</td><td>${nh ? int(nh.min - hw) + ' unid.' : '—'}</td></tr>`;
+      const f1s = (config.faixasSat || [])[0];
+      const fs = d.sat != null ? fx(config.faixasSat, d.sat) : null;
+      const satRow = `<tr><td class="l n">Satisfação</td><td>${d.sat != null ? d.sat + '%' : vz}</td><td class="l">${fs ? `<span class="pill ok">≥ ${fs.min}% → ${u.rs(fs.bonus)}</span>` : '<span class="pill no">só em jan/abr/jul/out</span>'}</td><td class="n">${c.satBonus ? u.rs(c.satBonus) : vz}</td><td class="l">${f1s ? `≥ ${f1s.min}% → ${u.rs(f1s.bonus)}` : '—'}</td><td>—</td></tr>`;
+      return linha('Volume de vendas', d.volume || 0, 'linhas', config.faixasVolume, c.volumeBonus) + linha('Crescimento líquido', d.cresc || 0, 'linhas', config.faixasCresc, c.crescBonus) + hwRow + satRow;
+    },
+    primeiraEtapa: m => { const d = mdata[m]; return !d ? ['Importação', 'Pendente', false] : (d.volumeImp != null ? ['Importação', 'Concluída', true] : ['Importação', 'Lançado à mão', true]); },
+    exportar: () => exportCiclo(),
+  };
+}
+document.addEventListener('DOMContentLoaded', () => {
+  // espera o buscarCiclo do init principal (async) antes de montar
+  const tentar = (n) => { if (window.RESUMO) { setTimeout(() => RESUMO.init(resumoAdapterDC()), n); setTimeout(() => RESUMO.render(), 2500); } };
+  tentar(400);
+});
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'resumo' && window.RESUMO) RESUMO.render(); }));
 </script>
 </body>
 </html>
