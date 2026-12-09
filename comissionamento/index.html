@@ -40,7 +40,7 @@ input,select,textarea,button{font-family:inherit}
 input[type=text],input[type=number],input[type=month],input[type=date],select,textarea{background:#F5F5F5;border:1px solid #d4d3ce;border-radius:6px;padding:9px 11px;font-size:13px;color:#1a1a18;outline:none}
 
 .sidebar{
-  width:230px;flex-shrink:0;
+  width:232px;flex-shrink:0;
   background:#fff;color:#1a1a18;
   border-right:1px solid #d4d3ce;
   display:flex;flex-direction:column;
@@ -70,7 +70,7 @@ input[type=text],input[type=number],input[type=month],input[type=date],select,te
 .sidebar.collapsed .sidebar-header.logo-loaded .brand-logo-crop{display:none}
 .sidebar.collapsed .sidebar-header.logo-loaded .brand-logo-mini{display:block}
 .sidebar.collapsed .nav-label{display:none}
-.sidebar.collapsed .profile-btn{justify-content:center;padding:10px 0}
+.sidebar.collapsed .profile-btn{justify-content:center;padding:6px 0}
 .sidebar.collapsed .pb-label{display:none}
 .sidebar.collapsed #btnTrocarModulo{justify-content:center!important;padding:8px 0!important}
 .sidebar.collapsed .acct-card{justify-content:center!important;background:transparent!important;padding:8px 0!important}
@@ -89,21 +89,22 @@ input[type=text],input[type=number],input[type=month],input[type=date],select,te
 .brand-logo-mini{display:none;width:32px;height:32px;object-fit:contain}
 .sidebar-header.logo-loaded .brand-logo-crop{display:block}
 
-.sidebar-nav{padding:14px 10px;flex:1}
+.sidebar-nav{padding:12px 6px;flex:1}
 .profile-btn{
   width:100%;background:none;border:none;
-  padding:10px 14px;margin-bottom:1px;
-  font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;
+  padding:5px 8px;margin-bottom:2px;
+  font-family:'Inter',sans-serif;font-size:12.5px;font-weight:400;line-height:1.25;
   color:#4a5868;cursor:pointer;
   border-radius:7px;
   text-align:left;
   display:flex;align-items:center;gap:9px;
   transition:background .15s,color .15s,border-color .15s;
-  border-left:2px solid transparent;
+  border-left:3px solid transparent;
 }
-.profile-btn svg{flex-shrink:0}
-.profile-btn:hover:not(.active){background:#f5f4f0;color:#1a1a18}
-.profile-btn.active{background:#eaf5f0;color:#1c4d24;border-left-color:#1E9B6B;font-weight:600}
+.profile-btn svg{flex-shrink:0;box-sizing:content-box;padding:5px;border-radius:7px;background:#F1F3F5}
+.profile-btn.active svg{background:rgba(60,181,74,.16)}
+.profile-btn:hover:not(.active){background:#F3F4F6;color:#1a1a18}
+.profile-btn.active{background:rgba(60,181,74,.12);color:#3CB54A;border-left-color:#3CB54A;font-weight:600}
 .profile-btn.disabled{opacity:.4;cursor:default}
 .profile-btn.disabled:hover{background:none;color:#9a9a95}
 .cad-chevron{font-size:11px;opacity:.75}
@@ -214,8 +215,13 @@ input[type=text],input[type=number],input[type=month],input[type=date],select,te
 
 
 
-.nav-sep{height:1px;background:#eeede8;margin:10px 4px}
-.nav-label{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6f6e69;padding:8px 12px 6px}
+.nav-sep{height:1px;background:#E5E9ED;margin:10px 10px}
+/* Menu em seções — mesmo padrão do Faturamento (09/12/2026) */
+.nav-sec{margin-bottom:10px}
+.nav-sec + .nav-sec{border-top:1px solid #E5E9ED;padding-top:10px}
+.nav-sec.vazia{display:none}
+.nav-label{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4B5563;padding:2px 10px 6px}
+.nav-label::before{content:'';width:3px;height:12px;border-radius:2px;background:#3CB54A;flex-shrink:0}
 
 .main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
 .frame-area{flex:1;position:relative;overflow:hidden}
@@ -675,10 +681,10 @@ iframe.active{display:block}
   .sidebar.open.collapsed .sidebar-header{justify-content:flex-start;padding:16px}
   .sidebar.open.collapsed .sidebar-header.logo-loaded .brand-logo-crop{display:block}
   .sidebar.open.collapsed .sidebar-header.logo-loaded .brand-logo-mini{display:none}
-  .sidebar.open.collapsed .nav-label,
+  .sidebar.open.collapsed .nav-label{display:flex}
   .sidebar.open.collapsed .pb-label,
   .sidebar.open.collapsed .acct-text{display:block}
-  .sidebar.open.collapsed .profile-btn{justify-content:flex-start;padding:9px 14px}
+  .sidebar.open.collapsed .profile-btn{justify-content:flex-start;padding:5px 8px}
   .sidebar.open.collapsed #btnTrocarModulo{justify-content:flex-start!important;padding:7px 10px!important}
   .sidebar.open.collapsed .acct-card{justify-content:flex-start!important;background:#f5f4f0!important;padding:8px!important}
   .sidebar.open.collapsed #btnSairConta{justify-content:flex-start!important;padding:6px 10px!important}
@@ -734,61 +740,66 @@ iframe.active{display:block}
   </script>
 
   <div class="sidebar-nav" id="profileNav">
-    <div class="nav-label">Visão geral</div>
-    <button class="profile-btn active" data-p="consolidado" title="Visão Consolidada">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6"/></svg>
-      <span class="pb-label">Visão Consolidada</span>
-    </button>
-    <button class="profile-btn" data-p="executivo" title="Visão do Executivo">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-      <span class="pb-label">Visão do Executivo</span>
-    </button>
-    <div class="nav-sep"></div>
-    <div class="nav-label">Perfis</div>
-    <button class="profile-btn" data-p="vendedor" title="Vendedor">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span class="pb-label">Vendedor</span>
-    </button>
-    <button class="profile-btn" data-p="dealer" title="Dealer">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
-      <span class="pb-label">Dealer</span>
-    </button>
-    <button class="profile-btn" data-p="indicadores" title="Indicador">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-      <span class="pb-label">Indicador</span>
-    </button>
-    <button class="profile-btn" data-p="projeto_especial" title="Projeto Especial">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      <span class="pb-label">Projeto Especial</span>
-    </button>
-    <button class="profile-btn" data-p="gestor_operacoes" title="Gestor de Operações">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.591 1.07c1.527-.88 3.293.886 2.414 2.414a1.724 1.724 0 001.066 2.59c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.59c.879 1.529-.887 3.295-2.415 2.415a1.724 1.724 0 00-2.59 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.59-1.066c-1.529.88-3.295-.886-2.415-2.415a1.724 1.724 0 00-1.066-2.59c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.59c-.88-1.528.886-3.294 2.415-2.414a1.724 1.724 0 002.59-1.07z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-      <span class="pb-label">Gestor de Operações</span>
-    </button>
-    <button class="profile-btn" data-p="diretor_comercial" title="Diretor Comercial">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-      <span class="pb-label">Diretor Comercial</span>
-    </button>
-    <button class="profile-btn" data-p="diretor_adm" title="Diretor Administrativo">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/></svg>
-      <span class="pb-label">Diretor Administrativo</span>
-    </button>
-    <div class="nav-sep"></div>
-    <div class="nav-label">Cadastros</div>
-    <button class="profile-btn" data-p="cadastro" title="Cadastro de Parceiros">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-      <span class="pb-label">Cadastro de Parceiros</span>
-    </button>
-    <button class="profile-btn" data-p="importar" title="Importar">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <span class="pb-label">Importar</span>
-    </button>
-    <div class="nav-sep"></div>
-    <div class="nav-label">Relatórios</div>
-    <button class="profile-btn" data-p="relatorios" title="Relatórios">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6M9 13h6M9 17h6M9 9h1"/></svg>
-      <span class="pb-label">Relatórios</span>
-    </button>
+    <div class="nav-sec">
+      <div class="nav-label">Visão geral</div>
+      <button class="profile-btn active" data-p="consolidado" title="Visão Consolidada">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        <span class="pb-label">Visão Consolidada</span>
+      </button>
+      <button class="profile-btn" data-p="executivo" title="Visão do Executivo">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        <span class="pb-label">Visão do Executivo</span>
+      </button>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-label">Perfis</div>
+      <button class="profile-btn" data-p="vendedor" title="Vendedor">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="pb-label">Vendedor</span>
+      </button>
+      <button class="profile-btn" data-p="dealer" title="Dealer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+        <span class="pb-label">Dealer</span>
+      </button>
+      <button class="profile-btn" data-p="indicadores" title="Indicador">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+        <span class="pb-label">Indicador</span>
+      </button>
+      <button class="profile-btn" data-p="projeto_especial" title="Projeto Especial">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span class="pb-label">Projeto Especial</span>
+      </button>
+      <button class="profile-btn" data-p="gestor_operacoes" title="Gestor de Operações">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.591 1.07c1.527-.88 3.293.886 2.414 2.414a1.724 1.724 0 001.066 2.59c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.59c.879 1.529-.887 3.295-2.415 2.415a1.724 1.724 0 00-2.59 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.59-1.066c-1.529.88-3.295-.886-2.415-2.415a1.724 1.724 0 00-1.066-2.59c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.59c-.88-1.528.886-3.294 2.415-2.414a1.724 1.724 0 002.59-1.07z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="pb-label">Gestor de Operações</span>
+      </button>
+      <button class="profile-btn" data-p="diretor_comercial" title="Diretor Comercial">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <span class="pb-label">Diretor Comercial</span>
+      </button>
+      <button class="profile-btn" data-p="diretor_adm" title="Diretor Administrativo">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/></svg>
+        <span class="pb-label">Diretor Administrativo</span>
+      </button>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-label">Fechamento</div>
+      <button class="profile-btn" data-p="importar" title="Importar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span class="pb-label">Importar</span>
+      </button>
+      <button class="profile-btn" data-p="relatorios" title="Relatórios">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6M9 13h6M9 17h6M9 9h1"/></svg>
+        <span class="pb-label">Relatórios</span>
+      </button>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-label">Cadastros</div>
+      <button class="profile-btn" data-p="cadastro" title="Cadastro de Parceiros">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        <span class="pb-label">Cadastro de Parceiros</span>
+      </button>
+    </div>
   </div>
 
   <div style="padding:10px 8px 0">
@@ -1598,6 +1609,9 @@ const CONS_ZERO = { total: 0, hasData: false, bonusExtra: 0, simcard: 0, bonific
 function aplicarPermissoesPaineis() {
   document.querySelectorAll('.profile-btn[data-p]').forEach(b => {
     if (!podeVerPainel(b.dataset.p)) b.style.display = 'none';
+  });
+  document.querySelectorAll('.nav-sec').forEach(sec => {
+    sec.classList.toggle('vazia', ![...sec.querySelectorAll('.profile-btn')].some(b => b.style.display !== 'none'));
   });
 }
 
