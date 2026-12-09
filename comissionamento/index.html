@@ -1169,7 +1169,7 @@ iframe.active{display:block}
     <iframe id="frame-projeto_especial" src="projeto_especial.html?b=47" title="Projeto Especial"></iframe>
     <iframe id="frame-gestor_operacoes" src="gestor_operacoes.html?b=39" title="Gestor de Operações"></iframe>
     <iframe id="frame-diretor_adm" src="diretor_adm.html?b=43" title="Diretor Administrativo"></iframe>
-    <iframe id="frame-diretor_comercial" src="diretor_comercial.html?b=42" title="Diretor Comercial"></iframe>
+    <iframe id="frame-diretor_comercial" src="diretor_comercial.html?b=43" title="Diretor Comercial"></iframe>
   </div>
 </div>
 
@@ -4253,6 +4253,7 @@ function impAplicarDiretorComercial(mes, patch) {
   const d = { ...(dc[mes] || {}) };
   if (patch.volume !== undefined) { d.volumeImp = patch.volume; d.volume = patch.volume; }
   if (patch.cancel !== undefined) { d.cancelImp = patch.cancel; }
+  if (patch.hw !== undefined) { d.hwImp = patch.hw; d.hw = patch.hw; }
   if (d.volumeImp != null && d.cancelImp != null) d.cresc = d.volumeImp - d.cancelImp;
   dc[mes] = d;
   LS_set('dc1_m', dc);
@@ -4266,6 +4267,7 @@ function impDcLinhas(d) {
   if (d.cancelImp != null) rows.push(['Cancelamentos', n(d.cancelImp) + ' linha(s)']);
   if (d.volumeImp != null && d.cancelImp != null) rows.push(['Crescimento líquido (volume − cancelamentos)', n(d.cresc) + ' linha(s)']);
   else rows.push(['Crescimento líquido', 'aguardando ' + (d.volumeImp == null ? 'a planilha de Vendas' : 'a planilha de Cancelamentos')]);
+  if (d.hwImp != null) rows.push(['Equipamentos (hardware) vendidos', n(d.hwImp) + ' unidade(s)']);
   return rows;
 }
 
@@ -4371,8 +4373,17 @@ function impProcessarPedidos() {
   // indicadores, dealers, projetos e demais), mesma regra de filtro do Vendedor —
   // fora hardware (Tipo != simcard), cancelados, golpe e base inativa.
   let dcVolume = 0;
+  // Diretor Comercial: Equipamentos (hardware) vendidos = soma da Quantidade das
+  // linhas com Tipo "hardware" (pedido do Diego, 09/12/2026). Mesmos cortes do
+  // volume: fora cancelados, golpe e base inativa.
+  let dcHw = 0;
 
   impRows.pedidos.forEach(r => {
+    if (norm(r['Tipo']) === 'hardware') {
+      const nomeHw = norm(r['Vendedor']);
+      if (norm(r['Status']) !== 'cancelado' && nomeHw !== 'golpe' && nomeHw !== 'base inativa') dcHw += Number(r['Quantidade']) || 0;
+      return;
+    }
     if (norm(r['Tipo']) !== 'simcard') return;
     if (norm(r['Status']) === 'cancelado') return;
     const nome = norm(r['Vendedor']);
@@ -4445,7 +4456,7 @@ function impProcessarPedidos() {
   const pedidosHeadersLimpos = impLimparColunasVazias(pedidosHeaders, rawPorVendedor);
   Object.keys(porVendedor).forEach(vid => vendFrame?.impSetRaw?.(vid, mes, 'pedidos', pedidosHeadersLimpos, rawPorVendedor[vid] || []));
 
-  const dcRes = impAplicarDiretorComercial(mes, { volume: dcVolume });
+  const dcRes = impAplicarDiretorComercial(mes, { volume: dcVolume, hw: dcHw });
 
   const regrasResultado = regraRecalcularTodas(mes);
 

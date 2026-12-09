@@ -557,10 +557,10 @@ function carregarMes() {
   document.getElementById('i_sat').value = d.sat ?? '';
   document.getElementById('i_news').checked = !!d.news;
   const info = document.getElementById('dc_imp_info');
-  if (d.volumeImp != null || d.cancelImp != null) {
+  if (d.volumeImp != null || d.cancelImp != null || d.hwImp != null) {
     const n = v => (v == null ? '—' : Number(v).toLocaleString('pt-BR'));
     info.style.display = '';
-    info.innerHTML = `<strong>Vindo do Importar:</strong> volume de vendas ${n(d.volumeImp)} (sem hardware e cancelados) · cancelamentos ${n(d.cancelImp)} · crescimento líquido = volume − cancelamentos = ${d.volumeImp != null && d.cancelImp != null ? n(d.volumeImp - d.cancelImp) : '—'}`;
+    info.innerHTML = `<strong>Vindo do Importar:</strong> volume de vendas ${n(d.volumeImp)} (sem hardware e cancelados) · cancelamentos ${n(d.cancelImp)} · crescimento líquido = volume − cancelamentos = ${d.volumeImp != null && d.cancelImp != null ? n(d.volumeImp - d.cancelImp) : '—'} · equipamentos (hardware) ${n(d.hwImp)}`;
   } else {
     info.style.display = 'none';
   }
