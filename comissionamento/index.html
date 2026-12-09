@@ -1078,7 +1078,7 @@ iframe.active{display:block}
           </div>
           <div class="imp-how">
             <p class="imp-how-t">Como funciona?</p>
-            <p class="imp-how-s">Sempre o mês do <strong>pagamento/ciclo que está fechando</strong> (ex.: se é o comissionamento de Setembro, selecione Setembro aqui) — nunca o mês da planilha em si. O sistema já desconta os meses de defasagem sozinho pra achar a "Data de ativação" certa (ex.: ativação considera 2 meses antes deste campo); selecionar um mês adiantado "pra compensar" faz o desconto dobrar e erra a conta.</p>
+            <p class="imp-how-s">Sempre o mês do <strong>pagamento/ciclo que está fechando</strong> (ex.: se é o comissionamento de Setembro, selecione Setembro aqui) — nunca o mês da planilha em si. O sistema já desconta os meses de defasagem sozinho pra achar a "Data de ativação" certa (ex.: ativação considera 2 meses antes deste campo; a partir do comissionamento de janeiro/2027, a janela do ciclo: do dia 20 de 3 meses antes ao dia 19 de 2 meses antes — jan/2027 = 20/10 a 19/11); selecionar um mês adiantado "pra compensar" faz o desconto dobrar e erra a conta.</p>
           </div>
         </div>
         <div class="imp-box imp-aprov" id="cons_aprov_box">
@@ -1245,7 +1245,7 @@ iframe.active{display:block}
     <iframe id="frame-vendedor" src="vendedor.html?b=53" title="Vendedor"></iframe>
     <iframe id="frame-dealer" src="dealer.html?b=39" title="Dealer"></iframe>
     <iframe id="frame-indicadores" src="indicadores.html?b=29" title="Indicador"></iframe>
-    <iframe id="frame-projeto_especial" src="projeto_especial.html?b=47" title="Projeto Especial"></iframe>
+    <iframe id="frame-projeto_especial" src="projeto_especial.html?b=48" title="Projeto Especial"></iframe>
     <iframe id="frame-gestor_operacoes" src="gestor_operacoes.html?b=39" title="Gestor de Operações"></iframe>
     <iframe id="frame-diretor_adm" src="diretor_adm.html?b=43" title="Diretor Administrativo"></iframe>
     <iframe id="frame-diretor_comercial" src="diretor_comercial.html?b=43" title="Diretor Comercial"></iframe>
@@ -4148,6 +4148,37 @@ const impMesRefAtivacao = mes => {
   const d = new Date(y, m - 3, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
+// Janela da ativação alinhada ao ciclo de faturamento (pedido do Diego,
+// 09/12/2026). O Inventário passou a vir cortado no fim do ciclo (dia 19) e o
+// mês-calendário deixava de fora, todo mês, as ativações do dia 20 ao fim do
+// mês (achado no Império: dez/2026 só tinha ativação até 19/10). A partir do
+// comissionamento de ATIV_JANELA_DESDE, o mês M conta as ativações de
+// 20/(M-3) a 19/(M-2), inclusive — ex.: jan/2027 = 20/10/2026 a 19/11/2026
+// (recupera os dias 20–31/10 que ficaram de fora em dez/2026). Meses
+// anteriores continuam no mês-calendário (M-2), sem mudar nada do que já foi
+// calculado/aprovado. Cada ativação cai numa janela só: nada é pago duas vezes.
+const ATIV_JANELA_DESDE = '2027-01';
+const impDataISO = d => {
+  if (d instanceof Date && !isNaN(d)) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (typeof d === 'string') {
+    const p = d.trim().split(' ')[0].split('/');
+    if (p.length === 3 && p[2].length === 4) return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+  }
+  return null;
+};
+const impJanelaAtivacao = mes => {
+  if (mes < ATIV_JANELA_DESDE) return null; // mês-calendário (regra antiga)
+  const [y, m] = mes.split('-').map(Number);
+  const ini = new Date(y, m - 4, 20), fim = new Date(y, m - 3, 19);
+  return { ini: impDataISO(ini), fim: impDataISO(fim) };
+};
+// true se a "Data de ativação" da linha conta para o comissionamento de `mes`.
+const impAtivacaoNaRef = (dataAtivacao, mes) => {
+  const j = impJanelaAtivacao(mes);
+  if (!j) return impDateToMonth(dataAtivacao) === impMesRefAtivacao(mes);
+  const iso = impDataISO(dataAtivacao);
+  return !!iso && iso >= j.ini && iso <= j.fim;
+};
 const impMesSeguinte = mes => {
   const [y, m] = mes.split('-').map(Number);
   const d = new Date(y, m, 1);
@@ -4970,7 +5001,6 @@ async function impProcessarInventario() {
   // Comissionamento de "mes" (ex.: Setembro) considera ativação de 2 meses
   // antes (ex.: Julho) — confirmado com o Diego. Vale pra Vendedor/Indicador/
   // Dealer, os 3 únicos lugares que filtram por "Data de ativação".
-  const mesRefAtiv = impMesRefAtivacao(mes);
   fontesDealerResetCampo(mes, 'somaAtivacao'); // zera antes de reprocessar — não soma em cima do que já tinha
   fontesDealerResetCampo(mes, 'contagemAtivadas');
 
@@ -5014,14 +5044,14 @@ async function impProcessarInventario() {
     const ent = idx[nn];
     if (!ent) { naoIdentificados[nomeResp] = (naoIdentificados[nomeResp] || 0) + 1; return; }
 
-    const mesAtivacao = impDateToMonth(r['Data de ativação']);
+    const naRefAtiv = impAtivacaoNaRef(r['Data de ativação'], mes);
     const mensalidade = Number(r['Mensalidade']) || 0;
     const opEsp = r['Operadora específica'], opGeral = r['Operadora'];
 
     if (ent.tipo === 'vendedor') {
       // Ativação do Vendedor: soma do "Preço de ativação" das linhas ativadas
       // no mês de referência menos 2 (Volume continua vindo do passo 1/Pedidos).
-      if (mesAtivacao === mesRefAtiv) {
+      if (naRefAtiv) {
         const precoAtivacao = Number(r['Preço de ativação']) || 0;
         vendedorAtv[ent.id] = (vendedorAtv[ent.id] || 0) + precoAtivacao;
         // Linhas ativadas no mês de referência — alimenta a aba "Simcard" do
@@ -5031,7 +5061,7 @@ async function impProcessarInventario() {
         (vendRaw[ent.id] = vendRaw[ent.id] || []).push(asRow(r));
       }
     } else if (ent.tipo === 'indicador') {
-      if (mesAtivacao === mesRefAtiv) {
+      if (naRefAtiv) {
         indAgg[ent.id] = (indAgg[ent.id] || 0) + 1;
         (indRaw[ent.id] = indRaw[ent.id] || []).push(asRow(r));
       }
@@ -5040,7 +5070,7 @@ async function impProcessarInventario() {
       // contagem de linhas ativadas no mês de referência menos 2) — usadas
       // pelo motor de regras pra quem tiver uma regra customizada salva (ver
       // "Regras de Comissão").
-      if (mesAtivacao === mesRefAtiv) {
+      if (naRefAtiv) {
         fontesDealerAcumular(ent.id, mes, 'somaAtivacao', Number(r['Preço de ativação']) || 0);
         fontesDealerAcumular(ent.id, mes, 'contagemAtivadas', 1);
         // Linhas ativadas no mês de referência — alimenta a aba "Simcard"/
@@ -5058,7 +5088,7 @@ async function impProcessarInventario() {
       if (preco == null) semPrecoDealer[opEsp || opGeral || '(sem operadora)'] = (semPrecoDealer[opEsp || opGeral || '(sem operadora)'] || 0) + 1;
       if (!dealerAgg[ent.id]) dealerAgg[ent.id] = { margin: 0, novas: 0 };
       dealerAgg[ent.id].margin += mensalidade - (preco || 0);
-      if (mesAtivacao === mesRefAtiv) dealerAgg[ent.id].novas += 1;
+      if (naRefAtiv) dealerAgg[ent.id].novas += 1;
     } else if (ent.tipo === 'projeto') {
       // "Linhas em base": total de linhas faturadas no mês, contando todas as
       // linhas da entidade — independente de ter preço de operadora mapeado.
@@ -5091,7 +5121,7 @@ async function impProcessarInventario() {
       // ativadas no mês de referência (mesma defasagem de 2 meses dos outros
       // perfis) — o percentual próprio de cada projeto é aplicado depois do
       // loop, na hora de gravar em dp1_m.
-      if (mesAtivacao === mesRefAtiv) {
+      if (naRefAtiv) {
         projAtivacaoAgg[ent.id] = (projAtivacaoAgg[ent.id] || 0) + (Number(r['Preço de ativação']) || 0);
       }
       (projRaw[ent.id] = projRaw[ent.id] || []).push(asRow(r));
