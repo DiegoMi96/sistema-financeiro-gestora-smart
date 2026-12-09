@@ -698,24 +698,12 @@ function peMesRefAtivacao(mes){
   const d=new Date(y,m-3,1);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 }
-// Mesma janela do motor (index.html, impAtivacaoNaRef): a partir de jan/2027 o
-// mês M conta ativações de 20/(M-3) a 19/(M-2); antes, o mês-calendário M-2.
-const PE_ATIV_JANELA_DESDE='2027-01';
-function peAtivacaoNaRef(dataAtivacao,mes){
-  const d=peParseData(typeof dataAtivacao==='string'?dataAtivacao.trim().split(' ')[0]:dataAtivacao);
-  if(!(d instanceof Date)||isNaN(d))return false;
-  if(mes<PE_ATIV_JANELA_DESDE)return peDateToMonth(d)===peMesRefAtivacao(mes);
-  const[y,m]=mes.split('-').map(Number);
-  const ini=new Date(y,m-4,20),fim=new Date(y,m-3,19);
-  const dd=new Date(d.getFullYear(),d.getMonth(),d.getDate());
-  return dd>=ini&&dd<=fim;
-}
 // Recalcula, pra cada linha bruta do Inventário, as mesmas 5 colunas que a
 // planilha real do Johnny mostra (% Ativação/Valor Base/Comissão At/Comissão
 // Mensalidade/Comissão total) — o sistema só guarda o total agregado do mês,
 // então o detalhe por linha é recalculado aqui em cima do dado bruto, com a
 // mesma fórmula do motor (impProcessarInventario, index.html).
-function peLinhaExtra(headers,row,proj,pp,mes){
+function peLinhaExtra(headers,row,proj,pp,mesRefAtiv){
   const get=nome=>{const i=headers.indexOf(nome);return i>=0?row[i]:undefined;};
   const mensalidade=Number(get('Mensalidade'))||0;
   const opEsp=get('Operadora específica'),opGeral=get('Operadora');
@@ -727,8 +715,9 @@ function peLinhaExtra(headers,row,proj,pp,mes){
   // Mensalidade (margem 0) — mesma regra do motor em index.html.
   if(valorBase!=null&&(mensalidade-valorBase)>5)valorBase=mensalidade;
   const precoAtivacao=Number(get('Preço de ativação'))||0;
+  const mesLinha=peDateToMonth(peParseData(dataAtivacao));
   const taxaAtivacao=proj.taxaAtivacao||0,taxaMargem=proj.taxaMargem||0;
-  const comissaoAt=peAtivacaoNaRef(dataAtivacao,mes)?+((precoAtivacao*taxaAtivacao).toFixed(2)):0;
+  const comissaoAt=(mesLinha===mesRefAtiv)?+((precoAtivacao*taxaAtivacao).toFixed(2)):0;
   const comissaoMensalidade=valorBase!=null?+(Math.max(0,mensalidade-valorBase)*taxaMargem).toFixed(2):0;
   return [
     (taxaAtivacao*100).toFixed(0)+'%',
@@ -807,10 +796,11 @@ async function exportEntity(id,mes,retornarBlob){
 
   if(raw.rows&&raw.rows.length){
     const pp=projetosPrecos[id]||{};
+    const mesRefAtiv=peMesRefAtivacao(mes);
     const extraHeaders=['% Ativação','Valor Base','Comissão At','Comissão Mensalidade','Comissão total'];
     const wsSimcard=wb.addWorksheet('Simcard');
     wsSimcard.addRow([...raw.headers,...extraHeaders]);
-    raw.rows.forEach(row=>wsSimcard.addRow([...row,...peLinhaExtra(raw.headers,row,entity,pp,mes)]));
+    raw.rows.forEach(row=>wsSimcard.addRow([...row,...peLinhaExtra(raw.headers,row,entity,pp,mesRefAtiv)]));
     wsSimcard.getRow(1).eachCell(cell=>{cell.font=PE_HEADER_STYLE.font;cell.fill=PE_HEADER_STYLE.fill;});
     wsSimcard.autoFilter={from:{row:1,column:1},to:{row:raw.rows.length+1,column:raw.headers.length+extraHeaders.length}};
   }
