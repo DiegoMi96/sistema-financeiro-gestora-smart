@@ -19,12 +19,13 @@
 (function () {
   const css = `
 #tab-resumo{--rv:#3CB54A;--rvm:#1c4d24;--rb:#E5E7EB;--rm:#6B7280}
-#tab-resumo .rs-top{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:14px}
-#tab-resumo .rs-mes{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--rb);border-radius:10px;padding:7px 12px;cursor:pointer}
-#tab-resumo .rs-mes small{display:block;font-size:10px;color:var(--rm)}
-#tab-resumo .rs-mes input{border:none;background:transparent;padding:0;font-size:13px;font-weight:600;width:auto;outline:none}
-#tab-resumo .rs-exp{display:flex;align-items:center;gap:6px;border:1px solid var(--rb);background:#fff;border-radius:10px;padding:10px 14px;font-size:12.5px;font-weight:600;color:var(--rvm);cursor:pointer;font-family:'Inter',sans-serif}
-#tab-resumo .rs-exp:hover{background:#F3F4F6}
+.header{align-items:center!important}
+.rs-top{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.rs-mes{--rb:#E5E7EB;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--rb);border-radius:10px;padding:7px 12px;cursor:pointer}
+.rs-mes small{display:block;font-size:10px;color:#6B7280}
+.rs-mes input{border:none;background:transparent;padding:0;font-size:13px;font-weight:600;width:auto;outline:none}
+.rs-exp{--rb:#E5E7EB;--rvm:#1c4d24;display:flex;align-items:center;gap:6px;border:1px solid var(--rb);background:#fff;border-radius:10px;padding:10px 14px;font-size:12.5px;font-weight:600;color:var(--rvm);cursor:pointer;font-family:'Inter',sans-serif}
+.rs-exp:hover{background:#F3F4F6}
 #tab-resumo .rs-card{background:#fff;border:1px solid var(--rb);border-radius:14px}
 #tab-resumo .rs-kpis{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 #tab-resumo .rs-kpi{padding:16px;display:flex;gap:12px;align-items:center;min-width:0}
@@ -141,9 +142,6 @@
 
     document.getElementById('rs_metas').innerHTML = A.metas(m, { rs, br, p1 });
 
-    const cel = v => v ? `<td>${rs(v)}</td>` : '<td class="vz">—</td>';
-    document.getElementById('rs_det_head').innerHTML = '<th class="l">Comissionado</th>' + c.itens.map(it => `<th>${it.nome}</th>`).join('') + '<th>Total</th>';
-    document.getElementById('rs_det').innerHTML = `<tr><td class="l n">${A.pessoa}</td>${c.itens.map(it => cel(it.val)).join('')}<td class="n" style="color:#1c4d24">${rs(c.total)}</td></tr>`;
 
     const ap = lsGet('aprovacoes_mes', {})[m];
     const aprov = !!(ap && ap.aprovado), aprovEm = aprov ? String(ap.aprovadoEm || '').split(',')[0] : '';
@@ -206,13 +204,18 @@
     <table><thead><tr><th class="l">Indicador</th><th>Realizado</th><th class="l">Faixa atingida</th><th>Comissão</th><th class="l">Próxima faixa</th><th>Falta</th></tr></thead><tbody id="rs_metas"></tbody></table>
   </section>
   <section class="rs-card rs-box">
-    <h3>Detalhamento do mês</h3><div class="s">Mesma composição usada na Visão Consolidada</div>
-    <div style="overflow-x:auto"><table><thead><tr id="rs_det_head"></tr></thead><tbody id="rs_det"></tbody></table></div>
-  </section>
-  <section class="rs-card rs-box">
     <h3>Status do fechamento</h3><div class="s" id="rs_st_sub"></div>
     <div class="steps" id="rs_steps"></div>
   </section>`;
+    // Filtro do mês + Exportar vão para a linha do título (mesmo lugar da Visão Consolidada)
+    // e só aparecem com a aba Resumo aberta (as outras abas têm o próprio seletor de mês).
+    const top = el.querySelector('.rs-top'), hdr = document.querySelector('.header');
+    if (top && hdr) {
+      hdr.appendChild(top);
+      const sync = () => { top.style.display = el.classList.contains('active') ? '' : 'none'; };
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTimeout(sync, 0)));
+      sync();
+    }
     const meses = A.meses().slice().sort();
     const agora = new Date(), mAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
     document.getElementById('rs_mes').value = meses.includes(mAtual) ? mAtual : (meses[meses.length - 1] || mAtual);
