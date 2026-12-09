@@ -304,12 +304,14 @@ def gravar_estado(data: EstadoIn, db: Session = Depends(get_db), user=Depends(ge
 # problema, então o Importar manda o arquivo pra cá quando a leitura local
 # falhar, em vez de depender do Diego converter pra CSV toda vez.
 @router.post("/parse-planilha")
-async def parse_planilha(arquivo: UploadFile = File(...), db: Session = Depends(get_db), user=Depends(get_current_user)):
+def parse_planilha(arquivo: UploadFile = File(...), db: Session = Depends(get_db), user=Depends(get_current_user)):
+    # `def` (não `async def`) de propósito — 09/12/2026: a leitura de um Inventário grande leva ~5 min e,
+    # dentro de `async def`, travava o worker inteiro (as outras telas atendidas por ele ficavam paradas).
+    # Assim roda numa thread separada. Leitura continua linha a linha (openpyxl read_only, memória baixa).
     if not _pode(user, db, ["importar"]):
         _negar()
-    conteudo = await arquivo.read()
     try:
-        wb = openpyxl.load_workbook(BytesIO(conteudo), read_only=True, data_only=True)
+        wb = openpyxl.load_workbook(arquivo.file, read_only=True, data_only=True)
         ws = wb[wb.sheetnames[0]]
         linhas_iter = ws.iter_rows(values_only=True)
         header = [str(h) if h is not None else "" for h in next(linhas_iter)]
