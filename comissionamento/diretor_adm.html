@@ -8,13 +8,14 @@
      na aba Relatórios do shell, onde isso derrubava o "Baixar selecionados"
      inteiro no meio do laço (exceção não tratada). -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="resumo_perfil.js?v=4"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Comissão Diretor Administrativo · Gestora Smart</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',sans-serif;background:#F5F5F5;color:#1a2332;font-size:13px;line-height:1.5}
-.page{max-width:1600px;margin:0 auto;padding:40px 24px 80px}
+.page{max-width:1600px;margin:0 auto;padding:24px 28px 80px}
 /* Paleta unificada com o resto do Comissionamento (28/10/2026, pedido do
    Diego) — --navy resolve pro verde da marca em vez de azul-marinho
    próprio. --gold fica: é destaque de conquista (Marco atingido), não
@@ -25,8 +26,24 @@ body{font-family:'Inter',sans-serif;background:#F5F5F5;color:#1a2332;font-size:1
 :root{--navy:#1c4d24;--gold:#b8863f;--gold-bg:#fdf6ec;--gold-border:#e8d5b5}
 
 /* HEADER */
-.header{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:18px;border-bottom:3px solid var(--navy);margin-bottom:26px}
-.header-left h1{font-size:24px;font-weight:800;color:var(--navy)}
+.header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.header-left h1{font-size:21px;font-weight:700;color:#111827;letter-spacing:-.4px;line-height:1.2;padding-left:12px;border-left:4px solid #3CB54A}
+.header-left .hsub{font-size:12px;color:#6B7280;margin-top:3px;padding-left:16px}
+/* Card do Cofre dentro da aba "Comissão do mês" (10/12/2026) — mesmo visual dos cards novos */
+#tab-resumo .rs-cofre{padding:18px 20px;margin-bottom:14px;border-top:1px solid #E5E7EB}
+#tab-resumo .rs-cofre .cf-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+#tab-resumo .rs-cofre h3{font-size:15px;font-weight:700;color:#111827}
+#tab-resumo .rs-cofre .cf-sub{font-size:12px;color:#6B7280;margin:2px 0 14px}
+#tab-resumo .rs-cofre .cf-saldo{display:flex;align-items:center;gap:10px}
+#tab-resumo .rs-cofre .cf-saldo label{font-size:12px;font-weight:600;color:#374151;margin:0;text-transform:none;letter-spacing:0}
+#tab-resumo .rs-cofre .cf-saldo .irow{width:190px}
+#tab-resumo .rs-cofre .cf-saldo input{height:38px;border-radius:10px;font-weight:600}
+#tab-resumo .rs-cofre .marco-row{border-radius:10px;border-color:#E5E7EB;padding:12px 16px}
+#tab-resumo .rs-cofre .marco-row.pago{background:#F6FAF6;border-color:#CFE6D2}
+#tab-resumo .rs-cofre .marco-nome{color:#111827;font-size:12.5px}
+#tab-resumo .rs-cofre .marco-row.pago .marco-val{color:#1c4d24!important}
+#tab-resumo .rs-cofre .pbar-wrap{border-radius:999px}
+#tab-resumo .rs-cofre .pbar-fill{border-radius:999px}
 
 /* TABS */
 .tab-nav{display:flex;border-bottom:1px solid #e2e5ea;margin-bottom:28px}
@@ -152,17 +169,22 @@ tr.total-row td{font-weight:700;background:#eef1f6;border-top:1px solid #d1d7e0;
 <div class="header">
   <div class="header-left">
     <h1>Diretor Administrativo</h1>
+    <div class="hsub">Resultado da área administrativa pelas regras de comissionamento vigentes</div>
   </div>
 </div>
 
 <div class="tab-nav">
-  <button class="tab-btn active" data-tab="calc">Calculadora Mensal</button>
+  <button class="tab-btn active" data-tab="resumo">Comissão do mês</button>
+  <button class="tab-btn" data-tab="calc">Lançamento do mês</button>
   <button class="tab-btn" data-tab="ciclo">Ciclo &amp; Bonificações</button>
   <button class="tab-btn" data-tab="config">Configurações</button>
 </div>
 
-<!-- ═══ CALCULADORA MENSAL ═══ -->
-<div id="tab-calc" class="tab-panel active">
+<!-- ═══ COMISSÃO DO MÊS (10/12/2026; resumo_perfil.js — mesmo modelo do DC/GO) ═══ -->
+<div id="tab-resumo" class="tab-panel active"></div>
+
+<!-- ═══ LANÇAMENTO DO MÊS (aba oculta: fonte dos campos e do salvar) ═══ -->
+<div id="tab-calc" class="tab-panel">
 
   <div class="kpi-grid" id="kpiGrid">
     <div class="kpi gold"><div class="kpi-label">Bônus B (dividendo)</div><div class="kpi-val" id="k_bonusB">R$ 0</div><div class="kpi-sub" id="k_bonusB_sub">—</div></div>
@@ -235,7 +257,7 @@ tr.total-row td{font-weight:700;background:#eef1f6;border-top:1px solid #d1d7e0;
     <div class="rg-section-head"><span class="rg-section-label">Bonificações Extras</span></div>
 
     <!-- COFRE -->
-    <div class="card">
+    <div class="card" id="card_cofre">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <p class="card-title" style="margin-bottom:0">🎯 Bônus por Alcance de Cofre</p>
         <div style="display:flex;align-items:center;gap:10px">
@@ -996,6 +1018,117 @@ function buildMetasTable(){
       </div></td>
     </tr>`;}).join('');
 }
+
+// ─── ABA "COMISSÃO DO MÊS" (10/12/2026) — mesmo modelo do Diretor Comercial e do
+// Gestor de Operações (resumo_perfil.js). Só leitura: usa calcMonth/getMeta/extras
+// desta página. O Lançamento (resultado + dividendo) vira painel recolhível; o card
+// do Cofre fica visível na aba (pedido do Diego); Auditoria e Sistemas vão para Ciclo.
+function daExtrasDoMes(mes) {
+  let cofre = 0, aud = 0, sis = 0;
+  (extras.sistemas || []).forEach(x => { if (x.data === mes) sis += x.val; });
+  (extras.auditorias || []).forEach(a => { if ((a.mes || dataBrParaMes(a.data)) === mes) aud += a.val; });
+  (config.cofreMetas || []).forEach(m => { if (m.pago && (m.dataPagMes || dataBrParaMes(m.dataPag)) === mes) cofre += m.bonus; });
+  return { cofre, aud, sis };
+}
+function formResumo() {
+  const v = id => document.getElementById(id).value;
+  return { resultado: parseNum(v('i_resultado')) || 0, dividendoManual: divManualAtivo ? parseNum(v('dividendo_val')) : null, meta: getMeta(document.getElementById('mesInput').value) };
+}
+function dadosResumo(m) {
+  const mi = document.getElementById('mesInput');
+  if (mi && m === mi.value && !mesAprovado(m)) return formResumo();
+  const d = mdata[m] || {};
+  return { resultado: d.resultado, dividendoManual: d.dividendoManual, meta: d.meta != null ? d.meta : getMeta(m) };
+}
+function calcResumo(m) { const d = dadosResumo(m); return calcMonth(d.resultado || 0, d.meta || 0, d.dividendoManual != null ? d.dividendoManual : null); }
+function resumoAdapterDA() {
+  const pc = v => (Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  const barra = pct => `<span class="bar"><i style="width:${Math.max(0, Math.min(pct, 100))}%"></i></span>`;
+  const cofreSaldo = () => { const sd = config.cofreSaldo || 0, mp = (config.cofreMetas || []).reduce((a, x) => x.pago && x.marco > a ? x.marco : a, 0); return Math.max(sd, mp); };
+  return {
+    titulo: 'Diretor Administrativo', pessoa: 'Diego Miranda', bonusCat: 'diretor',
+    meses: () => Object.keys(mdata).sort(),
+    naoSalvo: m => {
+      if (m !== document.getElementById('mesInput').value || mesAprovado(m)) return false;
+      const f = formResumo(), d = mdata[m] || {};
+      return (f.resultado || 0) !== (d.resultado || 0) || (f.dividendoManual ?? null) !== (d.dividendoManual ?? null);
+    },
+    lancamento: {
+      trocarMes: () => mesTrocado(),
+      campos: [
+        { id: 'i_resultado', label: 'Resultado líquido realizado', pre: 'R$', tipo: 'br', hint: 'Resultado do mês anterior (o mês aqui é o do pagamento)' },
+        { id: 'dividendo_val', label: 'Dividendo distribuído', pre: 'R$', tipo: 'br', disparar: true, hint: 'Automático: ' + (config.divTaxa || 0) + '% do resultado · altere só se o valor pago for outro (apague para voltar ao automático)' },
+      ],
+      travado: m => mesAprovado(m) ? 'Mês aprovado — para editar, desaprove no Importar.' : '',
+      nota: m => { const mt = getMeta(m); return 'Meta do mês: <b>R$ ' + brFmt(mt || 0) + '</b> — vem de Configurações → Metas mensais do ciclo.' + (divManualAtivo ? ' · Dividendo <b>ajustado à mão</b>.' : ''); },
+      status: m => mesAprovado(m) ? 'Mês aprovado · só leitura' : (mdata[m] ? 'Lançado · clique para editar' : 'Pendente · clique para lançar o resultado do mês'),
+      abrir: m => !mdata[m] && !mesAprovado(m),
+      mover: moverExtrasDA,
+    },
+    comp: m => { const c = calcResumo(m), e = daExtrasDoMes(m); return [
+      { k: 'a', nome: 'Bônus A · resultado', val: c.bonusA }, { k: 'b', nome: 'Bônus B · dividendo', val: c.bonusB },
+      { k: 'cofre', nome: 'Alcance de Cofre', val: e.cofre }, { k: 'aud', nome: 'Auditoria contábil', val: e.aud },
+      { k: 'sis', nome: 'Sistemas e automações', val: e.sis }]; },
+    kpis: (m, pa, u) => {
+      const d = dadosResumo(m), c = calcResumo(m), temRes = d.resultado != null && (d.resultado || mdata[m]), vz = '—';
+      const a = pa ? (mdata[pa] || {}) : null, ca = pa ? calcResumo(pa) : null, sa = pa ? u.lbl(pa) : '';
+      const F = config.faixas || [], fx = c.faixaAtingida >= 0 ? F[c.faixaAtingida] : null;
+      const sd = cofreSaldo(), prox = (config.cofreMetas || []).find(x => !x.pago && sd < x.marco);
+      return [
+        { ic: 'up', label: 'Resultado líquido', val: temRes ? u.rs(d.resultado) : vz, sub: temRes ? (d.meta ? pc(c.pctMeta) + ' da meta' : u.variacao(d.resultado, a && a.resultado, sa)) : 'sem lançamento' },
+        { ic: 'bar', label: 'Dividendo distribuído', val: temRes ? u.rs(c.dividendo) : vz, sub: temRes ? (fx ? fx.lbl + (d.dividendoManual != null ? ' · ajustado à mão' : '') : 'abaixo da 1ª faixa') : 'sem lançamento' },
+        { ic: 'box', label: 'Saldo do cofre', val: u.rs(sd), sub: prox ? 'faltam ' + u.rs(prox.marco - sd) + ' p/ ' + u.rs(prox.marco) : 'marcos atingidos' },
+      ]; },
+    metasSub: 'Bônus A: resultado ≥ ' + (config.gatilhoA || 0) + '% da meta · Bônus B: soma das faixas do dividendo atingidas · Cofre: pagamento único por marco',
+    metas: (m, u) => {
+      const d = dadosResumo(m), c = calcResumo(m), vz = '<span class="vz">—</span>', temRes = d.resultado != null && (d.resultado || mdata[m]);
+      const sem = nome => `<tr><td>${nome}</td><td>${vz}</td><td><span class="pill no">sem lançamento</span></td><td>${vz}</td><td>—</td><td>—</td></tr>`;
+      // Bônus A
+      let rA;
+      if (!temRes) rA = sem('Bônus A · resultado líquido');
+      else { const g = config.gatilhoA || 0, alvo = (d.meta || 0) * g / 100;
+        rA = `<tr><td>Bônus A · resultado líquido</td><td>${pc(c.pctMeta)} da meta</td><td>${c.bonusA ? `<span class="pill ok">≥ ${g}% → ${u.rs(config.valorA)}</span>` : `<span class="pill no">abaixo de ${g}%</span>`}</td><td>${c.bonusA ? u.rs(c.bonusA) : vz}</td><td>${c.bonusA ? '<span class="pill ok">faixa máxima</span>' : `${barra(g ? c.pctMeta / g * 100 : 0)}≥ ${g}% da meta → ${u.rs(config.valorA)}`}</td><td>${c.bonusA || !d.meta ? '—' : u.rs(Math.max(0, alvo - (d.resultado || 0)))}</td></tr>`; }
+      // Bônus B
+      let rB;
+      if (!temRes) rB = sem('Bônus B · dividendo');
+      else { const F = config.faixas || [], fx = c.faixaAtingida >= 0 ? F[c.faixaAtingida] : null, nx = F[c.faixaAtingida + 1] || null;
+        rB = `<tr><td>Bônus B · dividendo</td><td>${u.rs(c.dividendo)}</td><td>${fx ? `<span class="pill ok">${fx.lbl} → ${u.rs(c.bonusB)}</span>` : '<span class="pill no">abaixo da 1ª faixa</span>'}</td><td>${c.bonusB ? u.rs(c.bonusB) : vz}</td><td>${nx ? `${barra(nx.min ? c.dividendo / nx.min * 100 : 0)}${nx.lbl} (≥ ${u.rs(nx.min)}) → +${u.rs(nx.cota)}` : '<span class="pill ok">faixa máxima</span>'}</td><td>${nx ? u.rs(Math.max(0, nx.min - c.dividendo)) : '—'}</td></tr>`; }
+      // Cofre
+      const M = config.cofreMetas || [], sd = cofreSaldo(), e = daExtrasDoMes(m);
+      let ult = -1; M.forEach((x, i) => { if (sd >= x.marco) ult = i; });
+      const nx = M.find(x => sd < x.marco) || null;
+      const rC = `<tr><td>Alcance de Cofre</td><td>${u.rs(sd)}</td><td>${ult >= 0 ? `<span class="pill ok">Marco ${ult + 1} · ${u.rs(M[ult].marco)}</span>` : '<span class="pill no">antes do 1º marco</span>'}</td><td>${e.cofre ? u.rs(e.cofre) : vz}</td><td>${nx ? `${barra(sd / nx.marco * 100)}Marco ${M.indexOf(nx) + 1} · ${u.rs(nx.marco)} → ${u.rs(nx.bonus)}` : '<span class="pill ok">todos os marcos</span>'}</td><td>${nx ? u.rs(nx.marco - sd) : '—'}</td></tr>`;
+      return rA + rB + rC;
+    },
+    primeiraEtapa: m => mdata[m] ? ['Lançamento do mês', 'Feito no perfil', true] : ['Lançamento do mês', 'Pendente', false],
+    exportar: () => exportCiclo(),
+  };
+}
+// Cofre → aba "Comissão do mês" (antes do Status); Auditoria e Sistemas → aba Ciclo.
+function moverExtrasDA() {
+  const calc = document.getElementById('tab-calc'), dest = document.getElementById('tab-ciclo'), res = document.getElementById('tab-resumo');
+  const cofre = document.getElementById('card_cofre');
+  if (cofre && res) {
+    const titulo = cofre.querySelector('.card-title'), cab = titulo && titulo.parentElement, saldo = cab && cab.lastElementChild, desc = cab && cab.nextElementSibling;
+    if (cab && saldo && desc) {
+      cab.className = 'cf-head'; cab.removeAttribute('style');
+      titulo.outerHTML = '<h3>Bônus por Alcance de Cofre</h3>';
+      saldo.className = 'cf-saldo'; saldo.removeAttribute('style');
+      desc.className = 'cf-sub'; desc.removeAttribute('style');
+    }
+    cofre.className = 'rs-card rs-cofre';
+    const st = res.querySelector('#rs_steps'), stBox = st && st.closest('section');
+    res.insertBefore(cofre, stBox || null);
+  }
+  const sec = calc && calc.querySelector('.rg-section'); if (sec && dest) dest.appendChild(sec);
+}
+(function () {
+  const _uc = updateCalc; updateCalc = function () { _uc.apply(this, arguments); if (window.RESUMO) RESUMO.render(); };
+  const _sv = saveMes; saveMes = function () { _sv.apply(this, arguments); if (window.RESUMO) RESUMO.render(); };
+  const _ex = excluirMes; excluirMes = function () { _ex.apply(this, arguments); if (window.RESUMO) { mesTrocado(); RESUMO.render(); } };
+})();
+document.addEventListener('DOMContentLoaded', () => { if (window.RESUMO) { setTimeout(() => RESUMO.init(resumoAdapterDA()), 400); setTimeout(() => RESUMO.render(), 2500); } });
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'resumo' && window.RESUMO) RESUMO.render(); }));
 </script>
 </body>
 </html>
