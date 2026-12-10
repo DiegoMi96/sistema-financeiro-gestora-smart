@@ -925,7 +925,7 @@ iframe.active{display:block}
 
         <div class="cons-chart-card">
           <div class="cons-chart-title">Diretoria e Gestores</div>
-          <div class="cons-sub">Comissões por categoria · a bonificação extra é editável aqui</div>
+          <div class="cons-sub">Comissões por categoria · a bonificação extra é lançada no comissionamento de cada perfil</div>
           <div class="cons-table-wrap" id="cons_tabela_diretoria_wrap"></div>
         </div>
 
@@ -1246,9 +1246,9 @@ iframe.active{display:block}
     <iframe id="frame-dealer" src="dealer.html?b=39" title="Dealer"></iframe>
     <iframe id="frame-indicadores" src="indicadores.html?b=29" title="Indicador"></iframe>
     <iframe id="frame-projeto_especial" src="projeto_especial.html?b=47" title="Projeto Especial"></iframe>
-    <iframe id="frame-gestor_operacoes" src="gestor_operacoes.html?b=45" title="Gestor de Operações"></iframe>
-    <iframe id="frame-diretor_adm" src="diretor_adm.html?b=47" title="Diretor Administrativo"></iframe>
-    <iframe id="frame-diretor_comercial" src="diretor_comercial.html?b=49" title="Diretor Comercial"></iframe>
+    <iframe id="frame-gestor_operacoes" src="gestor_operacoes.html?b=46" title="Gestor de Operações"></iframe>
+    <iframe id="frame-diretor_adm" src="diretor_adm.html?b=48" title="Diretor Administrativo"></iframe>
+    <iframe id="frame-diretor_comercial" src="diretor_comercial.html?b=50" title="Diretor Comercial"></iframe>
   </div>
 </div>
 
@@ -2735,7 +2735,7 @@ function consDealerProjetoTotais(mes) {
   };
 }
 
-// Bonificação extra MANUAL da Diretoria/Gestores (por mês e por perfil), digitada direto na
+// Bonificação extra MANUAL da Diretoria/Gestores (por mês e por perfil). Desde 10/12/2026 é digitada no próprio perfil (Lançamento do mês); antes era na
 // tabela "Diretoria e Gestores" da Visão Consolidada e somada ao total de cada um — pedido
 // do Diego, 09/10/2026. Chaves: gestor | diretor | diretorComercial.
 // Parceiro sem lançamento não aparece em mês aprovado nem em mês anterior ao seu cadastro (recebidoEm). Só exibição.
@@ -3262,12 +3262,11 @@ function renderConsolidado() {
   // pessoa tem o valor na coluna da própria área (Operações / Comercial / Administrativo) e
   // o Total no fim (pedido do Diego, 09/10/2026).
   // Célula editável da Bonificação Extra (manual). Travada em mês aprovado ou lançamento manual do mês.
+  // Desde 10/12/2026 a Bonificação Extra é lançada no próprio perfil (aba "Comissão do mês" →
+  // Lançamento do mês); aqui só aparece o valor. Mesma chave cons_bonus_extra.
   const bonusExtraCelula = r => {
     const v = r.bonusExtra || 0;
-    if (manual || mesAprovado(mes) || !['gestor', 'diretor', 'diretorComercial'].every(consVe)) return v ? 'R$ ' + br2c(v) : '<span style="color:#ccc">—</span>';
-    return `<input type="text" inputmode="decimal" value="${v ? br2c(v) : ''}" placeholder="0,00" onfocus="this.select()"
-      onchange="consSalvarBonusExtra('${r.cat}', this.value)"
-      style="width:104px;padding:6px 8px;border:1px solid #d4d3ce;border-radius:6px;font-size:12px;text-align:right;font-family:inherit;background:#fff">`;
+    return v ? 'R$ ' + br2c(v) : '<span style="color:#ccc" title="Lançada no comissionamento de cada perfil">—</span>';
   };
   const AREAS_DIRETORIA = [['operacoes', 'Operações'], ['comercial', 'Comercial'], ['administrativo', 'Administrativo']];
   const tabelaDiretoriaHtml = linhas => `
