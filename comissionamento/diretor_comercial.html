@@ -131,7 +131,7 @@ tr:last-child td{border-bottom:none}
 </div>
 
 <div class="tab-nav">
-  <button class="tab-btn active" data-tab="resumo">Resumo</button>
+  <button class="tab-btn active" data-tab="resumo">Comissão do mês</button>
   <button class="tab-btn" data-tab="calc">Lançamento do mês</button>
   <button class="tab-btn" data-tab="ciclo">Ciclo &amp; Bonificações</button>
   <button class="tab-btn" data-tab="config">Configurações</button>
@@ -345,7 +345,7 @@ tr:last-child td{border-bottom:none}
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="resumo_perfil.js?v=2"></script>
+<script src="resumo_perfil.js?v=3"></script>
 <script>
 // ─── DEFAULTS ────────────────────────────────────────
 // Honorário fixo + verba de apoio — só referência informativa (não entra no
@@ -923,11 +923,11 @@ function resumoAdapterDC() {
   return {
     titulo: 'Diretor Comercial', pessoa: 'Johnny Herbert', bonusCat: 'diretorComercial',
     meses: () => [...new Set([...Object.keys(mdata), ...Object.keys(DADOS_HIST)])].filter(m => Object.keys(dadosDoMes(m)).length).sort(),
-    comp: m => { const c = calcMonth(dadosDoMes(m)); return [
+    comp: m => { const c = calcMonth(dadosResumo(m)); return [
       { k: 'vol', nome: 'Volume de vendas', val: c.volumeBonus }, { k: 'cresc', nome: 'Crescimento líquido', val: c.crescBonus },
       { k: 'hw', nome: 'Hardware', val: c.hwBonus }, { k: 'sat', nome: 'Satisfação', val: c.satBonus },
       { k: 'news', nome: 'SMART News', val: c.newsBonus }, { k: 'ext', nome: 'Extras do mês', val: extrasDoMes(m) }]; },
-    kpis: (m, pa, u) => { const d = dadosDoMes(m), a = pa ? dadosDoMes(pa) : null, sa = pa ? u.lbl(pa) : '';
+    kpis: (m, pa, u) => { const d = dadosResumo(m), a = pa ? dadosDoMes(pa) : null, sa = pa ? u.lbl(pa) : '';
       return [
         { ic: 'bar', label: 'Volume de vendas', val: int(d.volume), sub: u.variacao(d.volume || 0, a && a.volume, sa) },
         { ic: 'up', label: 'Crescimento líquido', val: int(d.cresc), sub: d.cancelImp != null ? int(d.cancelImp) + ' cancelamentos' : u.variacao(d.cresc || 0, a && a.cresc, sa) },
@@ -935,7 +935,7 @@ function resumoAdapterDC() {
       ]; },
     metasSub: 'Bateu a faixa, leva o valor — só a maior faixa atingida paga',
     metas: (m, u) => {
-      const d = dadosDoMes(m), c = calcMonth(d), vz = '<span class="vz">—</span>';
+      const d = dadosResumo(m), c = calcMonth(d), vz = '<span class="vz">—</span>';
       const linha = (nome, real, un, faixas, val) => { const f = fx(faixas, real), n = px(faixas, real);
         return `<tr><td class="l n">${nome}</td><td>${int(real)} ${un}</td><td class="l">${f ? `<span class="pill ok">≥ ${int(f.min)} → ${u.rs(f.bonus)}</span>` : '<span class="pill no">abaixo da 1ª faixa</span>'}</td><td class="n">${val ? u.rs(val) : vz}</td><td class="l">${n ? `${barra(real / n.min * 100)}≥ ${int(n.min)} → ${u.rs(n.bonus)}` : '<span class="pill ok">faixa máxima</span>'}</td><td>${n ? int(n.min - real) + ' ' + un : '—'}</td></tr>`; };
       const hwFix = (config.faixasHw || []).filter(f => f.tipo === 'fixo').map(f => ({ min: f.min, bonus: f.valor }));
@@ -949,8 +949,52 @@ function resumoAdapterDC() {
     },
     primeiraEtapa: m => { const d = mdata[m]; return !d ? ['Importação', 'Pendente', false] : (d.volumeImp != null ? ['Importação', 'Concluída', true] : ['Importação', 'Lançado à mão', true]); },
     exportar: () => exportCiclo(),
+    naoSalvo: m => {
+      if (m !== document.getElementById('mesInput').value || mesAprovado(m)) return false;
+      const f = formResumo(), d = mdata[m] || {};
+      return ['volume', 'cresc', 'hw'].some(k => (f[k] || 0) !== (d[k] || 0)) || (f.sat ?? null) !== (d.sat ?? null) || !!f.news !== !!d.news;
+    },
+    lancamento: {
+      trocarMes: () => carregarMes(),
+      campos: [
+        { id: 'i_volume', label: 'Volume de vendas', suf: 'linhas' },
+        { id: 'i_cresc', label: 'Crescimento líquido', suf: 'linhas' },
+        { id: 'i_hw', label: 'Equipamentos vendidos', suf: 'unid.' },
+        { id: 'i_sat', label: 'Pesquisa de satisfação', suf: '%', hint: 'Só em jan, abr, jul e out' },
+        { id: 'i_news', label: 'SMART News', tipo: 'check', texto: 'Disparo feito este mês', hint: '+R$ ' + brFmt(config.newsManutencao || 200) + ' por disparo' },
+      ],
+      travado: m => mesAprovado(m) ? 'Mês aprovado — para editar, desaprove no Importar.' : '',
+      nota: m => (mdata[m] && mdata[m].volumeImp != null) ? 'Volume, crescimento e equipamentos vieram do <b>Importar</b>. Só altere se precisar corrigir.' : '',
+      status: m => { const d = mdata[m]; if (mesAprovado(m)) return 'Mês aprovado · só leitura'; if (!d) return 'Nada lançado neste mês · clique para preencher'; return d.volumeImp != null ? 'Preenchido pelo Importar · clique para conferir ou ajustar' : 'Lançado à mão · clique para editar'; },
+      abrir: m => !mdata[m] && !mesAprovado(m),
+      mover: moverExtras,
+    },
   };
 }
+// Bonificações extras (cadastros avulsos) saem da aba oculta e vão para "Ciclo & Bonificações".
+function moverExtras() {
+  const calc = document.getElementById('tab-calc'), dest = document.getElementById('tab-ciclo');
+  const sec = calc && calc.querySelector('.rg-section'); if (!sec || !dest) return;
+  const nota = sec.previousElementSibling && sec.previousElementSibling.classList.contains('footnote') ? sec.previousElementSibling : null;
+  dest.appendChild(sec); if (nota) { nota.style.marginTop = '8px'; sec.querySelector('.rg-section-head').after(nota); }
+}
+// Valores digitados no Lançamento (mesma leitura do saveMes).
+function formResumo() {
+  const g = id => document.getElementById(id);
+  return { volume: +g('i_volume').value || 0, cresc: +g('i_cresc').value || 0, hw: +g('i_hw').value || 0,
+    sat: g('i_sat').value === '' ? null : +g('i_sat').value, news: g('i_news').checked };
+}
+// Mês aberto no Lançamento e ainda não aprovado → usa o que está digitado (prévia ao vivo).
+function dadosResumo(m) {
+  const mi = document.getElementById('mesInput');
+  if (mi && m === mi.value && !mesAprovado(m) && m >= VIGENCIA_MODELO_NOVO) return { ...(mdata[m] || {}), ...formResumo() };
+  return dadosDoMes(m);
+}
+(function () {
+  const _uc = updateCalc; updateCalc = function () { _uc.apply(this, arguments); if (window.RESUMO) RESUMO.render(); };
+  const _sv = saveMes; saveMes = function () { _sv.apply(this, arguments); if (window.RESUMO) RESUMO.render(); };
+  const _ex = excluirMes; excluirMes = function () { _ex.apply(this, arguments); if (window.RESUMO) { carregarMes(); RESUMO.render(); } };
+})();
 document.addEventListener('DOMContentLoaded', () => {
   // espera o buscarCiclo do init principal (async) antes de montar
   const tentar = (n) => { if (window.RESUMO) { setTimeout(() => RESUMO.init(resumoAdapterDC()), n); setTimeout(() => RESUMO.render(), 2500); } };
