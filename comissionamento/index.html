@@ -1242,7 +1242,7 @@ iframe.active{display:block}
     <!-- ?b=N é só cache-busting: o navegador guarda esses arquivos em cache
          agressivamente, e sem isso uma edição no perfil não aparece nem com F5
          normal. Suba o número sempre que mexer em algum desses arquivos. -->
-    <iframe id="frame-vendedor" src="vendedor.html?b=53" title="Vendedor"></iframe>
+    <iframe id="frame-vendedor" src="vendedor.html?b=54" title="Vendedor"></iframe>
     <iframe id="frame-dealer" src="dealer.html?b=39" title="Dealer"></iframe>
     <iframe id="frame-indicadores" src="indicadores.html?b=29" title="Indicador"></iframe>
     <iframe id="frame-projeto_especial" src="projeto_especial.html?b=47" title="Projeto Especial"></iframe>
@@ -1800,7 +1800,39 @@ const METAS_HIST = {
   v1791480378801: { obj: 600, m1: 1200, m2: 1500, sm: 2000 },
   v1791480398867: { obj: 600, m1: 1200, m2: 1500, sm: 2000 },
 };
-function metasDoVendedor(v, mes) { return (mes && mes < VIGENCIA_MODELO_NOVO) ? (METAS_HIST[v.id] || v.g) : v.g; }
+// Metas automáticas (10/12/2026, pedido do Diego): a partir de dezembro/2026
+// só o Objetivo é digitado; Meta 1 = 110%, Meta 2 = 130% e Super Meta = 150%
+// do Objetivo (arredondado para linha inteira). Novembro/2026 (já aprovado)
+// fica congelado com as metas digitadas que estavam valendo em 10/12/2026
+// (METAS_NOV2026, lidas da produção) — nada de out/nov recalcula.
+// Equipamento de Rastreamento por UNIDADE em meses de promoção (10/12/2026,
+// pedido do Diego: "no comissionamento de dezembro devemos pagar 2,00 por
+// equipamento vendido, não 2%"). Só nos meses listados; fora deles segue a
+// regra padrão (% sobre o valor recebido). A quantidade vem do Importar
+// (Equipamentos): número lido da Descrição ("Cobrança referente a 100
+// equipamentos N4"); cobrança sem número conta 1. Se o mês ainda não foi
+// reprocessado depois dessa mudança (sem `unid`), cai na regra padrão.
+const EQUIP_RASTR_POR_UNIDADE={'2026-12':2.00};
+const VIGENCIA_METAS_AUTO='2026-12';
+const METAS_PCT={m1:1.10,m2:1.30,sm:1.50};
+const METAS_NOV2026={
+  v2:{obj:2200,m1:1320,m2:1560,sm:1800},
+  v3:{obj:3900,m1:4070,m2:4810,sm:5550},
+  v4:{obj:1300,m1:1430,m2:1690,sm:1950},
+  v5:{obj:3800,m1:4070,m2:4810,sm:5550},
+  v6:{obj:1300,m1:1430,m2:1690,sm:1950},
+  v8:{obj:2200,m1:2420,m2:2860,sm:3300},
+  v9:{obj:4600,m1:4800,m2:5720,sm:6600},
+  v1791480378801:{obj:1100,m1:660,m2:780,sm:900},
+  v1793827697314:{obj:700,m1:440,m2:520,sm:600},
+};
+function metasAuto(g){const o=(g&&g.obj)||0;return{obj:o,m1:Math.round(o*METAS_PCT.m1),m2:Math.round(o*METAS_PCT.m2),sm:Math.round(o*METAS_PCT.sm)};}
+function metasDoVendedor(v,mes){
+  if(mes&&mes<VIGENCIA_MODELO_NOVO)return METAS_HIST[v.id]||v.g;
+  if(mes&&mes<VIGENCIA_METAS_AUTO)return METAS_NOV2026[v.id]||v.g;
+  return metasAuto(v.g);
+}
+// (mirror de vendedor.html — manter os dois iguais)
 const CONS_DEFAULTS = {
   vendedores: [
     { id: 'v1', nome: 'Henrique Alves', g: { obj: 750, m1: 1000, m2: 1250, sm: 1750 } },
@@ -2053,6 +2085,7 @@ function consVendExtra(v, mes) {
   return {
     categoriaEquip: v.categoriaEquip || null,
     qtdEquip: eqCatMes.qtd || 0,
+    unidEquip: (eqCatMes.unid != null ? eqCatMes.unid : null),
     novosClientesValor: nc.valor || 0,
     recorrenciaValor: recorrenciaDoVendedor(v.nome, mes),
     aberturaValor: (CLS.get('gs5_abertura_parceiros', {})[mes] || {})[v.id] || 0,
@@ -2068,7 +2101,7 @@ function consVendedorTotais(mes) {
     const d = mdata[`${v.id}_${mes}`] || {};
     const linhas = d.linhas || 0, atv = d.atv || 0, eq = d.eq || 0, gps = d.gps || 0, frete = d.frete || 0, bonus = d.bonus || 0, beSmart = d.beSmart || 0;
     const bonusCelula = consBonusCelulaDe(v.id, mes);
-    const alc = v.g.obj > 0 ? (linhas / v.g.obj * 100) : 0;
+    const gV = metasDoVendedor(v, mes); const alc = gV.obj > 0 ? (linhas / gV.obj * 100) : 0;
     // Mês anterior a novembro/2026: fórmula histórica, congelada — mirror do
     // mesmo bloco em calcVend (vendedor.html). BUG REAL corrigido 28/10/2026:
     // outubro (já aprovado) estava sendo recalculado com a fórmula nova aqui
@@ -2107,7 +2140,7 @@ function consVendedorTotais(mes) {
     // por máquina; Rastreamento nunca foi pra ser por unidade.
     const eqC = extra.categoriaEquip === 'meios_pagamento'
       ? (extra.qtdEquip > 0 ? extra.qtdEquip * (equipCat.meios_pagamento || 0) : 0)
-      : (EQUIP_MANUAL.includes(norm(v.nome)) ? eq : eq * ((rules.eqRate || 0) / 100));
+      : (EQUIP_MANUAL.includes(norm(v.nome)) ? eq : ((EQUIP_RASTR_POR_UNIDADE[mes] && extra.unidEquip != null) ? extra.unidEquip * EQUIP_RASTR_POR_UNIDADE[mes] : eq * ((rules.eqRate || 0) / 100)));
     const gpsC = gps * ((rules.gpsRate || 0) / 100);
     const frDsc = Math.max(0, frete - (rules.freteLimit || 0));
     const novosClientesC = extra.novosClientesValor, recorrenciaC = extra.recorrenciaValor, aberturaC = extra.aberturaValor;
@@ -2136,8 +2169,8 @@ function calcVendExec(v, mes) {
   const d = mdata[`${v.id}_${mes}`] || {};
   const linhas = d.linhas || 0, atv = d.atv || 0, eq = d.eq || 0, gps = d.gps || 0, frete = d.frete || 0, bonus = d.bonus || 0, beSmart = d.beSmart || 0;
   const bonusCelula = consBonusCelulaDe(v.id, mes);
-  const alc = v.g.obj > 0 ? (linhas / v.g.obj * 100) : 0;
-  const ths = [v.g.obj, v.g.m1, v.g.m2, v.g.sm];
+  const gV = metasDoVendedor(v, mes); const alc = gV.obj > 0 ? (linhas / gV.obj * 100) : 0;
+  const ths = [gV.obj, gV.m1, gV.m2, gV.sm];
   // Mês anterior a novembro/2026: fórmula histórica, congelada — mirror do
   // mesmo bloco em calcVend (vendedor.html) e consVendedorTotais acima.
   // Meta também congelada (METAS_HIST) — ver nota em consVendedorTotais.
@@ -2163,13 +2196,13 @@ function calcVendExec(v, mes) {
   // por máquina; Rastreamento nunca foi pra ser por unidade.
   const eqC = extra.categoriaEquip === 'meios_pagamento'
     ? (extra.qtdEquip > 0 ? extra.qtdEquip * (equipCat.meios_pagamento || 0) : 0)
-    : (EQUIP_MANUAL.includes(norm(v.nome)) ? eq : eq * ((rules.eqRate || 0) / 100));
+    : (EQUIP_MANUAL.includes(norm(v.nome)) ? eq : ((EQUIP_RASTR_POR_UNIDADE[mes] && extra.unidEquip != null) ? extra.unidEquip * EQUIP_RASTR_POR_UNIDADE[mes] : eq * ((rules.eqRate || 0) / 100)));
   const gpsC = gps * ((rules.gpsRate || 0) / 100);
   const frDsc = Math.max(0, frete - (rules.freteLimit || 0));
   const novosClientesC = extra.novosClientesValor, recorrenciaC = extra.recorrenciaValor, aberturaC = extra.aberturaValor;
   const total = volC + atvC + eqC + gpsC + bonus + bonusCelula + beSmart + novosClientesC + recorrenciaC + aberturaC - frDsc;
   return { linhas, atv, eq, gps, frete, bonus, bonusCelula, beSmart, alc, fx, volC, atvC, eqC, gpsC, frDsc,
-    novosClientesC, recorrenciaC, aberturaC, total, ths, categoriaEquip: extra.categoriaEquip, qtdEquip: extra.qtdEquip,
+    novosClientesC, recorrenciaC, aberturaC, total, ths, categoriaEquip: extra.categoriaEquip, qtdEquip: extra.qtdEquip, unidEquip: extra.unidEquip,
     equipRate: extra.categoriaEquip === 'meios_pagamento' ? (equipCat.meios_pagamento || 0) : 0 };
 }
 
@@ -2312,7 +2345,7 @@ function renderExecutivo() {
     document.getElementById('exec_cards_row').style.display = '';
 
     document.getElementById('exec_volume').innerHTML = execTabela([
-      ['Objetivo', v.g.obj.toLocaleString('pt-BR'), true],
+      ['Objetivo', metasDoVendedor(v, mes).obj.toLocaleString('pt-BR'), true],
       ['Volume realizado', c.linhas.toLocaleString('pt-BR'), true],
       ['Alcance', c.alc.toFixed(0) + '%', true],
       ['Faixa aplicada', `<span class="exec-fp ${FP[c.fx.n - 1]}">${nomeFaixa(c.fx.n)}</span>`],
@@ -2340,7 +2373,7 @@ function renderExecutivo() {
       ['Canal Indireto', (c.recorrenciaC + c.aberturaC) > 0 ? 'Recorrência + abertura de parceiro' : traco, (c.recorrenciaC + c.aberturaC) > 0 ? '<span style="color:#1c4d24">+R$' + br2c(c.recorrenciaC + c.aberturaC) + '</span>' : traco],
       ['Be Smart', c.beSmart > 0 ? 'Lançamento manual (sistema externo)' : traco, c.beSmart > 0 ? '<span style="color:#1c4d24">+R$' + br2c(c.beSmart) + '</span>' : traco],
       ['Bônus extra', c.bonus > 0 ? 'Lançamento manual' : traco, c.bonus > 0 ? '<span style="color:#1c4d24">+R$' + br2c(c.bonus) + '</span>' : traco],
-      ['Equipamento', c.eqC > 0 ? (c.categoriaEquip === 'meios_pagamento' ? (c.qtdEquip > 0 ? `${c.qtdEquip} máquina(s) (Meios de Pagamento) × R$ ${c.equipRate.toFixed(2).replace('.', ',')}` : 'Valor lançado manualmente (sem dado da planilha no mês)') : (EQUIP_MANUAL.includes(norm(v.nome)) ? 'Valor lançado manualmente' : `R$ ${br2c(c.eq)} × ${rg.eqRate || 0}%`)) : traco, c.eqC > 0 ? 'R$' + br2c(c.eqC) : traco],
+      ['Equipamento', c.eqC > 0 ? (c.categoriaEquip === 'meios_pagamento' ? (c.qtdEquip > 0 ? `${c.qtdEquip} máquina(s) (Meios de Pagamento) × R$ ${c.equipRate.toFixed(2).replace('.', ',')}` : 'Valor lançado manualmente (sem dado da planilha no mês)') : (EQUIP_MANUAL.includes(norm(v.nome)) ? 'Valor lançado manualmente' : ((EQUIP_RASTR_POR_UNIDADE[mes] && c.unidEquip != null) ? `${c.unidEquip} equipamento(s) × R$ ${EQUIP_RASTR_POR_UNIDADE[mes].toFixed(2).replace('.', ',')} (promoção do mês)` : `R$ ${br2c(c.eq)} × ${rg.eqRate || 0}%`))) : traco, c.eqC > 0 ? 'R$' + br2c(c.eqC) : traco],
       ['Smart GPS', c.gpsC > 0 ? `R$ ${br2c(c.gps)} × ${rg.gpsRate || 0}%` : traco, c.gpsC > 0 ? 'R$' + br2c(c.gpsC) : traco],
       ['Desconto Frete', c.frDsc > 0 ? `Frete R$ ${br2c(c.frete)} − limite R$ ${br2c(rg.freteLimit || 0)}` : traco, c.frDsc > 0 ? '<span style="color:#b83232">-R$' + br2c(c.frDsc) + '</span>' : traco],
     ], true) + `<div class="exec-sum-footer" style="padding:14px 16px;margin-top:14px"><span style="font-size:12px">Total</span><span style="font-size:20px">R$${br2c(c.total)}</span></div>`;
@@ -5304,8 +5337,11 @@ function impProcessarEquipamentos() {
 
     const desc = norm(r['Descrição']);
     if (!desc.includes('equipamento')) return;
-    equipPorCategoria[ent.id] = equipPorCategoria[ent.id] || { qtd: 0 };
+    equipPorCategoria[ent.id] = equipPorCategoria[ent.id] || { qtd: 0, unid: 0 };
     equipPorCategoria[ent.id].qtd++;
+    // Unidades reais ("Cobrança referente a 100 equipamentos N4"); sem número = 1.
+    // Usado só pelo Rastreamento nos meses de EQUIP_RASTR_POR_UNIDADE.
+    { const mU = String(r['Descrição'] || '').match(/referente\s+a\s+(\d+)\s+equipamento/i); equipPorCategoria[ent.id].unid += mU ? (+mU[1] || 1) : 1; }
     if (EQUIP_MANUAL.includes(norm(ent.nome))) { equipManualIgnorado[ent.nome] = (equipManualIgnorado[ent.nome] || 0) + 1; return; }
     // Sem filtro de mês — é só o recebível, conta assim que "Recebida".
     const valor = Number(r['Valor']) || 0;
