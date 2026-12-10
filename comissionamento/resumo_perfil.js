@@ -1,5 +1,5 @@
 /*
- * Aba "Resumo" dos perfis Diretor Comercial e Gestor de Operações
+ * Aba "Resumo" dos perfis Diretor Comercial, Gestor de Operações e Diretor Administrativo
  * (layout aprovado pelo Diego em 09/12/2026 — prévias em prototipos/*_resumo.html).
  *
  * SÓ LEITURA: não grava nada. Usa as funções de cálculo do próprio perfil
@@ -297,6 +297,14 @@
       sec.querySelectorAll('[data-o]').forEach(inp => {
         const o = document.getElementById(inp.dataset.o), f = L.campos.find(x => x.id === inp.dataset.o);
         if (inp.type === 'checkbox') { inp.addEventListener('change', () => { o.checked = inp.checked; updateCalc(); }); return; }
+        // disparar: o campo original tem lógica própria no oninput/onblur (ex.: dividendo
+        // manual do Diretor Adm.) — repassa os eventos em vez de só chamar updateCalc().
+        if (f.disparar) {
+          inp.addEventListener('input', () => { o.value = inp.value; o.dispatchEvent(new Event('input')); });
+          inp.addEventListener('focus', () => { if (inp.value) inp.value = String(parseNum(inp.value)).replace('.', ','); });
+          inp.addEventListener('blur', () => { o.value = inp.value; o.dispatchEvent(new Event('blur')); inp.value = o.value; });
+          return;
+        }
         inp.addEventListener('input', () => { o.value = inp.value; updateCalc(); });
         if (f.tipo === 'br') {
           inp.addEventListener('focus', () => { if (inp.value) inp.value = String(parseNum(inp.value)).replace('.', ','); });
