@@ -122,6 +122,8 @@ td.r{text-align:right;font-variant-numeric:tabular-nums}
 #metasTable .rule-input{background:#fff;text-align:center;height:34px;width:100%;max-width:130px;border-radius:8px;padding:0 10px;font-size:13px;border:.5px solid #d4d3ce}
 #metasTable .rule-input:focus{border-color:#1E9B6B}
 #metasTable .irow{justify-content:center}
+#metasTable .mt-auto{display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:90px;padding:0 12px;border-radius:8px;background:#f4f8f5;color:#1c4d24;font-size:13px;font-weight:600}
+.mt-nota{margin:10px 2px 0;font-size:11.5px;color:#888}
 .mt-nome{display:flex;align-items:center;gap:10px}
 .mt-nome input{border:.5px solid transparent !important;background:transparent !important;font-weight:600;font-size:12.5px;padding:4px 6px !important;border-radius:6px;min-width:150px;max-width:210px}
 .mt-nome input:hover{border-color:#e0dfdb !important}
@@ -321,9 +323,10 @@ tr.row-editing td{background:#f9fffe !important}
       <div class="mt-acts"><button class="mt-btn" onclick="addVend()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Vendedor</button><button class="mt-btn primary" onclick="saveMetas()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>Salvar metas</button></div>
     </div>
     <div style="overflow-x:auto">
-    <table id="metasTable" style="min-width:760px"><thead><tr><th>Vendedor</th><th>Salário Fixo</th><th>Objetivo</th><th>Meta 1</th><th>Meta 2</th><th>Super Meta</th><th style="width:60px">Ação</th></tr></thead>
+    <table id="metasTable" style="min-width:760px"><thead><tr><th>Vendedor</th><th>Salário Fixo</th><th>Objetivo</th><th>Meta 1 · 110%</th><th>Meta 2 · 130%</th><th>Super Meta · 150%</th><th style="width:60px">Ação</th></tr></thead>
     <tbody id="metasBody"></tbody></table>
     </div>
+    <p class="mt-nota">Preencha só o <b>Objetivo</b>. Meta 1, Meta 2 e Super Meta são calculadas automaticamente (110%, 130% e 150% do Objetivo, arredondadas para linha inteira) e valem a partir de dezembro/2026.</p>
   </div>
 
   <div class="card">
@@ -748,7 +751,38 @@ const METAS_HIST={
   v1791480378801:{obj:600,m1:1200,m2:1500,sm:2000},
   v1791480398867:{obj:600,m1:1200,m2:1500,sm:2000},
 };
-function metasDoVendedor(v,mes){return(mes&&mes<VIGENCIA_MODELO_NOVO)?(METAS_HIST[v.id]||v.g):v.g;}
+// Metas automáticas (10/12/2026, pedido do Diego): a partir de dezembro/2026
+// só o Objetivo é digitado; Meta 1 = 110%, Meta 2 = 130% e Super Meta = 150%
+// do Objetivo (arredondado para linha inteira). Novembro/2026 (já aprovado)
+// fica congelado com as metas digitadas que estavam valendo em 10/12/2026
+// (METAS_NOV2026, lidas da produção) — nada de out/nov recalcula.
+// Equipamento de Rastreamento por UNIDADE em meses de promoção (10/12/2026,
+// pedido do Diego: "no comissionamento de dezembro devemos pagar 2,00 por
+// equipamento vendido, não 2%"). Só nos meses listados; fora deles segue a
+// regra padrão (% sobre o valor recebido). A quantidade vem do Importar
+// (Equipamentos): número lido da Descrição ("Cobrança referente a 100
+// equipamentos N4"); cobrança sem número conta 1. Se o mês ainda não foi
+// reprocessado depois dessa mudança (sem `unid`), cai na regra padrão.
+const EQUIP_RASTR_POR_UNIDADE={'2026-12':2.00};
+const VIGENCIA_METAS_AUTO='2026-12';
+const METAS_PCT={m1:1.10,m2:1.30,sm:1.50};
+const METAS_NOV2026={
+  v2:{obj:2200,m1:1320,m2:1560,sm:1800},
+  v3:{obj:3900,m1:4070,m2:4810,sm:5550},
+  v4:{obj:1300,m1:1430,m2:1690,sm:1950},
+  v5:{obj:3800,m1:4070,m2:4810,sm:5550},
+  v6:{obj:1300,m1:1430,m2:1690,sm:1950},
+  v8:{obj:2200,m1:2420,m2:2860,sm:3300},
+  v9:{obj:4600,m1:4800,m2:5720,sm:6600},
+  v1791480378801:{obj:1100,m1:660,m2:780,sm:900},
+  v1793827697314:{obj:700,m1:440,m2:520,sm:600},
+};
+function metasAuto(g){const o=(g&&g.obj)||0;return{obj:o,m1:Math.round(o*METAS_PCT.m1),m2:Math.round(o*METAS_PCT.m2),sm:Math.round(o*METAS_PCT.sm)};}
+function metasDoVendedor(v,mes){
+  if(mes&&mes<VIGENCIA_MODELO_NOVO)return METAS_HIST[v.id]||v.g;
+  if(mes&&mes<VIGENCIA_METAS_AUTO)return METAS_NOV2026[v.id]||v.g;
+  return metasAuto(v.g);
+}
 // Parceiro "ativo" sozinho não basta pra Recorrência (28/10/2026, pedido do
 // Diego: "vamos pagar a recorrência se o parceiro colocar pedido no mês
 // anterior") — também precisa ter lançamento no mês ANTERIOR ao que está
@@ -864,7 +898,7 @@ function calcVend(d,g,bonusCelula=0,eqDireto=false,extra={},mes=''){
   // ser por unidade, só Meios de Pagamento (R$5/máquina).
   const eqC=extra.categoriaEquip==='meios_pagamento'
     ? (extra.qtdEquip>0 ? extra.qtdEquip*(equipCat.meios_pagamento||0) : 0)
-    : (eqDireto?eq:eq*(rules.eqRate/100));
+    : (eqDireto?eq:((EQUIP_RASTR_POR_UNIDADE[mes]&&extra.unidEquip!=null)?extra.unidEquip*EQUIP_RASTR_POR_UNIDADE[mes]:eq*(rules.eqRate/100)));
   const gpsC=gps*(rules.gpsRate/100);
   const frDsc=Math.max(0,frete-rules.freteLimit);
   const novosClientesC=extra.novosClientesValor||0;
@@ -883,6 +917,7 @@ function extraDoVendedor(vend,mes){
   return{
     categoriaEquip:vend.categoriaEquip||null,
     qtdEquip:eqCatMes.qtd||0,
+    unidEquip:(eqCatMes.unid!=null?eqCatMes.unid:null),
     volFaixasOverride:vend.volFaixasOverride||null,
     novosClientesValor:nc.valor||0,
     recorrenciaValor:recorrenciaDoVendedor(vend.nome,mes),
@@ -1046,7 +1081,7 @@ function renderEditPanel(vid,mes){
   panel.innerHTML=`
     <div class="edit-panel-header">
       <span class="edit-panel-title">${vend.nome} · ${fmtMes(mes)}</span>
-      <span style="font-size:10px;color:#888">Obj: ${vend.g.obj.toLocaleString('pt-BR')} | M1: ${vend.g.m1.toLocaleString('pt-BR')} | M2: ${vend.g.m2.toLocaleString('pt-BR')} | SM: ${vend.g.sm.toLocaleString('pt-BR')}</span>
+      <span style="font-size:10px;color:#888">${(g=>`Obj: ${g.obj.toLocaleString('pt-BR')} | M1: ${g.m1.toLocaleString('pt-BR')} | M2: ${g.m2.toLocaleString('pt-BR')} | SM: ${g.sm.toLocaleString('pt-BR')}`)(metasDoVendedor(vend,mes))}</span>
     </div>
     <div class="edit-fields">
       <div><label class="lbl">Novas linhas</label><input type="number" id="e_l_${vid}" value="${d.linhas||0}" min="0" oninput="liveCalc('${vid}')"></div>
@@ -1055,7 +1090,7 @@ function renderEditPanel(vid,mes){
         return qtd>0
           ?`<div><label class="lbl">Equipamento (Meios de Pagamento)</label><div class="irow" style="opacity:.65"><span class="ipfx">R$</span><input type="number" id="e_q_${vid}" value="${(qtd*rate).toFixed(2)}" disabled></div><p style="font-size:10px;color:#888;margin:4px 0 0">${qtd} máquina(s) × R$${rate.toFixed(2).replace('.',',')} — vem da planilha de Equipamentos importada no mês</p></div>`
           :`<div><label class="lbl">Equipamento (Meios de Pagamento)</label><div class="irow"><span class="ipfx">R$</span><input type="number" id="e_q_${vid}" value="${d.eq||0}" min="0" step="0.01" oninput="liveCalc('${vid}')"></div><p style="font-size:10px;color:#888;margin:4px 0 0">Não veio nada da planilha de Equipamentos pra ele neste mês — lance o valor manualmente</p></div>`;
-      })():`<div><label class="lbl">${EQUIP_MANUAL.includes(norm(vend.nome))?'Comissão equipamento (manual, sem taxa)':'Equipamentos'}</label><div class="irow"><span class="ipfx">R$</span><input type="number" id="e_q_${vid}" value="${d.eq||0}" min="0" step="0.01" oninput="liveCalc('${vid}')"></div></div>`}
+      })():`<div><label class="lbl">${EQUIP_MANUAL.includes(norm(vend.nome))?'Comissão equipamento (manual, sem taxa)':'Equipamentos'}</label><div class="irow"><span class="ipfx">R$</span><input type="number" id="e_q_${vid}" value="${d.eq||0}" min="0" step="0.01" oninput="liveCalc('${vid}')"></div>${(()=>{const r=EQUIP_RASTR_POR_UNIDADE[mes];if(!r||EQUIP_MANUAL.includes(norm(vend.nome)))return'';const u=((equipCatData[mes]||{})[vid]||{}).unid;return u!=null?`<p style="font-size:10px;color:#888;margin:4px 0 0">Neste mês: ${u} equipamento(s) × R$${r.toFixed(2).replace('.',',')} (promoção) — vem da planilha de Equipamentos</p>`:`<p style="font-size:10px;color:#b07d10;margin:4px 0 0">Neste mês paga R$${r.toFixed(2).replace('.',',')} por equipamento — reprocesse a planilha de Equipamentos no Importar para contar as unidades</p>`;})()}</div>`}
       <div><label class="lbl">Smart GPS</label><div class="irow"><span class="ipfx">R$</span><input type="number" id="e_g_${vid}" value="${d.gps||0}" min="0" step="0.01" oninput="liveCalc('${vid}')"></div></div>
       <div><label class="lbl">Frete</label><div class="irow"><span class="ipfx">R$</span><input type="number" id="e_f_${vid}" value="${d.frete||0}" min="0" step="0.01" oninput="liveCalc('${vid}')"></div></div>
       <div><label class="lbl" style="color:#1c4d24">Bônus extra</label><div class="irow"><span class="ipfx" style="color:#1c4d24">R$</span><input type="number" id="e_b_${vid}" value="${d.bonus||0}" min="0" step="0.01" oninput="liveCalc('${vid}')" style="border-color:#1E9B6B"></div></div>
@@ -1075,7 +1110,7 @@ function liveCalc(vid){
   const d={linhas:+document.getElementById(`e_l_${vid}`).value||0,atv:+document.getElementById(`e_a_${vid}`).value||0,eq:+document.getElementById(`e_q_${vid}`).value||0,gps:+document.getElementById(`e_g_${vid}`).value||0,frete:+document.getElementById(`e_f_${vid}`).value||0,bonus:+document.getElementById(`e_b_${vid}`).value||0,beSmart:+document.getElementById(`e_bs_${vid}`).value||0};
   const c=calcVend(d,metasDoVendedor(vend,mes),bonusCelulaDe(vid,mes),eqDiretoDe(vend,mes),extraDoVendedor(vend,mes),mes);
   const fpCls=['f1','f2','f3','f4'];
-  const ths=[vend.g.obj,vend.g.m1,vend.g.m2,vend.g.sm];
+  const gM=metasDoVendedor(vend,mes);const ths=[gM.obj,gM.m1,gM.m2,gM.sm];
   const prev=document.getElementById(`prev_${vid}`);if(!prev)return;
   prev.innerHTML=`
     <div class="ep-faixa-row"><span class="fp ${fpCls[c.fx.n-1]}">${nomeFaixa(c.fx.n)}</span><span style="font-size:11px;color:#888">${c.alc.toFixed(0)}% do objetivo · R$${c.volRate.toFixed(2).replace('.',',')}/linha · ${(c.fx.atv*100).toFixed(0)}% ativação</span></div>
@@ -1214,7 +1249,7 @@ async function exportVendedor(vid,mes,retornarBlob){
 
   let row=3;
   row=vendSecaoResumo(ws,row,'VOLUME',[
-    ['Objetivo',vend.g.obj,'#,##0'],
+    ['Objetivo',metasDoVendedor(vend,mes).obj,'#,##0'],
     ['Volume realizado',c.linhas,'#,##0'],
     ['Alcance',c.alc/100,'0.0%'],
     ['Faixa aplicada',`${nomeFaixa(c.fx.n)} · R$${c.volRate.toFixed(2).replace('.',',')}/linha`,null],
@@ -1289,25 +1324,22 @@ function buildMetas(){
         onblur="vendedores[${i}].salarioFixo=parseNum(this.value);this.value=br2(vendedores[${i}].salarioFixo)"
         onfocus="this.value=String(vendedores[${i}].salarioFixo||0)"></div></td>
       <td class="c"><input type="text" class="rule-input" value="${brInt(v.g.obj)}"
-        onblur="vendedores[${i}].g.obj=parseNum(this.value);this.value=brInt(vendedores[${i}].g.obj)"
+        onblur="setObjetivo(${i},this.value);this.value=brInt(vendedores[${i}].g.obj)"
         onfocus="this.value=String(vendedores[${i}].g.obj)"></td>
-      <td class="c"><input type="text" class="rule-input" value="${brInt(v.g.m1)}"
-        onblur="vendedores[${i}].g.m1=parseNum(this.value);this.value=brInt(vendedores[${i}].g.m1)"
-        onfocus="this.value=String(vendedores[${i}].g.m1)"></td>
-      <td class="c"><input type="text" class="rule-input" value="${brInt(v.g.m2)}"
-        onblur="vendedores[${i}].g.m2=parseNum(this.value);this.value=brInt(vendedores[${i}].g.m2)"
-        onfocus="this.value=String(vendedores[${i}].g.m2)"></td>
-      <td class="c"><input type="text" class="rule-input" value="${brInt(v.g.sm)}"
-        onblur="vendedores[${i}].g.sm=parseNum(this.value);this.value=brInt(vendedores[${i}].g.sm)"
-        onfocus="this.value=String(vendedores[${i}].g.sm)"></td>
+      ${['m1','m2','sm'].map(k=>`<td class="c"><span class="mt-auto" id="mt_${k}_${i}">${brInt(metasAuto(v.g)[k])}</span></td>`).join('')}
       <td class="c"><button class="mt-del" onclick="removeVend(${i})" title="Remover vendedor"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button></td>
     </tr>`).join('');
   buildEquipCatVendList();
   buildVolFaixaVendList();
 }
-function addVend(){vendedores.push({id:'v'+Date.now(),nome:'Novo Vendedor',g:{obj:1000,m1:1200,m2:1500,sm:2000},salarioFixo:0,categoriaEquip:'rastreamento'});buildMetas();buildCelulas();}
+function setObjetivo(i,val){
+  vendedores[i].g=metasAuto({obj:parseNum(val)});
+  ['m1','m2','sm'].forEach(k=>{const el=document.getElementById(`mt_${k}_${i}`);if(el)el.textContent=brInt(vendedores[i].g[k]);});
+}
+function addVend(){vendedores.push({id:'v'+Date.now(),nome:'Novo Vendedor',g:metasAuto({obj:1000}),salarioFixo:0,categoriaEquip:'rastreamento'});buildMetas();buildCelulas();}
 function removeVend(i){if(vendedores.length<=1)return;const vid=vendedores[i].id;vendedores.splice(i,1);celulas.forEach(c=>{c.vendedorIds=c.vendedorIds.filter(x=>x!==vid);});LS.set('gs5_celulas',celulas);buildMetas();buildCelulas();}
 function saveMetas(){
+  vendedores.forEach(v=>{v.g=metasAuto(v.g);});
   if(!LS.set('gs5_v',vendedores)){showToast('Não foi possível salvar — armazenamento cheio ou bloqueado. Avise o suporte.','#b83232');return;}
   renderResumo();buildCelulas();showToast('Metas salvas ✓');
 }
