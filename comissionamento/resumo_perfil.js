@@ -47,7 +47,7 @@
 /* Composição: ocupa a altura toda do card (mesma da Evolução) — rosca maior e centralizada */
 #tab-resumo .rs-g2 .rs-box{display:flex;flex-direction:column}
 #tab-resumo .rs-donut{display:flex;align-items:center;gap:26px;flex:1}
-#tab-resumo .rs-donut svg{width:clamp(150px,13vw,200px);height:auto}
+#tab-resumo .rs-donut svg{width:150px;height:150px}
 #tab-resumo .rs-leg{flex:1}
 #tab-resumo .rs-leg div{display:grid;grid-template-columns:12px 1fr auto 46px;gap:8px;align-items:center;font-size:12px;padding:6px 0}
 #tab-resumo .rs-leg b{width:10px;height:10px;border-radius:3px;display:block}
@@ -215,7 +215,10 @@
     let ms = A.meses().slice();
     if (!ms.includes(sel)) ms.push(sel);
     ms = ms.filter(x => x <= sel).sort().slice(-12);
-    const W = 560, H = 200, pl = 64, pr = 20, pt = 30, pb = 26;
+    // Altura fixa (190px) e largura = a do card, em pixels reais: o gráfico não cresce
+    // com a tela (antes a proporção 560×200 deixava ~320px de altura em monitor largo).
+    const svgEl = document.getElementById('rs_evo'), W = Math.max(360, Math.round(svgEl.clientWidth || 560)), H = 190, pl = 64, pr = 20, pt = 30, pb = 26;
+    svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const tots = ms.map(m => compCom(m).total);
     const maxV = Math.max(...tots, 1);
     const passo = Math.pow(10, Math.floor(Math.log10(maxV)));
@@ -261,7 +264,7 @@
   </div>
   <section class="rs-kpis" id="rs_kpis"></section>
   <section class="rs-g2">
-    <div class="rs-card rs-box"><h3>Evolução da comissão</h3><div class="s">Total do ${A.titulo} por mês · passe o mouse num ponto para ver o valor</div><svg class="rs-evo" id="rs_evo" viewBox="0 0 560 200" style="width:100%;height:auto;display:block"></svg></div>
+    <div class="rs-card rs-box"><h3>Evolução da comissão</h3><div class="s">Total do ${A.titulo} por mês · passe o mouse num ponto para ver o valor</div><svg class="rs-evo" id="rs_evo" viewBox="0 0 560 190" style="width:100%;height:190px;display:block"></svg></div>
     <div class="rs-card rs-box"><h3>Composição do mês</h3><div class="s" id="rs_comp_sub"></div><div class="rs-donut"><svg id="rs_dn" viewBox="0 0 150 150" style="flex-shrink:0"></svg><div class="rs-leg" id="rs_leg"></div></div></div>
   </section>
   <section class="rs-card rs-box">
@@ -332,6 +335,7 @@
     const ex = document.getElementById('rs_exp'); if (ex) ex.addEventListener('click', () => A.exportar());
   }
 
+  let rsResize; window.addEventListener('resize', () => { clearTimeout(rsResize); rsResize = setTimeout(() => { try { if (A) render(); } catch (e) {} }, 150); });
   window.RESUMO = {
     init(adapter) { A = adapter; try { montar(); render(); } catch (e) { console.error('Resumo:', e); } },
     render() { try { render(); } catch (e) { console.error('Resumo:', e); } },
