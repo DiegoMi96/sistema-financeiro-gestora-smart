@@ -3174,13 +3174,14 @@ function renderConsolidado() {
   // Escala única de verde (mais escuro = maior valor, mais claro = menor),
   // em vez da cor de marca de cada perfil — pedido do Diego pro "Comparativo
   // por perfil" ficar como um gráfico de tons de verde, não um arco-íris.
-  const CONS_COR_PERFIL = { vendedor: 'var(--gs-c-vendedor)', dealer: 'var(--gs-c-dealer)', indicador: 'var(--gs-c-indicador)', projeto: 'var(--gs-c-projeto)', gestor: 'var(--gs-c-gestor)', diretor: 'var(--gs-c-diretor)', diretorComercial: 'var(--gs-c-diretor-comercial)' };
   const GREEN_SCALE = ['#0b3d2a', '#1c4d24', '#1f8f63', '#2fa876', '#4dbd8c', '#7ecfab', '#b6e4cf'];
   const sorted = [...groupsData].sort((a, b) => b.total - a.total);
   const maxTotal = Math.max(...sorted.map(g => g.total), 1);
   document.getElementById('cons_chart').innerHTML = sorted.map((g, i) => {
     const pct = g.total > 0 ? Math.max((g.total / maxTotal) * 100, 2) : 0;
-    const color = CONS_COR_PERFIL[g.cat] || GREEN_SCALE[Math.min(i, GREEN_SCALE.length - 1)];
+    // Escala de verdes pela posição no ranking (10/12/2026, escolha do Diego — opção B):
+    // o nome identifica o perfil; a cor só reforça o tamanho.
+    const color = GREEN_SCALE[Math.min(i, GREEN_SCALE.length - 1)];
     return `
     <div class="cons-bar-row">
       <span class="cons-bar-lbl">${g.nome}</span>
