@@ -64,10 +64,10 @@ function WindowHeader({ dia, value, onChange, custom, onReset }) {
 
 // Campo numérico com formatação: "R$ 1.500,00" ou "10,00 %". Em foco mostra o valor cru para digitar.
 // O prefixo/sufixo fica numa célula própria, separada por uma linha fina.
-function FmtInput({ value, onChange, prefix, suffix, disabled, width = 'w-36' }) {
+function FmtInput({ value, onChange, prefix, suffix, disabled, width = 'w-32' }) {
   const [focus, setFocus] = useState(false)
   const shown = focus ? String(value ?? '') : fmtDec(parseNum(value))
-  const cell = 'px-2.5 self-stretch flex items-center bg-gray-50 text-xs text-gray-400'
+  const cell = 'px-2 self-stretch flex items-center bg-gray-50 text-[11px] text-gray-400'
   return (
     <div className={`inline-flex items-stretch ${width} border border-gray-200 rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-green-500`}>
       {prefix && <span className={cell + ' border-r border-gray-200'}>{prefix}</span>}
@@ -76,7 +76,7 @@ function FmtInput({ value, onChange, prefix, suffix, disabled, width = 'w-36' })
         onFocus={e => { setFocus(true); e.target.select() }}
         onBlur={() => setFocus(false)}
         onChange={e => onChange(e.target.value)}
-        className="w-full min-w-0 px-3 py-2 text-sm text-right bg-transparent focus:outline-none"
+        className="w-full min-w-0 px-2.5 py-1 text-[12px] text-right bg-transparent focus:outline-none"
       />
       {suffix && <span className={cell + ' border-l border-gray-200'}>{suffix}</span>}
     </div>
@@ -90,12 +90,12 @@ function StatCard({ icon: Icon, label, value, hint, tone = 'gray', valueClass = 
   }
   const iconTones = { green: 'bg-green-100 text-green-700', gray: 'bg-gray-100 text-gray-600', amber: 'bg-amber-50 text-amber-600' }
   return (
-    <div className={`rounded-2xl border shadow-sm px-4 py-3 flex items-center gap-3 ${tones[tone] || tones.gray}`}>
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconTones[tone] || iconTones.gray}`}><Icon size={20} /></div>
+    <div className={`rounded-2xl border shadow-sm px-4 py-2.5 flex items-center gap-3 ${tones[tone] || tones.gray}`}>
+      <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${iconTones[tone] || iconTones.gray}`}><Icon size={17} /></div>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
-        <p className={`text-[20px] font-bold leading-tight ${valueClass}`}>{value}</p>
-        {hint && <p className="text-xs text-gray-400 mt-0.5">{hint}</p>}
+        <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
+        <p className={`text-[17px] font-bold leading-tight ${valueClass}`}>{value}</p>
+        {hint && <p className="text-[11px] text-gray-400 mt-0.5 leading-snug">{hint}</p>}
       </div>
     </div>
   )
@@ -239,7 +239,7 @@ export default function AnalystCommissionPage() {
   }
 
   const anos = [hoje.getFullYear() - 1, hoje.getFullYear(), hoje.getFullYear() + 1]
-  const sel = 'px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-green-500 focus:outline-none'
+  const sel = 'px-3 py-1.5 border border-gray-200 rounded-xl text-[13px] bg-white focus:ring-2 focus:ring-green-500 focus:outline-none'
 
   // Valor "ao vivo": reflete o que está digitado antes de salvar
   const previsaoLive = v => {
@@ -265,9 +265,9 @@ export default function AnalystCommissionPage() {
   const totalCli = venc.reduce((acc, v) => acc + v.clientes, 0)
 
   // células da tabela: valores centralizados, com divisória vertical entre as colunas
-  const TH = 'px-3 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider text-center border-l border-gray-100'
-  const TD = 'px-3 py-2.5 text-sm text-center text-gray-800 border-l border-gray-100'
-  const ROW_LABEL = 'px-4 py-2.5 text-sm text-gray-700 text-left whitespace-nowrap'
+  const TH = 'px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wider text-center border-l border-gray-100'
+  const TD = 'px-3 py-1.5 text-sm text-center text-gray-800 border-l border-gray-100'
+  const ROW_LABEL = 'px-4 py-1.5 text-sm text-gray-700 text-left whitespace-nowrap'
   const nCols = venc.length + 2
 
   if (error) {
@@ -281,8 +281,8 @@ export default function AnalystCommissionPage() {
   const SectionRow = ({ label, open, toggle }) => (
     <tr>
       <td colSpan={nCols} className="border-b border-gray-100">
-        <button type="button" onClick={toggle} className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-[13px] font-bold uppercase tracking-wide text-gray-700">
-          <ChevronDown size={16} className={`transition-transform ${open ? '' : '-rotate-90'}`} /> {label}
+        <button type="button" onClick={toggle} className="w-full flex items-center gap-2 px-4 py-2 text-left text-[12px] font-bold uppercase tracking-wide text-gray-700">
+          <ChevronDown size={14} className={`transition-transform ${open ? '' : '-rotate-90'}`} /> {label}
         </button>
       </td>
     </tr>
@@ -301,7 +301,7 @@ export default function AnalystCommissionPage() {
   const HEAD = (
     <thead>
       <tr className="border-b border-gray-100">
-        <th className="px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider text-left">Vencimento</th>
+        <th className="px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wider text-left">Vencimento</th>
         {venc.map(v => (
           <th key={v.dia} className={TH}>
             {admin
@@ -431,7 +431,7 @@ export default function AnalystCommissionPage() {
                 <tr className="bg-green-50">
                   <td className={ROW_LABEL + ' font-bold text-green-800'}>Previsão da comissão</td>
                   {venc.map(v => <td key={v.dia} className={TD}>{fmtBRL(previsaoLive(v))}</td>)}
-                  <td className={TD + ' font-bold text-green-700 text-base'}>{fmtBRL(totalPrevisao)}</td>
+                  <td className={TD + ' font-bold text-green-700'}>{fmtBRL(totalPrevisao)}</td>
                 </tr>
               </>)}
             </tbody>
@@ -506,9 +506,9 @@ export default function AnalystCommissionPage() {
       </>)}
 
       {data?.analista && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={() => setOpenSal(o => !o)} className="flex items-center gap-3 min-w-0 flex-1 text-left">
-            <div className="w-10 h-10 rounded-xl bg-green-50 text-green-700 flex items-center justify-center flex-shrink-0"><Wallet size={20} /></div>
+            <div className="w-9 h-9 rounded-xl bg-green-50 text-green-700 flex items-center justify-center flex-shrink-0"><Wallet size={17} /></div>
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-wide">Base — {data.analista.name}</p>
               {openSal && (
