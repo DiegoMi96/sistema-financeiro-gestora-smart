@@ -229,6 +229,9 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #3CB54A; border-radius: 99px; }
   ::-webkit-scrollbar-thumb:hover { background: #2EA040; }
+  /* Menu lateral: rola só se a tela for muito baixa, sem mostrar a barra (10/12/2026) */
+  .gs-nav-scroll { scrollbar-width: none; }
+  .gs-nav-scroll::-webkit-scrollbar { display: none; }
 }
 
 /* Tela de login — tarja no topo do card e botão "Entrar" com o mesmo degradê
