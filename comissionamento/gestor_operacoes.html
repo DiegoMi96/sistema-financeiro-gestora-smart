@@ -155,7 +155,7 @@ tr.total-row td{font-weight:700;background:#eef1f6;border-top:1px solid #d1d7e0;
 </div>
 
 <div class="tab-nav">
-  <button class="tab-btn active" data-tab="resumo">Resumo</button>
+  <button class="tab-btn active" data-tab="resumo">Comissão do mês</button>
   <button class="tab-btn" data-tab="calc">Lançamento do mês</button>
   <button class="tab-btn" data-tab="ciclo">Ciclo &amp; Bônus Extras</button>
   <button class="tab-btn" data-tab="config">Configurações</button>
@@ -434,7 +434,7 @@ tr.total-row td{font-weight:700;background:#eef1f6;border-top:1px solid #d1d7e0;
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="resumo_perfil.js?v=2"></script>
+<script src="resumo_perfil.js?v=3"></script>
 <script>
 // ─── DEFAULTS ─────────────────────────────────────────
 // Honorário fixo por nível — só referência informativa (não entra no total
@@ -928,11 +928,29 @@ function resumoAdapterGO() {
   return {
     titulo: 'Gestor de Operações', pessoa: 'Thalles Marques', bonusCat: 'gestor',
     meses: () => Object.keys(mdata).sort(),
-    comp: m => { const c = calcMonth(mdata[m] || {}); return [
+    naoSalvo: m => {
+      if (m !== document.getElementById('mesInput').value || mesAprovado(m)) return false;
+      const f = formResumo(), d = mdata[m] || {};
+      return (f.sat || 0) !== (d.sat || 0) || (f.efic ?? null) !== (d.efic ?? null) || (f.aud ?? null) !== (d.aud ?? null) || (f.trei || 0) !== (d.trei || 0);
+    },
+    lancamento: {
+      trocarMes: () => mesTrocado(),
+      campos: [
+        { id: 'i_sat', label: 'Satisfação pós-vendas', suf: '%', tipo: 'br', hint: '% de avaliação positiva dos clientes' },
+        { id: 'i_efic', label: 'Desperdício · eficiência de base', pre: 'R$', tipo: 'br', hint: 'Linhas ativadas sem cliente vinculado' },
+        { id: 'i_aud', label: 'Desperdício · auditoria de base', pre: 'R$', tipo: 'br', hint: 'Diferença vendido → faturado' },
+        { id: 'i_trei', label: 'Treinamentos ministrados', suf: 'treinamentos', hint: 'R$ ' + (config.treiVal || 500) + ' cada · exige fixação comprovada' },
+      ],
+      travado: m => mesAprovado(m) ? 'Mês aprovado — para editar, desaprove no Importar.' : '',
+      status: m => mesAprovado(m) ? 'Mês aprovado · só leitura' : (mdata[m] ? 'Lançado · clique para editar' : 'Pendente · clique para preencher os 4 indicadores'),
+      abrir: m => !mdata[m] && !mesAprovado(m),
+      mover: moverExtras,
+    },
+    comp: m => { const c = calcMonth(dadosResumo(m)); return [
       { k: 'sat', nome: 'Satisfação pós-vendas', val: c.satB }, { k: 'efic', nome: 'Eficiência de base', val: c.eficB },
       { k: 'aud', nome: 'Auditoria de base', val: c.audB }, { k: 'trei', nome: 'Treinamentos', val: c.treiB },
       { k: 'ext', nome: 'Bônus extras', val: extrasDoMes(m) }]; },
-    kpis: (m, pa, u) => { const d = mdata[m] || {}, a = pa ? (mdata[pa] || {}) : null, sa = pa ? u.lbl(pa) : '', vz = '—';
+    kpis: (m, pa, u) => { const d = dadosResumo(m), a = pa ? (mdata[pa] || {}) : null, sa = pa ? u.lbl(pa) : '', vz = '—';
       return [
         { ic: 'sat', label: 'Satisfação pós-vendas', val: d.sat != null ? pc(d.sat) : vz, sub: d.sat != null ? u.variacao(d.sat, a && a.sat, sa) : 'sem lançamento' },
         { ic: 'efi', label: 'Desperdício · eficiência', val: d.efic != null ? u.rs(d.efic) : vz, sub: d.efic != null ? u.variacao(d.efic, a && a.efic, sa, true) : 'sem lançamento' },
@@ -940,7 +958,7 @@ function resumoAdapterGO() {
       ]; },
     metasSub: 'Satisfação: quanto maior, melhor · Desperdícios: quanto menor, melhor (cada pilar paga só a faixa em que caiu)',
     metas: (m, u) => {
-      const d = mdata[m] || {}, c = calcMonth(d), vz = '<span class="vz">—</span>';
+      const d = dadosResumo(m), c = calcMonth(d), vz = '<span class="vz">—</span>';
       const SF = (config.satFaixas || []).slice().sort((a, b) => a.min - b.min);
       let satRow;
       if (d.sat == null) satRow = `<tr><td class="l n">Satisfação pós-vendas</td><td>${vz}</td><td class="l"><span class="pill no">sem lançamento</span></td><td class="n">${vz}</td><td class="l">—</td><td>—</td></tr>`;
@@ -952,12 +970,33 @@ function resumoAdapterGO() {
         return `<tr><td class="l n">${nome}</td><td>${u.rs(v)}</td><td class="l">${f ? `<span class="pill ok">até ${u.rs(f.max)} → ${u.rs(f.bonus)}</span>` : `<span class="pill no">acima de ${u.rs(FF.length ? FF[FF.length - 1].max : 0)}</span>`}</td><td class="n">${val ? u.rs(val) : vz}</td><td class="l">${nx ? `${barra(v ? nx.max / v * 100 : 100)}até ${u.rs(nx.max)} → ${u.rs(nx.bonus)}` : '<span class="pill ok">faixa máxima</span>'}</td><td>${nx ? 'reduzir ' + u.rs(v - nx.max) : '—'}</td></tr>`; };
       const trei = d.trei || 0;
       return satRow + desp('Desperdício · eficiência de base', d.efic, config.eficFaixas, c.eficB) + desp('Desperdício · auditoria de base', d.aud, config.audFaixas, c.audB) +
-        `<tr><td class="l n">Treinamentos</td><td>${trei}</td><td class="l"><span class="pill ${trei ? 'ok' : 'no'}">${u.rs(config.treiVal || 0)} por treinamento comprovado</span></td><td class="n">${c.treiB ? u.rs(c.treiB) : vz}</td><td class="l">—</td><td>—</td></tr>`;
+        `<tr><td class="l n">Treinamentos</td><td>${trei}</td><td class="l"><span class="pill ${trei ? 'ok' : 'no'}">${trei ? trei + ' × ' : ''}${u.rs(config.treiVal || 0)}</span></td><td class="n">${c.treiB ? u.rs(c.treiB) : vz}</td><td class="l">—</td><td>—</td></tr>`;
     },
     primeiraEtapa: m => mdata[m] ? ['Lançamento do mês', 'Feito no perfil', true] : ['Lançamento do mês', 'Pendente', false],
     exportar: () => exportCiclo(),
   };
 }
+// Bônus extras (cadastros avulsos) saem da aba oculta e vão para "Ciclo & Bônus Extras".
+function moverExtras() {
+  const calc = document.getElementById('tab-calc'), dest = document.getElementById('tab-ciclo');
+  const sec = calc && calc.querySelector('.rg-section'); if (sec && dest) dest.appendChild(sec);
+}
+// Valores digitados no Lançamento (mesma leitura do saveMes).
+function formResumo() {
+  const v = id => document.getElementById(id).value;
+  return { sat: parseNum(v('i_sat')) || 0, efic: v('i_efic') ? parseNum(v('i_efic')) : null, aud: v('i_aud') ? parseNum(v('i_aud')) : null, trei: +v('i_trei') || 0 };
+}
+// Mês aberto no Lançamento e ainda não aprovado → usa o que está digitado (prévia ao vivo).
+function dadosResumo(m) {
+  const mi = document.getElementById('mesInput');
+  if (mi && m === mi.value && !mesAprovado(m)) return formResumo();
+  return mdata[m] || {};
+}
+(function () {
+  const _uc = updateCalc; updateCalc = function () { _uc.apply(this, arguments); if (window.RESUMO) RESUMO.render(); };
+  const _sv = saveMes; saveMes = function () { _sv.apply(this, arguments); if (window.RESUMO) RESUMO.render(); };
+  const _ex = excluirMes; excluirMes = function () { _ex.apply(this, arguments); if (window.RESUMO) { mesTrocado(); RESUMO.render(); } };
+})();
 document.addEventListener('DOMContentLoaded', () => { if (window.RESUMO) { setTimeout(() => RESUMO.init(resumoAdapterGO()), 400); setTimeout(() => RESUMO.render(), 2500); } });
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'resumo' && window.RESUMO) RESUMO.render(); }));
 </script>

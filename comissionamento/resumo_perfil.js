@@ -68,7 +68,50 @@
 #tab-resumo .st.cur .c:after{content:'';width:10px;height:10px;border-radius:50%;background:#3CB54A}
 #tab-resumo .st b{display:block;font-size:12px;color:#111827}#tab-resumo .st span{font-size:11px;color:var(--rm)}
 #tab-resumo .st.ok b{color:#1c7a2c}
-@media (max-width:1000px){#tab-resumo .rs-kpis{grid-template-columns:1fr 1fr}#tab-resumo .rs-g2{grid-template-columns:1fr}}
+/* Metas e faixas: colunas fixas, tudo centralizado menos o indicador */
+#tab-resumo table.rs-metas{table-layout:fixed}
+#tab-resumo table.rs-metas th,#tab-resumo table.rs-metas td{text-align:center;padding:14px 10px;vertical-align:middle}
+#tab-resumo table.rs-metas th:first-child,#tab-resumo table.rs-metas td:first-child{text-align:left;padding-left:14px}
+#tab-resumo table.rs-metas th{padding:10px}
+#tab-resumo table.rs-metas td{font-size:12.5px;white-space:normal}
+#tab-resumo table.rs-metas td:first-child{font-weight:600;color:#111827}
+#tab-resumo table.rs-metas td:nth-child(4){font-weight:700;color:var(--rvm)}
+#tab-resumo table.rs-metas tbody tr:last-child td{border-bottom:none}
+#tab-resumo table.rs-metas tbody tr:hover td{background:#FAFBFA}
+#tab-resumo table.rs-metas .pill{padding:4px 10px;border-radius:999px}
+#tab-resumo table.rs-metas .bar{display:block;width:120px;height:6px;margin:0 auto 6px}
+#tab-resumo table.rs-metas td:nth-child(5){font-size:12px;color:#374151}
+/* Lançamento do mês: painel recolhível, só campos */
+#tab-resumo .rs-lanc{margin-bottom:14px;overflow:hidden}
+#tab-resumo .rs-lanc-tg{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:16px 20px;cursor:pointer}
+#tab-resumo .rs-lanc-tg:hover{background:#FAFBFA}
+#tab-resumo .rs-lanc-tg h3{font-size:15px;font-weight:700;color:#111827;font-family:'Inter',sans-serif}
+#tab-resumo .rs-lanc-tg .s{font-size:12px;color:var(--rm);margin:2px 0 0;font-family:'Inter',sans-serif}
+#tab-resumo .rs-lanc-tg .tx{flex:1;min-width:0}
+#tab-resumo .rs-chev{width:30px;height:30px;border-radius:8px;border:1px solid var(--rb);display:grid;place-items:center;color:#374151;transition:transform .2s}
+#tab-resumo .rs-lanc.aberto .rs-chev{transform:rotate(180deg)}
+#tab-resumo .rs-lanc-body{display:none;padding:4px 20px 20px;border-top:1px solid #F1F3F2}
+#tab-resumo .rs-lanc.aberto .rs-lanc-body{display:block}
+#tab-resumo .rs-lanc-nota{font-size:12px;color:#374151;background:#F6FAF6;border:1px solid #E3EFE4;border-radius:10px;padding:9px 12px;margin-top:14px}
+#tab-resumo .rs-lanc-nota.trava{background:#FEF3C7;border-color:#FDE68A;color:#92400E}
+#tab-resumo .rs-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+#tab-resumo .rs-f{display:block;min-width:0}
+#tab-resumo .rs-fl{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:6px}
+#tab-resumo .rs-in{display:flex;align-items:center;border:1px solid #D1D5DB;border-radius:10px;background:#fff;height:42px;padding:0 12px;gap:6px;transition:border-color .15s,box-shadow .15s}
+#tab-resumo .rs-in:focus-within{border-color:var(--rv);box-shadow:0 0 0 3px rgba(60,181,74,.15)}
+#tab-resumo .rs-in input{all:unset;flex:1;min-width:0;font-size:14px;font-weight:600;color:#111827;font-family:'Inter',sans-serif}
+#tab-resumo .rs-in em{font-style:normal;font-size:12px;color:var(--rm)}
+#tab-resumo .rs-f small{display:block;font-size:11px;color:#9CA3AF;margin-top:5px}
+#tab-resumo .rs-chk{display:flex;align-items:center;gap:10px;height:42px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px;cursor:pointer;font-size:13px;font-weight:600;color:#111827}
+#tab-resumo .rs-chk input{width:16px;height:16px;accent-color:#3CB54A;margin:0}
+#tab-resumo .rs-f.off{opacity:.55;pointer-events:none}
+#tab-resumo .rs-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#tab-resumo .rs-bt{border:1px solid transparent;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif}
+#tab-resumo .rs-bt.pri{background:var(--rvm);color:#fff}#tab-resumo .rs-bt.pri:hover{background:#163d1c}
+#tab-resumo .rs-bt.del{background:#fff;color:#b83232;border-color:#F3C9C9}#tab-resumo .rs-bt.del:hover{background:#FEF2F2}
+#tab-resumo .rs-bt:disabled{opacity:.45;cursor:not-allowed}
+.rs-pend{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#FEF3C7;color:#92400E}
+@media (max-width:1000px){#tab-resumo .rs-fields{grid-template-columns:1fr 1fr}#tab-resumo .rs-kpis{grid-template-columns:1fr 1fr}#tab-resumo .rs-g2{grid-template-columns:1fr}}
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -79,6 +122,7 @@
   const lbl = m => MES[+m.slice(5) - 1] + '/' + m.slice(2, 4);
   const ant = m => { const [y, mm] = m.split('-').map(Number); return mm === 1 ? `${y - 1}-12` : `${y}-${String(mm - 1).padStart(2, '0')}`; };
   const IC = {
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     din: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
     bar: '<path d="M5 20V12M12 20V5M19 20v-9"/>', up: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     box: '<path d="M12 3l9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
@@ -117,7 +161,10 @@
     const m = inp.value; if (!m) return;
     const c = compCom(m), pa = ant(m), cp = compCom(pa), temAnt = A.meses().includes(pa);
     const tSmart = totalSmart(m);
-    const k0 = `<div class="rs-card rs-kpi">${ic('din')}<div><div class="rs-kl">Comissão do mês</div><div class="rs-kv g">${rs(c.total)}</div><div class="rs-ks">${variacao(c.total, temAnt ? cp.total : null, lbl(pa))}</div></div></div>`;
+    const pend = A.naoSalvo ? A.naoSalvo(m) : false;
+    const k0 = `<div class="rs-card rs-kpi">${ic('din')}<div style="min-width:0"><div class="rs-kl">Comissão do mês</div><div class="rs-kv g">${rs(c.total)}</div><div class="rs-ks">${pend ? '<span class="rs-pend">prévia · não salvo</span>' : variacao(c.total, temAnt ? cp.total : null, lbl(pa))}</div></div></div>`;
+    const pe = document.getElementById('rs_pend'); if (pe) pe.style.display = pend ? '' : 'none';
+    syncLanc(m);
     const kp = A.kpis(m, temAnt ? pa : null, { variacao, lbl, rs, p1 }).map(k =>
       `<div class="rs-card rs-kpi">${ic(k.ic)}<div style="min-width:0"><div class="rs-kl">${k.label}</div><div class="rs-kv">${k.val}</div><div class="rs-ks">${k.sub}</div></div></div>`).join('');
     const kPart = `<div class="rs-card rs-kpi">${ic('pie')}<div><div class="rs-kl">Participação no total</div><div class="rs-kv">${tSmart ? p1(c.total / tSmart * 100) + '%' : '—'}</div><div class="rs-ks">${tSmart ? 'de ' + rs(tSmart) + ' do mês' : 'total da Smart indisponível'}</div></div></div>`;
@@ -186,6 +233,20 @@
     document.getElementById('rs_evo').innerHTML = g;
   }
 
+  function syncLanc(m) {
+    const L = A.lancamento, sec = document.getElementById('rs_lanc'); if (!L || !sec) return;
+    sec.querySelectorAll('[data-o]').forEach(inp => {
+      if (inp === document.activeElement) return;
+      const o = document.getElementById(inp.dataset.o); if (!o) return;
+      if (inp.type === 'checkbox') inp.checked = o.checked; else if (inp.value !== o.value) inp.value = o.value;
+    });
+    const trava = L.travado(m);
+    sec.querySelectorAll('.rs-f').forEach(f => f.classList.toggle('off', !!trava));
+    document.getElementById('rs_save').disabled = !!trava; document.getElementById('rs_del').disabled = !!trava;
+    const nota = trava || (L.nota ? L.nota(m) : ''), n = document.getElementById('rs_lanc_nota');
+    n.style.display = nota ? '' : 'none'; n.innerHTML = nota || ''; n.classList.toggle('trava', !!trava);
+    document.getElementById('rs_lanc_st').textContent = L.status(m);
+  }
   function montar() {
     const el = document.getElementById('tab-resumo');
     el.innerHTML = `
@@ -201,7 +262,7 @@
   </section>
   <section class="rs-card rs-box">
     <h3>Metas e faixas do mês</h3><div class="s">${A.metasSub}</div>
-    <table><thead><tr><th class="l">Indicador</th><th>Realizado</th><th class="l">Faixa atingida</th><th>Comissão</th><th class="l">Próxima faixa</th><th>Falta</th></tr></thead><tbody id="rs_metas"></tbody></table>
+    <table class="rs-metas"><colgroup><col style="width:21%"><col style="width:13%"><col style="width:19%"><col style="width:12%"><col style="width:21%"><col style="width:14%"></colgroup><thead><tr><th>Indicador</th><th>Realizado</th><th>Faixa atingida</th><th>Comissão</th><th>Próxima faixa</th><th>Falta</th></tr></thead><tbody id="rs_metas"></tbody></table>
   </section>
   <section class="rs-card rs-box">
     <h3>Status do fechamento</h3><div class="s" id="rs_st_sub"></div>
@@ -216,10 +277,46 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTimeout(sync, 0)));
       sync();
     }
+    // Lançamento do mês (09/12/2026, pedido do Diego): painel recolhível SÓ com os campos.
+    // Os campos novos espelham os da aba antiga (que fica oculta e continua fazendo o
+    // cálculo/salvar de sempre): digitou aqui → copia pro campo original → updateCalc().
+    const L = A.lancamento;
+    if (L) {
+      const bt = document.querySelector('.tab-btn[data-tab="calc"]'); if (bt) bt.style.display = 'none';
+      const chev = '<span class="rs-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+      const campo = f => f.tipo === 'check'
+        ? `<div class="rs-f" data-f="${f.id}"><span class="rs-fl">${f.label}</span><label class="rs-chk"><input type="checkbox" data-o="${f.id}">${f.texto || 'Sim'}</label>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`
+        : `<label class="rs-f" data-f="${f.id}"><span class="rs-fl">${f.label}</span><span class="rs-in">${f.pre ? `<em>${f.pre}</em>` : ''}<input type="text" inputmode="decimal" data-o="${f.id}" placeholder="0">${f.suf ? `<em>${f.suf}</em>` : ''}</span>${f.hint ? `<small>${f.hint}</small>` : ''}</label>`;
+      const sec = document.createElement('section'); sec.className = 'rs-card rs-lanc'; sec.id = 'rs_lanc';
+      sec.innerHTML = `<button type="button" class="rs-lanc-tg">${ic('pen')}<div class="tx"><h3>Lançamento do mês</h3><div class="s" id="rs_lanc_st"></div></div><span class="rs-pend" id="rs_pend" style="display:none">alterações não salvas</span>${chev}</button>
+        <div class="rs-lanc-body"><div class="rs-lanc-nota" id="rs_lanc_nota" style="display:none"></div>
+        <div class="rs-fields">${L.campos.map(campo).join('')}</div>
+        <div class="rs-acts"><button type="button" class="rs-bt del" id="rs_del">Excluir lançamento</button><button type="button" class="rs-bt pri" id="rs_save">Salvar lançamento</button></div></div>`;
+      el.appendChild(sec);
+      sec.querySelector('.rs-lanc-tg').addEventListener('click', () => sec.classList.toggle('aberto'));
+      sec.querySelectorAll('[data-o]').forEach(inp => {
+        const o = document.getElementById(inp.dataset.o), f = L.campos.find(x => x.id === inp.dataset.o);
+        if (inp.type === 'checkbox') { inp.addEventListener('change', () => { o.checked = inp.checked; updateCalc(); }); return; }
+        inp.addEventListener('input', () => { o.value = inp.value; updateCalc(); });
+        if (f.tipo === 'br') {
+          inp.addEventListener('focus', () => { if (inp.value) inp.value = String(parseNum(inp.value)).replace('.', ','); });
+          inp.addEventListener('blur', () => { inp.value = inp.value ? brFmt(parseNum(inp.value)) : ''; o.value = inp.value; updateCalc(); });
+        }
+      });
+      document.getElementById('rs_save').addEventListener('click', () => saveMes());
+      document.getElementById('rs_del').addEventListener('click', () => excluirMes());
+      if (L.mover) L.mover();
+    }
     const meses = A.meses().slice().sort();
     const agora = new Date(), mAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
     document.getElementById('rs_mes').value = meses.includes(mAtual) ? mAtual : (meses[meses.length - 1] || mAtual);
-    document.getElementById('rs_mes').addEventListener('change', render);
+    const trocar = () => {
+      if (L) { const mi = document.getElementById('mesInput'); mi.value = document.getElementById('rs_mes').value; L.trocarMes(); }
+      render();
+      if (L) document.getElementById('rs_lanc').classList.toggle('aberto', !!L.abrir(document.getElementById('rs_mes').value));
+    };
+    document.getElementById('rs_mes').addEventListener('change', trocar);
+    if (L) trocar();
     const ex = document.getElementById('rs_exp'); if (ex) ex.addEventListener('click', () => A.exportar());
   }
 
