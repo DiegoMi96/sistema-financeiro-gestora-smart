@@ -334,8 +334,6 @@ iframe.active{display:block}
 #frame-consolidado .cons-selo.proc{background:#FEF3C7;color:#92400E}
 #frame-consolidado .cons-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
 #frame-consolidado .cons-grid2 .cons-chart-card{margin-bottom:0}
-#frame-consolidado .cons-comp-tot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #F1F3F2;margin-top:8px;padding-top:10px;font-size:12px;color:#6B7280}
-#frame-consolidado .cons-comp-tot b{font-weight:600;color:#111827}
 #frame-consolidado .cons-chart-card{border:1px solid #E5E7EB;border-radius:14px;padding:18px 20px;margin-bottom:16px}
 #frame-consolidado .cons-chart-title{font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;color:#111827;margin-bottom:2px}
 #frame-consolidado .cons-sub{font-size:12px;color:#6B7280;margin:0 0 14px}
@@ -879,25 +877,17 @@ iframe.active{display:block}
           </div>
         </div>
 
-        <!-- Composição dividida em dois grupos (10/12/2026, pedido do Diego): vendedores e parceiros
-             (opção A, uma cor só) e diretoria e gestores (opção B, escala de verdes). As cores dos
-             selos de categoria das tabelas abaixo seguem as mesmas destes gráficos. -->
-        <div class="cons-grid2" id="cons_comp_grid">
-          <div class="cons-chart-card" id="cons_comp_parc">
-            <div class="cons-chart-title">Composição · vendedores e parceiros</div>
-            <div class="cons-sub">Participação de cada perfil dentro do grupo</div>
+        <div class="cons-grid2">
+          <div class="cons-chart-card">
+            <div class="cons-chart-title">Composição por perfil</div>
+            <div class="cons-sub">Participação de cada perfil no total do mês</div>
             <div id="cons_chart"></div>
           </div>
-          <div class="cons-chart-card" id="cons_comp_dir">
-            <div class="cons-chart-title">Composição · diretoria e gestores</div>
-            <div class="cons-sub">Participação de cada cargo dentro do grupo</div>
-            <div id="cons_chart_dir"></div>
+          <div class="cons-chart-card">
+            <div class="cons-chart-title">Evolução do comissionamento</div>
+            <div class="cons-sub">Total por mês · Janeiro a <span id="cons_hist_mes_label"></span> · passe o mouse num ponto para ver por perfil</div>
+            <div id="cons_hist_chart"></div>
           </div>
-        </div>
-        <div class="cons-chart-card">
-          <div class="cons-chart-title">Evolução do comissionamento</div>
-          <div class="cons-sub">Total por mês · Janeiro a <span id="cons_hist_mes_label"></span> · passe o mouse num ponto para ver por perfil</div>
-          <div id="cons_hist_chart"></div>
         </div>
 
         <div class="cons-chart-card">
@@ -3181,37 +3171,27 @@ function renderConsolidado() {
     { cat: 'diretorComercial', nome: 'Diretor Comercial', total: diretorCom.total, hasData: diretorCom.hasData },
   ].filter(g => consVe(g.cat));
 
-  // Composição em dois grupos (10/12/2026, escolha do Diego):
-  //  · Vendedores e parceiros = opção A: uma cor só (verde da marca), o maior um tom mais escuro.
-  //  · Diretoria e gestores   = opção B: escala de verdes pela posição no ranking do grupo.
-  // Percentual DENTRO do grupo; o rodapé mostra quanto o grupo pesa no total do mês.
+  // Composição por perfil — um gráfico só (10/12/2026, decisão final do Diego):
+  //  · Vendedores e parceiros: cada perfil com o SEU tom de verde, fixo (não muda com o ranking).
+  //  · Diretoria e gestores: escala verde-azulada pela posição no ranking do grupo.
   // CONS_COR_CAT guarda a cor de cada categoria neste mês — os selos das tabelas usam a mesma.
   const PARC = ['vendedor', 'dealer', 'indicador', 'projeto'];
+  const COR_PARC = { vendedor: '#1c4d24', projeto: '#2f7d3a', indicador: '#3CB54A', dealer: '#93d39f' };
+  const ESCALA_DIR = ['#0f5c45', '#1f8f63', '#7ecfab'];
   const CONS_COR_CAT = {};
-  const ESCURO = '#1c4d24', CLARO_A = '#3CB54A', ESCALA_B = ['#1c4d24', '#1f8f63', '#7ecfab'];
-  const pctBr = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const desenharGrupo = (lista, elId, cardId, corDe) => {
-    const card = document.getElementById(cardId);
-    card.style.display = lista.length ? '' : 'none';
-    if (!lista.length) return;
-    const sorted = [...lista].sort((a, b) => b.total - a.total);
-    const max = Math.max(...sorted.map(g => g.total), 1), tot = sorted.reduce((a, g) => a + g.total, 0);
-    sorted.forEach((g, i) => { CONS_COR_CAT[g.cat] = corDe(g, i); });
-    document.getElementById(elId).innerHTML = sorted.map(g => `
+  groupsData.filter(g => PARC.includes(g.cat)).forEach(g => { CONS_COR_CAT[g.cat] = COR_PARC[g.cat]; });
+  groupsData.filter(g => !PARC.includes(g.cat)).sort((a, b) => b.total - a.total)
+    .forEach((g, i) => { CONS_COR_CAT[g.cat] = ESCALA_DIR[Math.min(i, ESCALA_DIR.length - 1)]; });
+  const textoSelo = cor => ['#3CB54A', '#93d39f', '#7ecfab'].includes(cor) ? '#0b3d2a' : '#fff';
+  const sorted = [...groupsData].sort((a, b) => b.total - a.total);
+  const maxTotal = Math.max(...sorted.map(g => g.total), 1);
+  document.getElementById('cons_chart').innerHTML = sorted.map(g => `
     <div class="cons-bar-row">
       <span class="cons-bar-lbl">${g.nome}</span>
-      <span class="cons-bar-track"><span class="cons-bar-fill" style="width:${g.total > 0 ? Math.max(g.total / max * 100, 2) : 0}%;background:${CONS_COR_CAT[g.cat]}"></span></span>
+      <span class="cons-bar-track"><span class="cons-bar-fill" style="width:${g.total > 0 ? Math.max(g.total / maxTotal * 100, 2) : 0}%;background:${CONS_COR_CAT[g.cat]}"></span></span>
       <span class="cons-bar-val">R$ ${br2c(g.total)}</span>
-      <span class="cons-bar-pct">${pctBr(tot > 0 ? g.total / tot * 100 : 0)}%</span>
-    </div>`).join('') +
-      `<div class="cons-comp-tot"><span>Total do grupo · ${pctBr(grand > 0 ? tot / grand * 100 : 0)}% do mês</span><b>R$ ${br2c(tot)}</b></div>`;
-  };
-  const gParc = groupsData.filter(g => PARC.includes(g.cat)), gDir = groupsData.filter(g => !PARC.includes(g.cat));
-  desenharGrupo(gParc, 'cons_chart', 'cons_comp_parc', (g, i) => i === 0 && g.total > 0 ? ESCURO : CLARO_A);
-  desenharGrupo(gDir, 'cons_chart_dir', 'cons_comp_dir', (g, i) => ESCALA_B[Math.min(i, ESCALA_B.length - 1)]);
-  // Só um grupo visível (permissão) → ocupa a linha inteira.
-  document.getElementById('cons_comp_grid').style.gridTemplateColumns = (gParc.length && gDir.length) ? '' : '1fr';
-  const textoSelo = cor => (cor === CLARO_A || cor === '#7ecfab') ? '#0b3d2a' : '#fff';
+      <span class="cons-bar-pct">${(grand > 0 ? g.total / grand * 100 : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
+    </div>`).join('');
 
   // ─── Tabela única consolidada — uma linha por executivo, misturando todos
   // os perfis, com as mesmas colunas que o Diego já usa na planilha dele
