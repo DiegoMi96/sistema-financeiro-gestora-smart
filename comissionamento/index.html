@@ -343,7 +343,7 @@ iframe.active{display:block}
 #frame-consolidado .cons-bar-fill{border-radius:6px}
 #frame-consolidado .cons-bar-val{width:auto;font-size:12px;font-weight:600}
 #frame-consolidado .cons-bar-pct{background:none;color:#6B7280;font-weight:500;font-size:12px;padding:0}
-#frame-consolidado .cons-evo svg{width:100%;height:auto;display:block}
+#frame-consolidado .cons-evo svg{width:100%;height:190px;display:block}
 #frame-consolidado .cons-evo text{font-size:10px;fill:#6B7280;font-family:'Inter',sans-serif}
 #frame-consolidado .cons-evo-tip{font-size:11px;color:#6B7280;margin-top:6px;min-height:16px}
 #frame-consolidado .cons-table-wrap th{font-size:10px;font-weight:600;color:#6B7280;padding:9px 7px;background:#F9FAFB;border-bottom:1px solid #E5E7EB}
@@ -3344,6 +3344,7 @@ const CONS_PERFIS = [
   { key: 'diretorComercial', label: 'Diretor Com.', color: 'var(--gs-c-diretor-comercial)' },
 ];
 
+let consHistRO = null, consHistUltimo = null;
 function renderConsHistorico(mesAte) {
   const [anoAte, mesNumAte] = mesAte.split('-').map(Number);
   document.getElementById('cons_hist_mes_label').textContent = fmtMesC(mesAte);
@@ -3358,10 +3359,19 @@ function renderConsHistorico(mesAte) {
   const maxTotal = Math.max(...dados.map(totalMes), 1);
 
   // Linha do total por mês (layout novo, 09/12/2026); o detalhe por perfil aparece ao passar o mouse.
-  const W = 520, H = 200, pl = 58, pr = 14, pt = 14, pb = 26;
+  // Altura FIXA de 190px e largura = a do card (10/12/2026, igual aos perfis DC/GO/DA): antes a
+  // proporção 520×200 fazia o gráfico crescer com a tela e sobrava espaço vazio na Composição.
+  const boxH = document.getElementById('cons_hist_chart');
+  const W = Math.max(360, Math.round(boxH.clientWidth || 520)), H = 190, pl = 58, pr = 14, pt = 14, pb = 26;
+  consHistUltimo = mesAte;
+  if (!consHistRO && window.ResizeObserver) {
+    let larg = boxH.clientWidth, t;
+    consHistRO = new ResizeObserver(() => { const w = boxH.clientWidth; if (!w || Math.abs(w - larg) < 4) return; larg = w; clearTimeout(t); t = setTimeout(() => { try { renderConsHistorico(consHistUltimo); } catch (e) {} }, 120); });
+    consHistRO.observe(boxH);
+  }
   const passo = Math.pow(10, Math.floor(Math.log10(maxTotal)));
   const vmax = Math.ceil(maxTotal * 1.15 / passo) * passo;
-  const x = i => pl + i * (W - pl - pr) / 11, y = v => pt + (1 - v / vmax) * (H - pt - pb);
+  const x = i => pl + 20 + i * (W - pl - pr - 40) / 11, y = v => pt + (1 - v / vmax) * (H - pt - pb);
   const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   let g = '';
   for (let k = 0; k <= 4; k++) { const v = vmax * k / 4; g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0EF"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end">R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil</text>`; }
