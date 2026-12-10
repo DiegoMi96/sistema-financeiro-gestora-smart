@@ -199,13 +199,13 @@ export default function Layout() {
         </div>
 
         {/* ── Navegação ───────────────────────────────── */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden gs-nav-scroll" style={{ padding: '8px 0' }}>
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden" style={{ padding: '12px 0' }}>
           {Object.entries(grouped).map(([section, items], si) => (
-            <div key={section} style={{ marginBottom: 6 }}>
+            <div key={section} style={{ marginBottom: 10 }}>
               {/* Separador entre seções (04/12/2026) */}
-              {si > 0 && <div style={{ borderTop: BDR, margin: showText ? '0 16px 6px' : '0 8px 6px' }} />}
+              {si > 0 && <div style={{ borderTop: BDR, margin: showText ? '0 16px 10px' : '0 8px 6px' }} />}
               {showText && (
-                <p style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#4B5563', fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0 16px', margin: '2px 0 4px' }}>
+                <p style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#4B5563', fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0 16px', margin: '2px 0 6px' }}>
                   <span style={{ width: 3, height: 12, borderRadius: 2, background: GRN, flexShrink: 0 }} />
                   {section}
                 </p>
@@ -225,7 +225,7 @@ export default function Layout() {
                     style={({ isActive }) => ({
                       justifyContent:  showText ? 'flex-start' : 'center',
                       gap:             showText ? 8 : 0,
-                      padding:         showText ? '4px 8px' : '5px 0',
+                      padding:         showText ? '5px 8px' : '6px 0',
                       margin:          showText ? '1px 6px' : '1px 0',
                       borderRadius:    8,
                       fontSize:        12.5,
@@ -242,7 +242,7 @@ export default function Layout() {
                   >
                     {({ isActive }) => (<>
                     <span style={{
-                      width: 22, height: 22, borderRadius: 7, flexShrink: 0,
+                      width: 24, height: 24, borderRadius: 7, flexShrink: 0,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                       background: isActive ? 'rgba(60,181,74,0.16)' : '#F1F3F5',
                     }}>
@@ -319,7 +319,7 @@ export default function Layout() {
             </div>
           ) : (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderRadius: 8, background: '#F6F8FA' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderRadius: 8, background: '#F6F8FA', marginBottom: 4 }}>
                 <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#1F3A23', color: GRN, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
                   {initials}
                 </div>
@@ -327,18 +327,16 @@ export default function Layout() {
                   <p style={{ color: '#0F1B2D', fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</p>
                   <p style={{ color: '#6B7280', fontSize: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.role_label}</p>
                 </div>
-                {/* Sair como ícone no próprio cartão (10/12/2026): libera a linha do botão e tira a rolagem do menu */}
-                <button
-                  onClick={handleLogout}
-                  title="Sair da conta"
-                  aria-label="Sair da conta"
-                  style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6B7280', background: 'transparent', border: 'none', cursor: 'pointer', transition: 'all 0.15s' }}
-                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; e.currentTarget.style.color = '#EF4444' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6B7280' }}
-                >
-                  <LogOut size={14} />
-                </button>
               </div>
+              <button
+                onClick={handleLogout}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 500, color: '#4A5868', background: 'transparent', border: 'none', cursor: 'pointer', transition: 'all 0.15s' }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; e.currentTarget.style.color = '#EF4444' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#4A5868' }}
+              >
+                <LogOut size={13} />
+                Sair da conta
+              </button>
             </>
           )}
         </div>
