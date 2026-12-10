@@ -240,8 +240,26 @@
     document.getElementById('rs_evo').innerHTML = g;
   }
 
+  const bonusDe = m => Number((lsGet('cons_bonus_extra', {})[m] || {})[A.bonusCat]) || 0;
+  function salvarBonus(inp) {
+    const m = document.getElementById('rs_mes').value, L = A.lancamento;
+    if (L && L.travado(m)) { inp.value = bonusDe(m) ? brFmt(bonusDe(m)) : ''; return; }
+    let t = String(inp.value || '').trim();
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    const v = Math.max(0, Math.round((parseFloat(t) || 0) * 100) / 100);
+    const store = lsGet('cons_bonus_extra', {});
+    store[m] = { ...(store[m] || {}), [A.bonusCat]: v };
+    if (!v) delete store[m][A.bonusCat];
+    if (!Object.keys(store[m]).length) delete store[m];
+    try { localStorage.setItem('cons_bonus_extra', JSON.stringify(store)); } catch (e) { if (typeof showToast === 'function') showToast('Não foi possível salvar a bonificação extra', '#b83232'); return; }
+    inp.value = v ? brFmt(v) : '';
+    if (typeof showToast === 'function') showToast(v ? 'Bonificação extra salva ✓' : 'Bonificação extra removida');
+    render();
+  }
   function syncLanc(m) {
     const L = A.lancamento, sec = document.getElementById('rs_lanc'); if (!L || !sec) return;
+    const bi = document.getElementById('rs_bonus');
+    if (bi && bi !== document.activeElement) { const v = bonusDe(m); bi.value = v ? brFmt(v) : ''; }
     sec.querySelectorAll('[data-o]').forEach(inp => {
       if (inp === document.activeElement) return;
       const o = document.getElementById(inp.dataset.o); if (!o) return;
@@ -297,7 +315,7 @@
       const sec = document.createElement('section'); sec.className = 'rs-card rs-lanc'; sec.id = 'rs_lanc';
       sec.innerHTML = `<button type="button" class="rs-lanc-tg">${ic('pen')}<div class="tx"><h3>Lançamento do mês</h3><div class="s" id="rs_lanc_st"></div></div><span class="rs-pend" id="rs_pend" style="display:none">alterações não salvas</span>${chev}</button>
         <div class="rs-lanc-body"><div class="rs-lanc-nota" id="rs_lanc_nota" style="display:none"></div>
-        <div class="rs-fields">${L.campos.map(campo).join('')}</div>
+        <div class="rs-fields">${L.campos.map(campo).join('')}<label class="rs-f" data-f="bonus"><span class="rs-fl">Bonificação extra</span><span class="rs-in"><em>R$</em><input type="text" inputmode="decimal" id="rs_bonus" placeholder="0,00"></span><small>Opcional · salva ao sair do campo e entra no total e na Visão Consolidada</small></label></div>
         <div class="rs-acts"><button type="button" class="rs-bt del" id="rs_del">Excluir lançamento</button><button type="button" class="rs-bt pri" id="rs_save">Salvar lançamento</button></div></div>`;
       el.appendChild(sec);
       sec.querySelector('.rs-lanc-tg').addEventListener('click', () => sec.classList.toggle('aberto'));
@@ -318,6 +336,13 @@
           inp.addEventListener('blur', () => { inp.value = inp.value ? brFmt(parseNum(inp.value)) : ''; o.value = inp.value; updateCalc(); });
         }
       });
+      // Bonificação extra (10/12/2026, pedido do Diego): antes era digitada só na Visão
+      // Consolidada; agora fica aqui. Mesma chave (cons_bonus_extra[mês][bonusCat]) — o
+      // cálculo da Consolidada não muda. Salva sozinha ao sair do campo.
+      const bi = document.getElementById('rs_bonus');
+      bi.addEventListener('focus', () => { if (bi.value) bi.value = String(parseNum(bi.value)).replace('.', ','); });
+      bi.addEventListener('change', () => salvarBonus(bi));
+      bi.addEventListener('blur', () => { const v = bonusDe(document.getElementById('rs_mes').value); bi.value = v ? brFmt(v) : ''; });
       document.getElementById('rs_save').addEventListener('click', () => saveMes());
       document.getElementById('rs_del').addEventListener('click', () => excluirMes());
       if (L.mover) L.mover();
