@@ -43,9 +43,13 @@
 #tab-resumo .rs-box .s{font-size:12px;color:var(--rm);margin:2px 0 12px}
 #tab-resumo svg text{font-family:'Inter',sans-serif}
 #tab-resumo .rs-evo text{font-size:10px;fill:#6B7280}
-#tab-resumo .rs-donut{display:flex;align-items:center;gap:22px}
+#tab-resumo .rs-evo text.tip{fill:#fff;font-size:11px}
+/* Composição: ocupa a altura toda do card (mesma da Evolução) — rosca maior e centralizada */
+#tab-resumo .rs-g2 .rs-box{display:flex;flex-direction:column}
+#tab-resumo .rs-donut{display:flex;align-items:center;gap:26px;flex:1}
+#tab-resumo .rs-donut svg{width:clamp(150px,13vw,200px);height:auto}
 #tab-resumo .rs-leg{flex:1}
-#tab-resumo .rs-leg div{display:grid;grid-template-columns:12px 1fr auto 46px;gap:8px;align-items:center;font-size:12px;padding:4px 0}
+#tab-resumo .rs-leg div{display:grid;grid-template-columns:12px 1fr auto 46px;gap:8px;align-items:center;font-size:12px;padding:6px 0}
 #tab-resumo .rs-leg b{width:10px;height:10px;border-radius:3px;display:block}
 #tab-resumo .rs-leg .v{text-align:right;font-weight:600}#tab-resumo .rs-leg .p{text-align:right;color:var(--rm)}
 #tab-resumo .rs-leg .z{color:#C4C9C6}
@@ -228,7 +232,7 @@
     pts.forEach(p => {
       const on = p[2] === sel;
       g += `<circle cx="${p[0]}" cy="${p[1]}" r="${on ? 6 : 4.5}" fill="${on ? '#1c4d24' : '#fff'}" stroke="#1c4d24" stroke-width="2.5"><title>${lbl(p[2])}: ${rs(p[3])}</title></circle>`;
-      if (on) { const t = rs(p[3]), w = t.length * 6.6 + 16, xr = Math.min(Math.max(p[0] - w / 2, pl), W - pr - w); g += `<rect x="${xr}" y="${p[1] - 30}" width="${w}" height="20" rx="5" fill="#1c4d24"/><text x="${xr + w / 2}" y="${p[1] - 16}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${t}</text>`; }
+      if (on) { const t = rs(p[3]), w = t.length * 6.6 + 16, xr = Math.min(Math.max(p[0] - w / 2, pl), W - pr - w); g += `<rect x="${xr}" y="${p[1] - 30}" width="${w}" height="20" rx="5" fill="#1c4d24"/><text x="${xr + w / 2}" y="${p[1] - 16}" text-anchor="middle" font-size="11" font-weight="700" class="tip">${t}</text>`; }
     });
     document.getElementById('rs_evo').innerHTML = g;
   }
@@ -258,7 +262,7 @@
   <section class="rs-kpis" id="rs_kpis"></section>
   <section class="rs-g2">
     <div class="rs-card rs-box"><h3>Evolução da comissão</h3><div class="s">Total do ${A.titulo} por mês · passe o mouse num ponto para ver o valor</div><svg class="rs-evo" id="rs_evo" viewBox="0 0 560 200" style="width:100%;height:auto;display:block"></svg></div>
-    <div class="rs-card rs-box"><h3>Composição do mês</h3><div class="s" id="rs_comp_sub"></div><div class="rs-donut"><svg id="rs_dn" width="150" height="150" viewBox="0 0 150 150" style="flex-shrink:0"></svg><div class="rs-leg" id="rs_leg"></div></div></div>
+    <div class="rs-card rs-box"><h3>Composição do mês</h3><div class="s" id="rs_comp_sub"></div><div class="rs-donut"><svg id="rs_dn" viewBox="0 0 150 150" style="flex-shrink:0"></svg><div class="rs-leg" id="rs_leg"></div></div></div>
   </section>
   <section class="rs-card rs-box">
     <h3>Metas e faixas do mês</h3><div class="s">${A.metasSub}</div>
