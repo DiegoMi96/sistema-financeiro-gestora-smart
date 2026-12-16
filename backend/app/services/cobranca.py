@@ -1147,7 +1147,7 @@ def detalhamento_lancamento(db: Session, e, boletos: list, cfg: dict) -> tuple:
 
 
 def _frase_anexos(boleto_pdf: int, detalhes: list) -> str:
-    """'O boleto, o detalhamento da fatura e a nota fiscal <b>seguem anexados</b> a este e-mail para sua conferência.'"""
+    """'O boleto, o detalhamento da fatura e a nota fiscal <b>seguem em anexo</b> a este e-mail para sua conferência.'"""
     itens = []
     if boleto_pdf:
         itens.append(("os boletos" if boleto_pdf > 1 else "o boleto", "m"))
@@ -1158,10 +1158,7 @@ def _frase_anexos(boleto_pdf: int, detalhes: list) -> str:
     nomes = [t for t, _g in itens]
     lista = nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
     lista = lista[0].upper() + lista[1:]
-    if len(itens) == 1 and boleto_pdf <= 1:
-        verbo = "segue anexada" if itens[0][1] == "f" else "segue anexado"
-    else:
-        verbo = "seguem anexados"
+    verbo = "seguem em anexo" if len(itens) > 1 or boleto_pdf > 1 else "segue em anexo"
     return f"{escape(lista)} <b>{verbo}</b> a este e-mail para sua conferência."
 
 
