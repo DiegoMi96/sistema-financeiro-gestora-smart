@@ -460,7 +460,10 @@ def imagens_inline(html: str = None) -> list:
     """[(cid, bytes_png)] das imagens do modelo. Arquivo ausente = imagem some, o e-mail sai igual.
     Com `html`, só as imagens que o e-mail usa: imagem anexada e não usada o Gmail mostra como anexo
     (o lançamento não tem os cards, e os ícones de banco/calendário apareciam como anexo)."""
-    return [(n, _ler(n + ".png")) for n in _IMAGENS if _ler(n + ".png") and (html is None or f"cid:{n}" in html)]
+    def _usado(n: str) -> bool:
+        # substring simples falha: "cid:icone-local" casa com "cid:icone-local-novo"
+        return bool(re.search(rf'cid:{re.escape(n)}(?![-\w])', html))
+    return [(n, _ler(n + ".png")) for n in _IMAGENS if _ler(n + ".png") and (html is None or _usado(n))]
 
 
 def html_com_imagens(html: str, inline: list) -> str:
@@ -607,10 +610,13 @@ def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, pr
                       f'<img src="cid:{cid}" width="24" height="24" alt="{nome}" style="display:block;width:24px;height:24px;border:0;"></a></td>')
     em = lambda v: escape(re.sub(r"[^A-Za-z0-9._%+@-]", "", v or ""), quote=True)
     slogan = escape(g["rodape_slogan"]).replace(" | ", "&nbsp;&nbsp;|&nbsp;&nbsp;")
+    _fone_digits = re.sub(r"[^0-9]", "", g.get("contato_fone") or "")
+    _fone_link = escape(f"https://wa.me/55{_fone_digits}", quote=True) if len(_fone_digits) >= 10 else "#"
     mapa = dict((("TITLE", escape(titulo)), ("PREHEADER", escape(preheader or titulo)), ("H1A", a),
                  ("H1B", b), ("CORPO", _mk("texto", corpo_paras, bloco=True)), ("SECAO", secao),
                  ("DUVIDA_TITULO", _mk("duvida_titulo", escape(g["duvida_titulo"]))), ("DUVIDA_TEXTO", _mk("duvida_texto", escape(g["duvida_texto"]))),
                  ("CONTATO_EMAIL", em(g["contato_email"])), ("CONTATO_FONE", _mk("contato_fone", escape(g["contato_fone"]))),
+                 ("CONTATO_FONE_LINK", _fone_link),
                  ("REDES_TEXTO", _mk("redes_texto", escape(g["redes_texto"]))), ("TD_REDES", redes),
                  ("RODAPE_EMAIL", em(g["rodape_email"])), ("ENDERECO", _mk("rodape_endereco", _endereco_2_linhas(g["rodape_endereco"]))),
                  ("MAPS_URL", "https://www.google.com/maps/search/?api=1&amp;query=" + quote_plus(g["rodape_endereco"])),
@@ -663,14 +669,14 @@ def montar_email(e, et, cfg: dict, hoje: date, anexo: dict = None, link_atual: s
                   f'<div style="font-family:Consolas,Menlo,monospace;font-size:13px;color:#111827;word-break:break-all;margin-top:3px">{escape(linha)}</div>' if linha else '')
                + '</td></tr></table>')
     elif e.link:
-        cta = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td style="background:#16a34a;border-radius:8px">'
+        cta = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td style="background:#3c9628;border-radius:8px">'
                f'<a href="{escape(e.link, quote=True)}" style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px">{_mk("botao_fatura", escape(campo(lay["botao_fatura"]) or "Ver fatura"))}</a></td></tr></table>')
     else:
         cta = ''
     if getattr(et, "chave", None) in ETAPAS_TABELA:
         # mesmo formato do lançamento: Vencimento | Valor | botão "Ver fatura" (Asaas) ou selo "PDF anexado" (Itaú), na mesma linha
         if e.link and not itau:
-            acao = (f'<a href="{escape(e.link, quote=True)}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;'
+            acao = (f'<a href="{escape(e.link, quote=True)}" style="display:inline-block;background:#3c9628;color:#ffffff;text-decoration:none;'
                     f'font-weight:700;font-size:13px;padding:8px 16px;border-radius:6px">{_mk("botao_fatura", escape(campo(lay["botao_fatura"]) or "Ver fatura"))}</a>')
         elif itau:
             acao = ('<span style="display:inline-block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px;'
@@ -1178,19 +1184,18 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
     divisor = ('<td class="col-gap" width="1" style="width:1px;padding:18px 0;"><div style="width:1px;height:44px;'
                'background-color:#d9dfe2;font-size:0;line-height:0;">&nbsp;</div></td>')
     if com_botao:
-        botao = ('<td class="col" valign="middle" align="right" style="padding:16px 16px 16px 12px;">'
-                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#0d1f10;border-radius:10px;'
-                 'padding:13px 16px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
-                 '<img src="cid:icone-doc-branco" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;vertical-align:middle;">'
-                 f'<span style="color:#ffffff;font-size:14px;font-weight:bold;vertical-align:middle;padding:0 10px 0 7px;">{rot_botao}</span>'
-                 '<span style="color:#ffffff;font-size:18px;font-weight:bold;vertical-align:middle;">&rsaquo;</span></a></td>')
-        celulas = (metade("icone-cal-verde", rot_venc, venc, "16px 12px 16px 18px") + divisor
-                   + metade("icone-moedas", rot_valor, valor, "16px 12px 16px 16px") + divisor + botao)
+        botao = ('<td class="col" valign="middle" align="right" style="padding:10px 16px 10px 12px;">'
+                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#3c9628;border-radius:8px;'
+                 'padding:9px 14px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
+                 f'<span style="color:#ffffff;font-size:14px;font-weight:bold;vertical-align:middle;">{rot_botao}</span>'
+                 '<span style="color:#ffffff;font-size:18px;font-weight:bold;vertical-align:middle;padding-left:6px;">&rsaquo;</span></a></td>')
+        celulas = (metade("icone-cal-verde", rot_venc, venc, "10px 12px 10px 18px") + divisor
+                   + metade("icone-moedas", rot_valor, valor, "10px 12px 10px 16px") + divisor + botao)
     else:
-        celulas = (metade("icone-cal-verde", rot_venc, venc, "16px 16px 16px 24px") + divisor
-                   + metade("icone-moedas", rot_valor, valor, "16px 16px 16px 28px"))
+        celulas = (metade("icone-cal-verde", rot_venc, venc, "10px 16px 10px 24px") + divisor
+                   + metade("icone-moedas", rot_valor, valor, "10px 16px 10px 28px"))
     return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            'style="border:1px solid #e6eaec;border-radius:16px;background-color:#f7f9fa;">'
+            'style="border:1px solid #e6eaec;border-radius:12px;background-color:#f7f9fa;">'
             f'<tr>{celulas}</tr></table>')
 
 
@@ -1314,17 +1319,12 @@ def _enviar_brevo(cfg: dict, para: list, assunto: str, texto: str, html: str, an
     import requests
 
     mid = make_msgid(domain=cfg["cobranca_email_remetente"].split("@")[-1])
-    # O Gmail (e outros webmails) bloqueia imagem embutida como data: URI no corpo do e-mail — por
-    # isso NÃO usamos html_com_imagens aqui (isso é só para a prévia dentro do próprio navegador do
-    # sistema). Em vez disso, seguimos a convenção da Brevo para imagem inline: o nome do anexo
-    # precisa bater com a referência "cid:" no HTML — então viram "cid:logo-topo.png" e um anexo
-    # chamado "logo-topo.png", sem tocar no HTML/CID usado pelo caminho SMTP (que não leva extensão).
-    html_final = re.sub(r"cid:([a-z-]+)", lambda m: f"cid:{m.group(1)}.png", html)
-    anexos_payload = []
-    for cid, dados in (inline or []):
-        anexos_payload.append({"name": f"{cid}.png", "content": base64.b64encode(dados).decode()})
-    for nome, dados, _tipo in (anexos or []):
-        anexos_payload.append({"name": nome, "content": base64.b64encode(dados).decode()})
+    # Brevo não embute CID como inline — envia como attachment comum e o Gmail mostra como arquivo.
+    # Solução: substituir cid: por URL pública HTTPS servida pelo próprio backend.
+    base_url = cfg.get("sistema_base_url", "https://sistema.gestorasmart.com.br")
+    html_final = re.sub(r"cid:([a-z-]+)", lambda m: f"{base_url}/api/cobranca/email-assets/{m.group(1)}.png", html)
+    anexos_payload = [{"name": nome, "content": base64.b64encode(dados).decode()}
+                      for nome, dados, _tipo in (anexos or [])]
     payload = {
         "sender": {"name": cfg["cobranca_email_nome"], "email": cfg["cobranca_email_remetente"]},
         "to": [{"email": e} for e in para],
