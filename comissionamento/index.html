@@ -901,6 +901,9 @@ iframe.active{display:block}
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
                 <input type="search" id="cons_busca" placeholder="Buscar por nome ou perfil..." oninput="consRenderTabelas()">
               </label>
+              <button type="button" class="cons-btn" onclick="consExportarXLSX()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar
+              </button>
               <div class="cons-pop">
                 <button type="button" class="cons-btn" id="cons_btn_filtros" onclick="consTogglePop('cons_pop_filtros')">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Filtros
@@ -2263,9 +2266,25 @@ function calcParceiroExec(tipo, id, mes) {
     if (!regra) [...blTiers].sort((a, b) => a.threshold - b.threshold).forEach(t => { if (novas >= t.threshold) blTotal += t.bonus; });
     const cancelDesc = (d.cancel || 0) * cancelRate;
     const total = margin + blTotal + bonus - cancelDesc;
+    // Regra com 2º componente (ex.: Hilário): quebra em linhas separadas pra
+    // mostrar quanto veio de ativação e quanto veio de volume, em vez de uma
+    // linha "Comissão da regra" com o total fundido.
+    const temSegundo = regra && regra.segundo && regra.segundo.ativo;
+    let linhasRegra = [];
+    if (temSegundo) {
+      const pctTxt = regra.modo === 'percentual' ? ((regra.percentual || 0) * 100).toFixed(0) + '%' : null;
+      const baseTxt = d.base != null && d.base > 0 ? ' de R$' + br2c(d.base) : '';
+      const pct = pctTxt ? pctTxt + baseTxt : 'Componente principal';
+      linhasRegra = [
+        ['Ativação (' + pct + ')', 'R$' + br2c(d.componentePrincipal || 0)],
+        ['Volume de vendas (' + (d.segundoBase || 0).toLocaleString('pt-BR') + ' × R$' + br2c(regra.segundo.valor || 0) + ')', 'R$' + br2c(d.segundoValor || 0)],
+      ];
+    } else {
+      linhasRegra = [[regra ? 'Comissão da regra' : 'Margem', 'R$' + br2c(margin)]];
+    }
     return {
       total, composicao: [
-        [regra ? 'Comissão da regra' : 'Margem', 'R$' + br2c(margin)],
+        ...linhasRegra,
         ...(blTotal > 0 ? [['Bateu-Levou', 'R$' + br2c(blTotal)]] : []),
         ...(bonus > 0 ? [['Bônus', '<span style="color:#1c4d24">+R$' + br2c(bonus) + '</span>']] : []),
         ...(cancelDesc > 0 ? [['Desconto Cancelamento', '<span style="color:#b83232">-R$' + br2c(cancelDesc) + '</span>']] : []),
@@ -3107,6 +3126,52 @@ function consLimparFiltros() {
   document.getElementById('cons_f_vazias').checked = false;
   document.getElementById('cons_busca').value = '';
   consRenderTabelas();
+}
+function consExportarXLSX() {
+  if (!CONS_CTX) return;
+  const CAT = CONS_CTX.CAT;
+  const mes = CONS_CTX.mes || '';
+  const ordem = ['vendedor', 'dealer', 'indicador', 'projeto'];
+  const val = r => CONS_ORD.k === 'cat' ? ordem.indexOf(r.cat) : CONS_ORD.k === 'nome' ? String(r.nome || '') : (Number(r[CONS_ORD.k]) || 0);
+  const linhas = [...consLinhasVisiveis()].sort((a, b) => {
+    const x = val(a), y = val(b);
+    const c = typeof x === 'string' ? x.localeCompare(y, 'pt') : (x - y) || (a._id - b._id);
+    return CONS_ORD.desc ? -c : c;
+  });
+  const moeda = v => v ? parseFloat(v.toFixed(2)) : 0;
+  const cabecalho = ['ID', 'Categoria', 'Executivo', 'Simcard', 'Bonificação', 'Equipamento', 'Smart GPS', 'Desc. Canc.', 'Desc. Frete', 'Total'];
+  const rows = [cabecalho, ...linhas.map(r => [
+    r._id,
+    CAT[r.cat] ? CAT[r.cat].label : r.cat,
+    r.nome,
+    moeda(r.simcard),
+    moeda(r.bonificacao),
+    moeda(r.equipamento),
+    moeda(r.gps),
+    r.descCanc ? -moeda(r.descCanc) : 0,
+    r.descFrete ? -moeda(r.descFrete) : 0,
+    moeda(r.total),
+  ])];
+  // Linha de total
+  const soma = campo => linhas.reduce((a, r) => a + (r[campo] || 0), 0);
+  rows.push(['', '', `Total · ${linhas.length} comissionado(s)`,
+    moeda(soma('simcard')), moeda(soma('bonificacao')), moeda(soma('equipamento')),
+    moeda(soma('gps')), -moeda(soma('descCanc')), -moeda(soma('descFrete')), moeda(soma('total'))]);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  // Larguras de coluna
+  ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 30 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+  // Formato de moeda nas colunas D-J (índice 3-9) a partir da linha 2
+  const fmtMoeda = '"R$"#,##0.00';
+  for (let ri = 1; ri < rows.length; ri++) {
+    for (let ci = 3; ci <= 9; ci++) {
+      const addr = XLSX.utils.encode_cell({ r: ri, c: ci });
+      if (ws[addr]) ws[addr].z = fmtMoeda;
+    }
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Consolidado');
+  const mesStr = mes ? mes.replace('-', '_') : 'exportacao';
+  XLSX.writeFile(wb, `comissionamento_${mesStr}.xlsx`);
 }
 function renderConsolidado() {
   let mes = document.getElementById('cons_mes').value;
@@ -4920,6 +4985,7 @@ function regraRecalcularTodas(mes) {
     const k = 'd_' + id + '_' + mes;
     dpM[k] = {
       ...(dpM[k] || {}), margin: res.margin, novas: res.novas,
+      base: res.base,
       componentePrincipal: res.principalValor, segundoBase: res.segundoBase, segundoValor: res.segundoValor,
       faixaBonus: res.faixaBonus,
     };
