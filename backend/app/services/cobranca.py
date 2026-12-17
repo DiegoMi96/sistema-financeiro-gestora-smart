@@ -443,7 +443,8 @@ _ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "email_assets
 _CACHE: dict = {}
 _IMAGENS = ("logo-topo", "cabecalho-decoracao", "icone-banco", "icone-calendario", "icone-email", "icone-instagram",
             "icone-linkedin", "icone-local", "logo-rodape-branco", "icone-cal-verde", "icone-moedas", "icone-info",
-            "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-novo", "icone-local-novo", "icone-doc-branco")
+            "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-novo", "icone-local-novo", "icone-doc-branco",
+            "hero-documento")
 
 
 def _ler(nome: str) -> bytes:
@@ -573,6 +574,7 @@ def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, pr
     a, b = escape(a), escape(b)
     m_comp = _RE_COMPETENCIA.search(titulo or "")
     m_data = None if m_comp else _RE_DATA.search(titulo or "")
+    badge_competencia = ""
     if m_data and not titulo[m_data.end():].strip():
         # pedido do Diego (26/11/2026): "Lembrete: seu boleto vence" / "em 01/12/2026" — a palavra antes da data desce
         # junto com ela (data em verde). Fonte 25px: a 1ª linha cabe na faixa do título (336px) sem quebrar.
@@ -585,14 +587,25 @@ def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, pr
                 k -= 1
             fonte = '<span style="font-size:23px;line-height:28px;">{}</span>'
             a = fonte.format(escape(" ".join(p[:k])))
-            b = fonte.format(f'<span style="color:#111827;">{escape(" ".join(p[k:]))}</span> {escape(m_data.group(0))}')
+            b = fonte.format(f'<span style="color:#ffffff;">{escape(" ".join(p[k:]))}</span> {escape(m_data.group(0))}')
             m_comp = None
         else:
             m_comp = m_data
-    if m_comp:   # pedido do Diego (24/11/2026): a competência (ex.: novembro/2026) — ou a data, ex.: 01/12/2026 (26/11) — em verde, o resto em preto
+    if m_comp:
         antes, comp, depois = titulo[:m_comp.start()].rstrip(), m_comp.group(0), titulo[m_comp.end():].strip()
-        a = (escape(antes) + " " if antes else "") + f'<span style="color:#22a447;">{escape(comp)}</span>'
-        b = f'<span style="color:#111827;">{escape(depois)}</span>' if depois else ""
+        badge_competencia = (
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;"><tr>'
+            '<td valign="middle" style="padding-right:7px;line-height:0;"><img src="cid:icone-cal-verde" width="16" height="16" alt="" style="display:block;width:16px;height:16px;border:0;"></td>'
+            f'<td valign="middle" style="background-color:#1a3320;border-radius:20px;padding:4px 12px;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;color:#3cc46a;white-space:nowrap;">{escape(comp)}</td>'
+            '</tr></table>'
+        )
+        if not depois:
+            # lançamento: competência só no badge; retira " — " do fim do título
+            a = escape(re.sub(r'\s*[-–—]\s*$', '', antes)) if antes else ""
+            b = ""
+        else:
+            a = (escape(antes) + " " if antes else "") + f'<span style="color:#22a447;">{escape(comp)}</span>'
+            b = f'<span style="color:#ffffff;">{escape(depois)}</span>' if depois else ""
     elif not m_data and b and _cabe_numa_linha(titulo or ""):
         # pedido do Diego (26/11/2026): título curto fica numa linha só ("Seu boleto vence hoje!"), mantendo o fim em verde
         a, b = f'{a} <span style="color:#22a447;">{b}</span>', ""
@@ -615,6 +628,7 @@ def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, pr
     mapa = dict((("TITLE", escape(titulo)), ("PREHEADER", escape(preheader or titulo)), ("H1A", a),
                  ("H1B", b), ("CORPO", _mk("texto", corpo_paras, bloco=True)), ("SECAO", secao),
                  ("DUVIDA_TITULO", _mk("duvida_titulo", escape(g["duvida_titulo"]))), ("DUVIDA_TEXTO", _mk("duvida_texto", escape(g["duvida_texto"]))),
+                 ("BADGE_COMPETENCIA", badge_competencia),
                  ("CONTATO_EMAIL", em(g["contato_email"])), ("CONTATO_FONE", _mk("contato_fone", escape(g["contato_fone"]))),
                  ("CONTATO_FONE_LINK", _fone_link),
                  ("REDES_TEXTO", _mk("redes_texto", escape(g["redes_texto"]))), ("TD_REDES", redes),
