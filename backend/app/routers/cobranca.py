@@ -8,8 +8,10 @@ import socket
 from datetime import date, datetime, timedelta, timezone
 from typing import List, Optional
 
+from pathlib import Path
+
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
@@ -28,6 +30,19 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/cobranca", tags=["Cobrança"])
 _ler = Depends(require_permission("can_edit_billing"))          # analista: ver, gerar fila, aprovar, pausar
 _admin = Depends(require_permission("can_approve_billing"))     # gestor/admin: etapas, chave geral, e-mail
+
+_EMAIL_ASSETS = Path(__file__).parent.parent / "services" / "email_assets"
+
+
+@router.get("/email-assets/{nome}", include_in_schema=False)
+def email_asset(nome: str):
+    """Imagens do template de e-mail referenciadas via URL no HTML enviado pelo Brevo."""
+    if not re.fullmatch(r"[a-z][a-z-]+\.png", nome):
+        raise HTTPException(404)
+    path = _EMAIL_ASSETS / nome
+    if not path.exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 def _audit(db, user, acao, detalhes):
