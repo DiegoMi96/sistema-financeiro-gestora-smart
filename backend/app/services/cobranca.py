@@ -384,7 +384,8 @@ ETAPAS_TABELA = {"vence_hoje", "lembrete", "atraso", "bloqueio"}
 # Campos do layout editáveis POR ETAPA (cobranca_etapas.layout = JSON). Vazio = padrão. Aceitam {campos} como o texto.
 LAYOUT_ETAPA = {"titulo": 200, "preheader": 200, "secao_titulo": 120, "secao_sub": 200, "card_valor": 120, "card_venc": 120,
                 "rotulo_venc": 40, "rotulo_valor": 40, "botao_fatura": 40,   # rótulos da tabela e texto do botão (pedido do Diego, 26/11/2026)
-                "rotulo_h1": 60}   # rótulo pequeno acima do título do banner (ex.: "FATURA MENSAL")
+                "rotulo_h1": 60,    # rótulo pequeno acima do título do banner (ex.: "FATURA MENSAL")
+                "h1b_inline": 20}  # cor CSS para destacar a última palavra do H1A em badge mode (ex.: "#2ba856")
 # Campos GLOBAIS (rodapé/contatos) = chaves email_* de system_settings. Limite de tamanho de cada um:
 LAYOUT_GLOBAL = {"duvida_titulo": 120, "duvida_texto": 400, "contato_email": 120, "contato_fone": 40, "redes_texto": 120,
                  "url_instagram": 200, "url_linkedin": 200, "rodape_email": 120, "rodape_endereco": 200,
@@ -562,7 +563,7 @@ def _endereco_2_linhas(t: str) -> str:
     return f"{escape(m.group(1))}<br>{escape(m.group(2))}" if m else escape(t or "")
 
 
-def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, preheader: str = "", rotulo_h1: str = "") -> str:
+def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, preheader: str = "", rotulo_h1: str = "", h1b_inline: str = "") -> str:
     """Monta o e-mail final a partir do modelo da marca. `corpo_paras` e `secao` já vêm com HTML seguro (escapado).
     Rodapé/contatos vêm das configurações (email_*); tudo é escapado aqui."""
     try:
@@ -602,7 +603,13 @@ def layout_email(titulo: str, corpo_paras: str, secao: str, cfg: dict = None, pr
         )
         if not depois:
             # lançamento: competência só no badge; retira " — " do fim do título
-            a = escape(re.sub(r'\s*[-–—]\s*$', '', antes)) if antes else ""
+            a_text = re.sub(r'\s*[-–—]\s*$', '', antes) if antes else ""
+            if h1b_inline and a_text and " " in a_text:
+                last_space = a_text.rfind(" ")
+                _cor = re.sub(r"[^#0-9a-zA-Z]", "", h1b_inline)[:20]
+                a = f'{escape(a_text[:last_space])} <span style="color:{_cor};">{escape(a_text[last_space+1:])}</span>'
+            else:
+                a = escape(a_text) if a_text else ""
             b = ""
         else:
             a = (escape(antes) + " " if antes else "") + f'<span style="color:#22a447;">{escape(comp)}</span>'
@@ -725,7 +732,7 @@ def montar_email(e, et, cfg: dict, hoje: date, anexo: dict = None, link_atual: s
         cartoes = [("icone-banco", brl(e.valor), campo(lay["card_valor"]) or f"Boleto bancário · competência {competencia_de(venc) if venc else '-'}"),
                    ("icone-calendario", venc.strftime("%d/%m/%Y") if venc else "-", campo(lay["card_venc"]) or "Data de vencimento")]
         secao = secao_html(campo(lay["secao_titulo"]) or "Dados do boleto", campo(lay["secao_sub"]) or "Confira as informações e a forma de pagamento:", cartoes, cta)
-    html = layout_email(campo(lay["titulo"]) or assunto, "".join(paras), secao, cfg, preheader=campo(lay["preheader"]) or re.sub(r"\s+", " ", corpo)[:110], rotulo_h1=campo(lay.get("rotulo_h1", "")))
+    html = layout_email(campo(lay["titulo"]) or assunto, "".join(paras), secao, cfg, preheader=campo(lay["preheader"]) or re.sub(r"\s+", " ", corpo)[:110], rotulo_h1=campo(lay.get("rotulo_h1", "")), h1b_inline=campo(lay.get("h1b_inline", "")))
     anexos = []
     if itau and anexo and anexo.get("bytes"):
         comp = (competencia_de(venc) if venc else "boleto").replace("/", "-")
@@ -1289,7 +1296,7 @@ def montar_email_lancamento(e, et, cfg: dict, hoje: date, boletos: list, detalhe
         tabela += _caixa_info(frase)
     secao = secao_html(campo(lay["secao_titulo"]) or ("Suas faturas" if n > 1 else "Sua fatura"),
                        campo(lay["secao_sub"]) or "Consulte os dados da cobrança e a data de vencimento:", None, tabela)
-    html = layout_email(campo(lay["titulo"]) or assunto, paras, secao, cfg, preheader=campo(lay["preheader"]) or re.sub(r"\s+", " ", corpo)[:110], rotulo_h1=campo(lay.get("rotulo_h1", "")))
+    html = layout_email(campo(lay["titulo"]) or assunto, paras, secao, cfg, preheader=campo(lay["preheader"]) or re.sub(r"\s+", " ", corpo)[:110], rotulo_h1=campo(lay.get("rotulo_h1", "")), h1b_inline=campo(lay.get("h1b_inline", "")))
     return {"assunto": assunto, "texto": "\n".join(txt), "html": html, "anexos": anexos, "inline": imagens_inline(html)}
 
 
