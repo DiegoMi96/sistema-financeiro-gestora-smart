@@ -444,7 +444,7 @@ _CACHE: dict = {}
 _IMAGENS = ("logo-topo", "cabecalho-decoracao", "icone-banco", "icone-calendario", "icone-email", "icone-instagram",
             "icone-linkedin", "icone-local", "logo-rodape-branco", "icone-cal-verde", "icone-moedas", "icone-info",
             "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-novo", "icone-local-novo", "icone-doc-branco",
-            "hero-documento")
+            "mapa_vivo")
 
 
 def _ler(nome: str) -> bytes:
@@ -532,7 +532,7 @@ def _mk(campo: str, html: str, bloco: bool = False) -> str:
 def secao_html(titulo: str, subtitulo: str, cartoes: list = None, extra: str = "") -> str:
     """Bloco 'O que muda' do modelo: barrinha verde, título, até 2 cartões (ícone, destaque, texto) e HTML extra."""
     out = ('<tr><td class="px" style="padding:24px 48px 0 48px;font-family:Arial,Helvetica,sans-serif;">'
-           '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" style="width:36px;height:3px;line-height:3px;font-size:0;background-color:#3cc46a;">&nbsp;</td></tr></table>'
+           '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" style="width:36px;height:3px;line-height:3px;font-size:0;background-color:#2ba856;">&nbsp;</td></tr></table>'
            f'<p style="margin:12px 0 2px 0;font-size:21px;line-height:26px;font-weight:bold;color:#111827;">{_mk("secao_titulo", escape(titulo))}</p>'
            + (f'<p style="margin:0;font-size:14px;line-height:20px;color:#6b7280;">{_mk("secao_sub", escape(subtitulo))}</p>' if subtitulo else '') + '</td></tr>')
     if cartoes:
@@ -683,17 +683,17 @@ def montar_email(e, et, cfg: dict, hoje: date, anexo: dict = None, link_atual: s
                   f'<div style="font-family:Consolas,Menlo,monospace;font-size:13px;color:#111827;word-break:break-all;margin-top:3px">{escape(linha)}</div>' if linha else '')
                + '</td></tr></table>')
     elif e.link:
-        cta = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td style="background:#3c9628;border-radius:8px">'
+        cta = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td style="background:#2ba856;border-radius:8px">'
                f'<a href="{escape(e.link, quote=True)}" style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px">{_mk("botao_fatura", escape(campo(lay["botao_fatura"]) or "Ver fatura"))}</a></td></tr></table>')
     else:
         cta = ''
     if getattr(et, "chave", None) in ETAPAS_TABELA:
         # mesmo formato do lançamento: Vencimento | Valor | botão "Ver fatura" (Asaas) ou selo "PDF anexado" (Itaú), na mesma linha
         if e.link and not itau:
-            acao = (f'<a href="{escape(e.link, quote=True)}" style="display:inline-block;background:#3c9628;color:#ffffff;text-decoration:none;'
+            acao = (f'<a href="{escape(e.link, quote=True)}" style="display:inline-block;background:#2ba856;color:#ffffff;text-decoration:none;'
                     f'font-weight:700;font-size:13px;padding:8px 16px;border-radius:6px">{_mk("botao_fatura", escape(campo(lay["botao_fatura"]) or "Ver fatura"))}</a>')
         elif itau:
-            acao = ('<span style="display:inline-block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px;'
+            acao = ('<span style="display:inline-block;background:#2ba856;border:1px solid #2ba856;color:#ffffff;font-size:12px;'
                     'font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap">PDF anexado</span>')
         else:
             acao = ""
@@ -1199,7 +1199,7 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
                'background-color:#d9dfe2;font-size:0;line-height:0;">&nbsp;</div></td>')
     if com_botao:
         botao = ('<td class="col" valign="middle" align="right" style="padding:10px 16px 10px 12px;">'
-                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#3c9628;border-radius:8px;'
+                 f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#2ba856;border-radius:8px;'
                  'padding:9px 14px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
                  f'<span style="color:#ffffff;font-size:14px;font-weight:bold;vertical-align:middle;">{rot_botao}</span>'
                  '<span style="color:#ffffff;font-size:18px;font-weight:bold;vertical-align:middle;padding-left:6px;">&rsaquo;</span></a></td>')
