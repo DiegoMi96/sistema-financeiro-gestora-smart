@@ -444,7 +444,7 @@ _CACHE: dict = {}
 _IMAGENS = ("logo-topo", "cabecalho-decoracao", "icone-banco", "icone-calendario", "icone-email", "icone-instagram",
             "icone-linkedin", "icone-local", "logo-rodape-branco", "icone-cal-verde", "icone-moedas", "icone-info",
             "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-novo", "icone-local-novo", "icone-doc-branco",
-            "mapa_vivo")
+            "mapa-vivo")
 
 
 def _ler(nome: str) -> bytes:
