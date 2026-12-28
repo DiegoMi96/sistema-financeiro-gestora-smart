@@ -113,8 +113,8 @@ def _numero_confere(nosso: str, nums: set) -> bool:
     return False
 
 
-# Ciclo do boleto = mês de EMISSÃO (mesmo critério do aviso de lançamento). Sem data de emissão: mês anterior ao vencimento.
-CICLO_SQL = "COALESCE(to_char(i.data_emissao, 'YYYY-MM'), to_char(i.data_vencimento - interval '1 month', 'YYYY-MM'))"
+# Ciclo do boleto = mês de VENCIMENTO (critério do usuário: selecionar "dezembro" traz todos os boletos que vencem em dezembro).
+CICLO_SQL = "to_char(i.data_vencimento, 'YYYY-MM')"
 _MESES = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
 
