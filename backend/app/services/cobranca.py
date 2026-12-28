@@ -1350,8 +1350,11 @@ def _enviar_brevo(cfg: dict, para: list, assunto: str, texto: str, html: str, an
     mid = make_msgid(domain=cfg["cobranca_email_remetente"].split("@")[-1])
     # Brevo não embute CID como inline — envia como attachment comum e o Gmail mostra como arquivo.
     # Solução: substituir cid: por URL pública HTTPS servida pelo próprio backend.
+    # ?v= com data/hora garante que clientes de e-mail não servem versão em cache.
+    from datetime import datetime as _dt
+    _v = _dt.utcnow().strftime("%Y%m%d%H")
     base_url = cfg.get("sistema_base_url", "https://sistema.gestorasmart.com.br")
-    html_final = re.sub(r"cid:([a-z-]+)", lambda m: f"{base_url}/api/cobranca/email-assets/{m.group(1)}.png", html)
+    html_final = re.sub(r"cid:([a-z-]+)", lambda m: f"{base_url}/api/cobranca/email-assets/{m.group(1)}.png?v={_v}", html)
     anexos_payload = [{"name": nome, "content": base64.b64encode(dados).decode()}
                       for nome, dados, _tipo in (anexos or [])]
     payload = {
