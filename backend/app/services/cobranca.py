@@ -445,7 +445,7 @@ _ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "email_assets
 _CACHE: dict = {}
 _IMAGENS = ("logo-topo", "cabecalho-decoracao", "icone-banco", "icone-calendario", "icone-email", "icone-instagram",
             "icone-linkedin", "icone-local", "logo-rodape-branco", "icone-cal-verde", "icone-moedas", "icone-info",
-            "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-dark", "icone-local-novo", "icone-doc-branco",
+            "icone-email-verde", "icone-whatsapp", "rodape-onda", "logo-rodape-clear", "icone-local-novo", "icone-doc-branco",
             "mapa-vivo")
 
 
