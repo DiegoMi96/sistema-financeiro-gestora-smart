@@ -37,6 +37,7 @@ export default function BoletosItauTab({ onChange }) {
   const [manual, setManual] = useState({})              // {nomeArquivo: nosso_numero}
   const [substituir, setSubstituir] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const [filtroStatus, setFiltroStatus] = useState(null)   // filtra a lista de conferência por status
   const [busca, setBusca] = useState('')
   const [soSem, setSoSem] = useState(true)
   const [ciclo, setCiclo] = useState('')          // mês de emissão escolhido (obrigatório para subir PDFs)
@@ -100,7 +101,8 @@ export default function BoletosItauTab({ onChange }) {
 
   const cicloSel = (ciclos || []).find(c => c.ciclo === ciclo)
   const itens = analise?.itens || []
-  const prontos = itens.filter(i => (i.status === 'ok' && analise.modo === 'analisar') || manual[i.arquivo]).length
+  const itensFiltrados = filtroStatus ? itens.filter(i => i.status === filtroStatus) : itens
+  const prontos = itens.filter(i => (i.status === 'ok' && analise?.modo === 'analisar') || manual[i.arquivo]).length
   const precisaManual = i => ['divergente', 'ambiguo', 'sem_correspondencia', 'ilegivel', 'outro_ciclo'].includes(i.status)
 
   return (
@@ -136,13 +138,25 @@ export default function BoletosItauTab({ onChange }) {
         <div className="border border-gray-100 rounded-xl overflow-hidden bg-white" style={{ marginTop: 12 }}>
           <div className="px-4 py-3 bg-gray-50 flex items-center gap-3 flex-wrap text-sm">
             <span className="font-medium text-gray-800">{analise.modo === 'vincular' ? 'Resultado' : 'Conferência'}: {analise.total} arquivo(s)</span>
-            {Object.entries(analise.resumo).map(([k, n]) => <span key={k} className={`text-xs px-2 py-0.5 rounded-full ${(ST[k] || {}).cls}`}>{n} {(ST[k] || {}).rotulo || k}</span>)}
-            <label className="ml-auto text-xs text-gray-600 flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={substituir} onChange={e => { setSubstituir(e.target.checked) }} /> substituir PDFs que já existem</label>
+            {Object.entries(analise.resumo).map(([k, n]) => (
+              <button key={k} onClick={() => setFiltroStatus(f => f === k ? null : k)}
+                className={`text-xs px-2 py-0.5 rounded-full border transition-all ${(ST[k] || {}).cls} ${filtroStatus === k ? 'ring-2 ring-offset-1 ring-gray-400 font-semibold' : 'border-transparent'}`}>
+                {n} {(ST[k] || {}).rotulo || k}{filtroStatus === k ? ' ×' : ''}
+              </button>
+            ))}
+            <div className="ml-auto flex items-center gap-2 flex-wrap justify-end">
+              <label className="text-xs text-gray-600 flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={substituir} onChange={e => { setSubstituir(e.target.checked) }} /> substituir PDFs que já existem</label>
+              {analise.modo === 'analisar' && (<>
+                <button onClick={() => { setAnalise(null); setArquivos([]); setManual({}) }} className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white">Descartar</button>
+                <button onClick={reanalisar} disabled={ocupado} className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white disabled:opacity-40">Conferir de novo</button>
+                <button onClick={vincular} disabled={ocupado || prontos === 0} className="text-xs px-4 py-1.5 rounded-lg bg-green-600 text-white disabled:opacity-40 font-medium">Vincular {prontos} PDF(s)</button>
+              </>)}
+            </div>
           </div>
           <table className="w-full text-sm">
             <thead className="text-xs text-gray-500 bg-white"><tr><th className="text-left px-3 py-2">Arquivo</th><th className="text-left px-3 py-2">Resultado</th><th className="text-left px-3 py-2">Boleto</th><th className="text-left px-3 py-2 w-64">Vínculo manual</th></tr></thead>
             <tbody>
-              {itens.map(i => (
+              {itensFiltrados.map(i => (
                 <tr key={i.arquivo} className="border-t border-gray-100 align-top">
                   <td className="px-3 py-2 text-gray-800 max-w-[220px] truncate" title={i.arquivo}><FileText size={13} className="inline mr-1 text-gray-400" />{i.arquivo}</td>
                   <td className="px-3 py-2"><span className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${(ST[i.status] || {}).cls}`}>{(ST[i.status] || {}).rotulo || i.status}</span><p className="text-xs text-gray-400 mt-0.5 max-w-[220px]">{i.motivo}</p></td>
@@ -160,13 +174,6 @@ export default function BoletosItauTab({ onChange }) {
               ))}
             </tbody>
           </table>
-          {analise.modo === 'analisar' && (
-            <div className="px-4 py-3 border-t border-gray-100 flex items-center gap-3 justify-end">
-              <button onClick={() => { setAnalise(null); setArquivos([]); setManual({}) }} className="text-sm px-3 py-1.5 rounded-lg border border-gray-200">Descartar</button>
-              <button onClick={reanalisar} disabled={ocupado} className="text-sm px-3 py-1.5 rounded-lg border border-gray-200">Conferir de novo</button>
-              <button onClick={vincular} disabled={ocupado || prontos === 0} className="text-sm px-4 py-1.5 rounded-lg bg-green-600 text-white disabled:opacity-40">Vincular {prontos} PDF(s)</button>
-            </div>
-          )}
         </div>
       )}
 

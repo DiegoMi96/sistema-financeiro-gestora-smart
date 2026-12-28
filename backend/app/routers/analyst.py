@@ -539,11 +539,15 @@ async def get_operational_summary(
                  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
     try:
         sync_months = db.execute(text("""
-            SELECT DISTINCT
-                EXTRACT(YEAR  FROM due_date)::int AS year,
-                EXTRACT(MONTH FROM due_date)::int AS month
-            FROM asaas_payments_sync
-            WHERE due_date IS NOT NULL
+            SELECT DISTINCT year, month FROM (
+                SELECT EXTRACT(YEAR  FROM due_date)::int AS year,
+                       EXTRACT(MONTH FROM due_date)::int AS month
+                FROM asaas_payments_sync WHERE due_date IS NOT NULL
+                UNION
+                SELECT EXTRACT(YEAR  FROM data_vencimento)::int,
+                       EXTRACT(MONTH FROM data_vencimento)::int
+                FROM itau_boletos WHERE data_vencimento IS NOT NULL
+            ) sub
             ORDER BY 1 DESC, 2 DESC
         """)).fetchall()
         available_cycles = [
