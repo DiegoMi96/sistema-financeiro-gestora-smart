@@ -21,8 +21,11 @@
     .card-btn{display:block !important;width:auto !important;text-align:center !important;padding:8px 16px 14px !important;}
     .cards{padding-left:16px !important;padding-right:16px !important;}
     .fdiv{display:none !important;}
+    /* fline: divisor vertical do rodapé vira linha horizontal no mobile */
+    .fline{display:block !important;width:100% !important;height:1px !important;padding:0 !important;margin:14px 0 !important;background-color:#a9bbb3 !important;line-height:0 !important;font-size:0 !important;overflow:hidden !important;}
     .fcol{display:block !important;width:auto !important;padding-bottom:18px !important;}
     .fright{text-align:left !important;}
+    .fcenter{text-align:center !important;}
     .fpx{padding-left:24px !important;padding-right:24px !important;}
     .h1{font-size:24px !important;line-height:29px !important;}
     .hide-m{display:none !important;}
@@ -110,7 +113,7 @@
                     <img src="cid:logo-rodape-ofic" width="177" alt="Gestora SMART" style="display:block;width:177px;height:auto;border:0;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold;color:#ffffff;">
                   </td>
                   <td class="fdiv" width="18" style="width:18px;font-size:0;line-height:0;">&nbsp;</td>
-                  <td class="fdiv" width="1" valign="middle" style="width:1px;padding:0;"><div style="width:1px;height:60px;background-color:#a9bbb3;font-size:0;line-height:0;">&nbsp;</div></td>
+                  <td class="fdiv fline" width="1" valign="middle" style="width:1px;padding:0;"><div style="width:1px;height:60px;background-color:#a9bbb3;font-size:0;line-height:0;">&nbsp;</div></td>
                   <td class="fdiv" width="16" style="width:16px;font-size:0;line-height:0;">&nbsp;</td>
                   <td class="fcol" width="124" valign="middle" style="width:124px;font-family:Arial,Helvetica,sans-serif;">
                     <p style="margin:0 0 8px 0;font-size:12px;line-height:16px;color:#ffffff;">{{REDES_TEXTO}}</p>
@@ -119,7 +122,7 @@
                     </tr></table>
                   </td>
                   <td class="fdiv" width="16" style="width:16px;font-size:0;line-height:0;">&nbsp;</td>
-                  <td class="fdiv" width="1" valign="middle" style="width:1px;padding:0;"><div style="width:1px;height:60px;background-color:#a9bbb3;font-size:0;line-height:0;">&nbsp;</div></td>
+                  <td class="fdiv fline" width="1" valign="middle" style="width:1px;padding:0;"><div style="width:1px;height:60px;background-color:#a9bbb3;font-size:0;line-height:0;">&nbsp;</div></td>
                   <td class="fdiv" width="18" style="width:18px;font-size:0;line-height:0;">&nbsp;</td>
                   <td class="fcol" valign="middle" style="font-family:Arial,Helvetica,sans-serif;">
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -138,8 +141,8 @@
             <td class="fpx" style="background-color:#05090b;padding:12px 24px 12px 32px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td class="fcol" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:17px;color:#9aa3ad;white-space:nowrap;">{{COPYRIGHT}}</td>
-                  <td class="fcol fright" align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:14px;letter-spacing:1.2px;color:#8b949e;white-space:nowrap;">{{SLOGAN}}</td>
+                  <td class="fcol fcenter" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:17px;color:#9aa3ad;white-space:nowrap;">{{COPYRIGHT}}</td>
+                  <td class="fcol fright fcenter" align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:14px;letter-spacing:1.2px;color:#8b949e;white-space:nowrap;">{{SLOGAN}}</td>
                 </tr>
               </table>
             </td>
