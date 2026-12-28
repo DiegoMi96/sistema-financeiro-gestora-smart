@@ -11,7 +11,14 @@
     .container{width:100% !important;}
     .px{padding-left:24px !important;padding-right:24px !important;}
     .col{display:block !important;width:auto !important;padding:4px 0 !important;}
-    .col-gap{display:block !important;width:auto !important;height:1px !important;margin:12px 0 !important;}
+    /* col-gap: colapsa o divisor vertical sem deixar espaço em branco */
+    .col-gap{display:block !important;width:auto !important;height:0 !important;padding:0 !important;margin:0 !important;line-height:0 !important;}
+    /* card-col: mantém Vencimento e Valor lado a lado no mobile */
+    .card-col{display:table-cell !important;width:50% !important;padding:10px 8px !important;}
+    /* card-sep: divisor vertical do cartão reduzido no mobile */
+    .card-sep{display:table-cell !important;width:1px !important;padding:10px 0 !important;}
+    /* card-btn: botão ocupa largura total abaixo dos dados */
+    .card-btn{display:block !important;width:auto !important;text-align:center !important;padding:8px 16px 14px !important;}
     .cards{padding-left:16px !important;padding-right:16px !important;}
     .fdiv{display:none !important;}
     .fcol{display:block !important;width:auto !important;padding-bottom:18px !important;}

@@ -1202,17 +1202,17 @@ def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: s
     com_botao = bool(link)
     ic, fs, w_ic = (32, 18, 42) if com_botao else (36, 20, 48)
     def metade(ic_nome, rot, val, pad):
-        return (f'<td class="col" valign="middle" style="padding:{pad};">'
+        return (f'<td class="col card-col" valign="middle" style="padding:{pad};">'
                 '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
                 f'<td valign="middle" width="{w_ic}" style="width:{w_ic}px;padding:0 10px 0 0;"><img src="cid:{ic_nome}" width="{ic}" height="{ic}" alt="" style="display:block;width:{ic}px;height:{ic}px;border:0;"></td>'
                 '<td valign="middle" style="font-family:Arial,Helvetica,sans-serif;">'
                 f'<div style="font-size:13px;line-height:17px;color:#374151;">{rot}</div>'
                 f'<div style="font-size:{fs}px;line-height:25px;font-weight:bold;color:#111827;white-space:nowrap;">{val}</div>'
                 '</td></tr></table></td>')
-    divisor = ('<td class="col-gap" width="1" style="width:1px;padding:18px 0;"><div style="width:1px;height:44px;'
+    divisor = ('<td class="card-sep col-gap" width="1" style="width:1px;padding:18px 0;"><div style="width:1px;height:44px;'
                'background-color:#d9dfe2;font-size:0;line-height:0;">&nbsp;</div></td>')
     if com_botao:
-        botao = ('<td class="col" valign="middle" align="right" style="padding:10px 16px 10px 12px;">'
+        botao = ('<td class="card-btn" valign="middle" align="right" style="padding:10px 16px 10px 12px;">'
                  f'<a href="{escape(link, quote=True)}" target="_blank" style="display:inline-block;background-color:#2ba856;border-radius:8px;'
                  'padding:9px 14px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;white-space:nowrap;">'
                  f'<span style="color:#ffffff;font-size:14px;font-weight:bold;vertical-align:middle;">{rot_botao}</span>'
