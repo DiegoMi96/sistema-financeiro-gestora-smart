@@ -74,12 +74,17 @@ def ref_cnpj(db, ref: str) -> str:
     return ""
 
 
+def _inicio_ciclo(data_inicio, mes: int, ano: int) -> date:
+    return data_inicio or date(ano, mes, 1)
+
+
 def conferir(db, cnpjs=None) -> dict:
     """{boleto_ref: {"ok": bool, "motivo": str, "ciclo": "MM/AAAA"|None, "valor": float, "validado": bool}}.
     `cnpjs` (dígitos) limita a conferência a esses clientes; None = todos."""
     ciclos = sorted(
-        ({"id": r.id, "rot": f"{r.month:02d}/{r.year}", "fim": _fim_ciclo(r.data_fim, r.month, r.year)}
-         for r in db.execute(_t("SELECT id, month, year, data_fim FROM billing_cycles WHERE status IN ('APROVADO','FECHADO')"))),
+        ({"id": r.id, "rot": f"{r.month:02d}/{r.year}", "fim": _fim_ciclo(r.data_fim, r.month, r.year),
+          "inicio": _inicio_ciclo(r.data_inicio, r.month, r.year)}
+         for r in db.execute(_t("SELECT id, month, year, data_fim, data_inicio FROM billing_cycles WHERE status IN ('APROVADO','FECHADO')"))),
         key=lambda c: c["fim"])
     if cnpjs is not None:
         cnpjs = _variantes(cnpjs)
@@ -110,7 +115,10 @@ def conferir(db, cnpjs=None) -> dict:
     def ciclo_de(emissao):
         if not emissao:
             return None
-        cand = [c for c in ciclos if c["fim"] < emissao]
+        # Usa data_inicio do ciclo: boleto emitido dentro ou após o início do ciclo pertence a ele.
+        # Antes usávamos fim < emissao, mas ciclos rolantes (ex.: 19/11→19/12) têm boletos
+        # emitidos ANTES do fim do ciclo, então o critério errado os jogava no ciclo anterior.
+        cand = [c for c in ciclos if c["inicio"] <= emissao]
         return cand[-1] if cand else None
 
     resumo = {}
