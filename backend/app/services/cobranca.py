@@ -1193,8 +1193,7 @@ def _frase_anexos(boleto_pdf: int, detalhes: list) -> str:
     nomes = [t for t, _g in itens]
     lista = nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
     lista = lista[0].upper() + lista[1:]
-    verbo = "seguem em anexo" if len(itens) > 1 or boleto_pdf > 1 else "segue em anexo"
-    return f"{escape(lista)} <b>{verbo}</b> a este e-mail para sua conferência."
+    return f"Encaminhamos, em anexo, {escape(lista[0].lower() + lista[1:])} para sua conferência."
 
 
 def _cartao_fatura(venc: str, valor: str, rot_venc: str, rot_valor: str, link: str = None, rot_botao: str = "") -> str:
