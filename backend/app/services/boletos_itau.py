@@ -113,9 +113,8 @@ def _numero_confere(nosso: str, nums: set) -> bool:
     return False
 
 
-# Ciclo agrupado pelo mês de vencimento — igual à organização do portal Itaú.
-# O arquivo do Itaú cobre boletos por data de vencimento; dezembro do Itaú = boletos que vencem em dezembro.
-CICLO_SQL = "to_char(i.data_vencimento, 'YYYY-MM')"
+# Ciclo do boleto = mês anterior ao vencimento (ciclo de dezembro vence em janeiro, novembro vence em dezembro, etc.).
+CICLO_SQL = "to_char(i.data_vencimento - interval '1 month', 'YYYY-MM')"
 _MESES = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
 
