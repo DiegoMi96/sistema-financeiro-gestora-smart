@@ -27,7 +27,7 @@
 | [05](05_comissionamento_manual.md) | Comissionamento | Configurar metas, ver resultado por analista, comissão comercial |
 | [06](06_acessos_manual.md) | Gestão de Acessos | Criar usuário, atribuir perfil, bloquear acesso |
 | [07](07_controladoria_manual.md) | Controladoria | Atualizar Sheets, ver KPIs, sincronizar dados (Miranda) |
-| [07b](07_outros_sistemas_manual.md) | Guardião e Estoque | Guardião (Next.js+Neon) e Controle de Estoque (Sheets) |
+| [07b](07b_outros_sistemas_manual.md) | Guardião e Estoque | Guardião (Next.js+Neon) e Controle de Estoque (Sheets) |
 
 ---
 

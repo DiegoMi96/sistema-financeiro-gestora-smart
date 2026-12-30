@@ -1,89 +1,128 @@
-# Manual Operacional — Controladoria
+# Controladoria — Manual de Uso
 
-> Para quem: controller / gestor financeiro que atualiza e consulta o dashboard da Controladoria.
-> Acesso via: menu **Controladoria** (abre em painel separado)
-> Permissão: `can_view_controladoria`
-
----
-
-## Visão geral
-
-A Controladoria é um dashboard gerencial alimentado por **Google Sheets**. Ele compara o realizado do mês contra o planejado (aba "Previsao_2026" da planilha), mostrando 6 KPIs no topo e gráficos de evolução.
-
-A tela atualiza os dados a partir da planilha via **sincronização manual** ou automática.
+> Para quem é: **Diretoria** e **Miranda** (Controller).
+> Quando usar: para visualizar KPIs gerenciais, comparar realizado vs. planejado e acompanhar a saúde financeira da empresa.
 
 ---
 
-## 1. Atualizar os dados (sincronizar com Google Sheets)
+## O que é a Controladoria
 
-1. Acesse o menu **Controladoria**.
-2. No topo do dashboard, clique em **Sincronizar** (ou o ícone de atualização).
-3. Aguarde a mensagem de confirmação.
+A Controladoria é um **dashboard gerencial estratégico** que exibe KPIs financeiros, vendas, operação, RH, logística e DFC (Demonstrativo de Fluxo de Caixa). Os dados vêm de uma **planilha Google Sheets** conectada ao sistema.
 
-A sincronização lê as planilhas do Google Sheets e atualiza todos os KPIs e gráficos. Dados novos ficam disponíveis imediatamente.
-
-> A sincronização usa a credencial de serviço configurada em **Configurações → Integrações → Google Sheets**. Nunca altere essa credencial sem orientação do time técnico.
+É uma aplicação separada (single-file HTML), acessada em: `https://sistema.gestorasmart.com.br/controladoria/`
 
 ---
 
-## 2. Entender os 6 KPIs do topo
+## 1. Acessar a Controladoria
 
-Os cards do topo comparam **Realizado vs. Plano** do mês atual.
+1. Faça login normalmente no sistema (`https://sistema.gestorasmart.com.br`)
+2. No menu lateral, clique em **Controladoria**
+3. O dashboard abre automaticamente com seu login (usa o mesmo token)
 
-| KPI | O que mede |
-|---|---|
-| **Receita** | Faturamento realizado vs. previsto |
-| **Despesas** | Gastos realizados vs. previstos |
-| **EBITDA** | Resultado operacional realizado vs. previsto |
-| **Margem** | % de margem realizada vs. prevista |
-| **Inadimplência** | % de boletos em atraso vs. previsto |
-| **Clientes** | Base ativa vs. previsão |
-
-> Se o plano do mês não foi preenchido na planilha (aba "Previsao_2026"), os cards mostram só o realizado sem a comparação. Preencha o plano no Sheets antes de sincronizar.
+> Se aparecer tela em branco ou redirecionamento: verifique se seu usuário tem permissão `can_view_controladoria`. Peça ao admin se necessário.
 
 ---
 
-## 3. Preencher o planejado no Google Sheets
+## 2. Abas disponíveis
 
-1. Abra a planilha da Controladoria no Google Sheets.
-2. Vá na aba **Previsao_2026**.
-3. Preencha as colunas do mês desejado (Receita, Despesas, EBITDA, etc.).
-4. Salve a planilha.
-5. Volte ao sistema e clique em **Sincronizar**.
+A Controladoria tem 7 abas, cada uma com permissão separada:
 
----
-
-## 4. Gráficos disponíveis
-
-| Gráfico | O que mostra |
-|---|---|
-| **Receita mensal** | Barras com realizado e linha de planejado por mês |
-| **Evolução de KPIs** | Sparklines por KPI com comparação ao mês anterior |
-| **Waterfall** | Composição do resultado (DRE simplificado) |
-| **Alertas** | Indicadores com desvio acima do tolerado |
-
----
-
-## 5. Exportar / compartilhar
-
-O dashboard não tem exportação direta. Para compartilhar:
-- Tire um print da tela (Print Screen ou ferramenta de captura).
-- Ou copie os dados direto do Google Sheets.
-
----
-
-## 6. Login na Controladoria
-
-O acesso à Controladoria usa o mesmo login do sistema principal (Gestora Smart). Não é necessário um login separado.
-
----
-
-## 7. Problemas comuns
-
-| Problema | Causa provável | O que fazer |
+| Aba | O que mostra | Permissão |
 |---|---|---|
-| KPIs não atualizam | Sincronização não foi executada | Clique em Sincronizar |
-| Cards mostram só realizado, sem plano | Aba Previsao_2026 não preenchida no mês | Preencha o Sheets e sincronize |
-| Erro de sincronização | Credencial do Google expirada ou revogada | Contate o time técnico para reautenticar |
-| Dashboard não carrega | Falta a permissão `can_view_controladoria` | Peça ao admin para adicionar a permissão |
-| Dados desatualizados mesmo após sincronizar | Planilha do Sheets não foi salva | Certifique-se que a planilha está salva antes de sincronizar |
+| **Resumo Executivo** | 6 KPIs principais vs. planejado | `can_view_ctrl_indicadores` |
+| **Resumo Financeiro** | DRE resumido | `can_view_ctrl_dre` |
+| **Vendas & Performance** | Metas e resultados de vendas | `can_view_ctrl_sales` |
+| **Operação** | Indicadores operacionais | `can_view_ctrl_ops` |
+| **Logística** | Frete, remessas | `can_view_ctrl_logistics` |
+| **RH** | Headcount, folha | `can_view_ctrl_rh` |
+| **DFC Gerencial** | Fluxo de Caixa Gerencial | `can_view_ctrl_fluxo_caixa` |
+
+---
+
+## 3. Resumo Executivo — 6 KPIs vs. Planejado
+
+O topo da Controladoria exibe 6 cards comparando **Realizado vs. Plano**:
+
+- Os dados de **Plano** vêm da aba `Previsao_2026` da planilha Google Sheets
+- Os dados de **Realizado** vêm das abas de dados do Google Sheets
+- Os cards só mostram a comparação corretamente se **o plano do mês estiver preenchido** na planilha
+
+> Se os cards mostrarem valores zerados ou "-": verifique se a aba `Previsao_2026` da planilha tem os dados do mês atual preenchidos.
+
+---
+
+## 4. Atualizar os dados (sincronizar com Google Sheets)
+
+Os dados da Controladoria são lidos diretamente da planilha Google Sheets. Para atualizar:
+
+1. **Atualize a planilha Google Sheets** com os dados mais recentes (faça isso normalmente no Sheets)
+2. **Na Controladoria**, recarregue a página (F5) ou clique no botão de atualização da aba
+3. Os dados serão buscados automaticamente
+
+> O sistema faz a leitura das abas do Sheets via o endpoint `/api/sheets/sync?tab=NomeDaAba`. Não há sincronização automática periódica — a Controladoria busca os dados ao carregar cada aba.
+
+---
+
+## 5. Configurar a planilha Google Sheets (admin)
+
+Se a planilha mudou de ID ou é a primeira configuração:
+
+1. Acesse **Configurações** no menu lateral (permissão admin)
+2. Vá em **Planilha** (aba de integração)
+3. Configure:
+   - **ID da planilha Google** (encontrado na URL: `docs.google.com/spreadsheets/d/**ID**/edit`)
+   - **Credencial Service Account** (JSON da conta de serviço do Google com acesso à planilha)
+4. Clique em **Testar conexão** para confirmar que funciona
+5. Clique em **Salvar**
+
+> A credencial fica guardada no banco de dados de forma segura (mascarada na API). Nunca compartilhe o JSON da Service Account.
+
+---
+
+## 6. Verificar a conexão com o Sheets
+
+1. Em **Configurações → Planilha**, clique em **Testar conexão**
+2. O sistema lista as abas disponíveis na planilha
+3. Se der erro: verifique se a Service Account tem permissão de leitura na planilha
+
+---
+
+## 7. Indicadores manuais (edição direto no sistema)
+
+Alguns indicadores podem ser editados diretamente no sistema (sem depender da planilha):
+
+1. Na aba do indicador, clique no valor para editar
+2. Digite o novo valor
+3. Clique em **Salvar**
+
+> Indicadores editados pelo sistema (`source: system`) **não são sobrescritos** por uma re-importação do Sheets. São a fonte de verdade para aquele dado.
+
+---
+
+## 8. Situações comuns
+
+| Situação | O que fazer |
+|---|---|
+| Dados desatualizados | Recarregue a página — os dados são buscados ao entrar em cada aba |
+| KPIs do Resumo Executivo zerados | Verifique se `Previsao_2026` tem os dados do mês preenchidos na planilha |
+| Aba não aparece | Verifique permissão `can_view_ctrl_<aba>` com o admin |
+| Erro de conexão com Sheets | Verifique se a Service Account ainda tem acesso à planilha; reconfigurar em Configurações |
+| Dados errados em uma aba | Corrija na planilha Google Sheets e recarregue a Controladoria |
+
+---
+
+## 9. Deploy (atualizar o layout ou código)
+
+A Controladoria é um arquivo único (`controladoria/index.html`). Para atualizar o layout:
+
+1. Edite o arquivo `controladoria/index.html` no repositório
+2. Faça `git push` no servidor
+3. O nginx serve automaticamente o novo arquivo — sem rebuild, sem reiniciar container
+
+> Qualquer edição no `index.html` deve ser cuidadosa — é um arquivo de ~4.000 linhas com toda a aplicação.
+
+---
+
+## Veja também
+
+- [06_acessos_manual.md](06_acessos_manual.md) — como dar acesso à Controladoria e às abas específicas

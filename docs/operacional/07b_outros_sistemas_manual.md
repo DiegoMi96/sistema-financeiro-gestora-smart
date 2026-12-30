@@ -1,86 +1,134 @@
-# Manual Operacional — Guardião e Controle de Estoque
+# Guardião e Controle de Estoque — Manual de Uso
 
-> Para: Equipe de TI / Administradores  
-> Perfil necessário: **Admin**
-
----
-
-## Sistema Guardião
-
-### O que é
-
-O Guardião é um sistema do Thalles (Next.js + Neon) integrado ao login do Gestora Smart. Aparece como um card na tela inicial no lugar do card SMT.
-
-### Como acessar
-
-1. Faça login no sistema principal: `smt.gestorasmart.com.br`
-2. Na tela de boas-vindas, clique no card **Guardião**
-3. O sistema abre com autenticação já feita (login unificado via `mainAuth.ts`)
-
-### Rotas protegidas
-
-26 rotas do Guardião que antes eram abertas agora exigem autenticação via o sistema principal. Nenhuma dessas rotas é acessível sem login.
-
-### Pendências técnicas
-
-- **DATABASE_URL real**: a conexão com o banco Neon do Guardião precisa da variável de ambiente real configurada no servidor. Verificar com Thalles se já foi configurada.
+> Para quem é: **Equipe de Operações**, **Suporte Técnico** e **Logística**.
+> Quando usar: para consultar acionamentos de consumo crítico (Guardião) e acompanhar entradas/saídas de SIM cards (Estoque).
 
 ---
 
-## Sistema de Controle de Estoque
+## Guardião
 
-### O que é
+### O que é o Guardião
 
-O Controle de Estoque é outro sistema do Thalles (Next.js 16, sem banco próprio), integrado em **20/08/2026**. Usa **Google Sheets** como fonte de dados.
+O Guardião é um sistema de monitoramento de consumo de dados dos SIM cards. Ele identifica clientes com consumo crítico, registra acionamentos e envia alertas para a equipe de operações.
 
-### Como acessar
+**Acesso:** no menu lateral, clique em **Guardião**. Usa o mesmo login do sistema principal.
 
-1. Faça login no sistema principal
-2. Na tela de boas-vindas, clique no card **Controle de Estoque**
-3. O sistema carrega os dados diretamente dos Sheets configurados
+---
 
-### Configuração dos Sheets
+### Abas do Guardião
 
-O sistema lê dados de planilhas do Google Sheets. As IDs das planilhas são configuradas via variáveis de ambiente:
+| Aba | O que mostra | Permissão |
+|---|---|---|
+| **Dashboard** | Visão geral de consumo crítico | `can_view_grd_dashboard` |
+| **Consumo Crítico** | Clientes acima do limite configurado | `can_view_grd_analises` |
+| **Acionamentos** | Alertas criados para a equipe | `can_view_grd_alerts` |
+| **Histórico de Acionamentos** | Registro de todos os alertas anteriores | `can_view_grd_history` |
+| **Histórico Mensal** | Resumo por mês | `can_view_grd_historico_mensal` |
+| **Importar Planilha** | Upload da planilha de consumo | `can_view_grd_upload` |
+| **Histórico de Importes** | Arquivos importados anteriormente | `can_view_grd_importacoes` |
+| **Linha do Tempo** | Evolução do consumo por cliente | `can_view_grd_timeline` |
+| **Não Acionados** | Clientes com consumo crítico sem acionamento | `can_view_grd_nao_acionados` |
+| **Histórico de Envios** | E-mails/alertas enviados | `can_view_grd_envios` |
+| **Clientes** | Cadastro de clientes no Guardião | `can_view_grd_clientes` |
+| **Regras de Consumo** | Limites por operadora e tipo | `can_view_grd_configuracoes` |
 
-| Variável | Planilha |
+---
+
+### Como importar uma planilha de consumo
+
+1. Acesse **Guardião → Importar Planilha**
+2. Faça upload da planilha de consumo do período
+3. O sistema processa e identifica clientes com consumo acima dos limites
+4. Clientes críticos aparecem em **Consumo Crítico**
+
+---
+
+### Como registrar um acionamento
+
+Quando um cliente está com consumo crítico e a equipe precisa agir:
+
+1. Acesse **Guardião → Consumo Crítico** ou **Não Acionados**
+2. Encontre o cliente
+3. Clique em **Registrar Acionamento**
+4. Preencha: tipo de acionamento, observações, responsável
+5. Clique em **Salvar**
+
+O acionamento fica registrado em **Acionamentos** e no **Histórico de Acionamentos**.
+
+---
+
+### Configurar limites de consumo
+
+1. Acesse **Guardião → Regras de Consumo**
+2. Configure os limites por operadora e tipo de SIM card
+3. Clique em **Salvar**
+
+---
+
+## Controle de Estoque
+
+### O que é o Controle de Estoque
+
+O Controle de Estoque acompanha a movimentação de SIM cards: entrada (compra), saída (ativação/envio para cliente) e cancelamentos. Os dados vêm de planilhas Google Sheets.
+
+**Acesso:** no menu lateral, clique em **Controle de Estoque**. Usa o mesmo login do sistema principal.
+
+---
+
+### Abas do Estoque
+
+| Seção | Aba | O que mostra |
+|---|---|---|
+| **Estoque** | Dashboard | Visão geral de saldos por operadora |
+| | Estoque Geral | Inventário completo de SIM cards |
+| | Estoque SMART | SIM cards da Gestora Smart |
+| | Estoque SMT | SIM cards do SMT |
+| | Upload de planilhas | Importar planilhas de entrada |
+| **Controle de Saída** | Dashboard | Resumo de saídas |
+| | Resumo por operadora | Saídas agrupadas por operadora |
+| | Saída do dia | Saídas de hoje |
+| | Retornos e Reenvios | SIM cards devolvidos ou reenviados |
+| **Cancelamento** | Dashboard | Resumo de cancelamentos |
+| | Multa Contratual | Cancelamentos com multa |
+| **Configurações** | — | IDs das planilhas Sheets e configurações |
+
+---
+
+### Como importar planilha de entrada (upload)
+
+1. Acesse **Controle de Estoque → Estoque → Upload de planilhas**
+2. Selecione o tipo de planilha
+3. Faça upload do arquivo
+4. O sistema processa e atualiza o inventário
+
+---
+
+### Configurar as planilhas Sheets (admin)
+
+O Controle de Estoque usa várias planilhas Google Sheets como fonte de dados. Para configurar:
+
+1. Acesse **Controle de Estoque → Configurações**
+2. Configure o ID de cada planilha:
+   - Planilha de Entrada
+   - Planilha de Saída
+   - Planilha de Cancelamento
+3. Clique em **Salvar**
+
+> As planilhas de Saída e Cancelamento ainda precisam de configuração (IDs pendentes desde a implantação em ago/2026).
+
+---
+
+## Situações comuns
+
+| Situação | O que fazer |
 |---|---|
-| `SHEET_ID_ENTRADA` | Planilha de entradas de estoque |
-| `SHEET_ID_SAIDA` | *Pendente — não configurada ainda* |
-| `SHEET_ID_CANCELAMENTO` | *Pendente — não configurada ainda* |
-
-> As planilhas de Saída e Cancelamento ainda precisam ser criadas/configuradas pelo Thalles.
-
-### Segurança
-
-As páginas foram reescritas de **Server Components** para **Client Components** para proteger os dados das planilhas — sem isso, os IDs dos Sheets ficariam expostos no HTML público.
-
-O sistema usa um **volume Docker próprio** para armazenar dados locais.
+| Guardião não carrega | Verifique permissão `can_view_guardiao` com o admin |
+| Estoque não atualiza após importação | Aguarde alguns segundos e recarregue a página |
+| Aba de Estoque não aparece | Verifique permissão específica da aba com o admin |
+| Dados do Sheets desatualizados | Atualize a planilha no Google Sheets e recarregue o sistema |
 
 ---
 
-## Integração de Login (ambos os sistemas)
+## Veja também
 
-Tanto o Guardião quanto o Controle de Estoque usam o login unificado:
-
-- Autenticação via o sistema principal (Gestora Smart)
-- Token JWT compartilhado
-- Sem necessidade de login separado
-
-Se um usuário não consegue entrar em um desses sistemas:
-1. Verificar se o usuário tem acesso no **Gestão de Acessos** do sistema principal
-2. Verificar se o serviço Docker do sistema em questão está rodando: `docker compose ps`
-3. Verificar os logs: `docker compose logs guardiao` ou `docker compose logs estoque`
-
----
-
-## Perguntas Frequentes
-
-**Por que o Guardião aparece em vez do card SMT?**  
-O card SMT foi substituído pelo Guardião em 2026. O SMT continua rodando na máquina Windows local via robôs — a tela do sistema principal não o gerencia diretamente.
-
-**Os robôs do SMT ainda funcionam?**  
-Os robôs rodam na máquina Windows local (não no servidor da DigitalOcean). O diagnóstico do status deles é feito diretamente na máquina Windows. Consulte o checklist de diagnóstico se os robôs pararem.
-
-**O Estoque tem histórico de movimentações?**  
-Sim, o histórico fica nas planilhas do Google Sheets. Para ver o histórico, acesse as planilhas diretamente enquanto as IDs de Saída e Cancelamento não estiverem configuradas no sistema.
+- [06_acessos_manual.md](06_acessos_manual.md) — como dar acesso ao Guardião e Estoque
