@@ -161,11 +161,19 @@ async def upload_itau_boletos(
         if nn and nn not in ("None", "nan"):
             nossos_numeros_arquivo.add(nn)
 
-    # Remove boletos do upload_ref que não estão mais no arquivo (ex: vencimento em outro mês)
+    # Remove boletos do upload_ref que não estão mais no arquivo, limitando
+    # ao mês de vencimento para não apagar boletos de outros meses que foram
+    # incluídos acidentalmente em um arquivo multi-mês anterior.
     if nossos_numeros_arquivo:
         db.execute(
-            text("DELETE FROM itau_boletos WHERE upload_ref = :ref AND nosso_numero NOT IN :nums"),
-            {"ref": upload_ref, "nums": tuple(nossos_numeros_arquivo)},
+            text("""
+                DELETE FROM itau_boletos
+                WHERE upload_ref = :ref
+                  AND EXTRACT(YEAR  FROM data_vencimento) = :year
+                  AND EXTRACT(MONTH FROM data_vencimento) = :month
+                  AND nosso_numero NOT IN :nums
+            """),
+            {"ref": upload_ref, "year": year, "month": month, "nums": tuple(nossos_numeros_arquivo)},
         )
 
     for row in rows[7:]:
