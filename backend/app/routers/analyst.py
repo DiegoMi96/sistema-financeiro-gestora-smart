@@ -621,8 +621,8 @@ async def get_operational_summary(
                        data_vencimento, data_pagamento, status
                 FROM itau_boletos
                 WHERE status != 'cancelada'
-                  AND EXTRACT(MONTH FROM data_vencimento - interval '1 month') = :m
-                  AND EXTRACT(YEAR  FROM data_vencimento - interval '1 month') = :y
+                  AND EXTRACT(MONTH FROM data_vencimento) = :m
+                  AND EXTRACT(YEAR  FROM data_vencimento) = :y
             """), {"m": sel_month, "y": sel_year}).fetchall()
         finally:
             _dbi0.close()
