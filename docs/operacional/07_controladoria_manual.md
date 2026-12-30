@@ -1,138 +1,89 @@
-# Manual 07 — Controladoria
+# Manual Operacional — Controladoria
 
-**Sistema:** controladoria.gestorasmart.com.br (ou link no menu)  
-**Perfil:** Miranda (Controller)  
-**Frequência:** Mensal e sob demanda
-
----
-
-## Objetivo
-
-Atualizar os dados financeiros no Google Sheets, sincronizar com o painel da Controladoria e acompanhar os KPIs gerenciais.
+> Para quem: controller / gestor financeiro que atualiza e consulta o dashboard da Controladoria.
+> Acesso via: menu **Controladoria** (abre em painel separado)
+> Permissão: `can_view_controladoria`
 
 ---
 
-## Onde Acessar
+## Visão geral
 
-A Controladoria é acessada em um link separado do sistema principal:
-- URL: **controladoria.gestorasmart.com.br**
-- Login: o mesmo do sistema principal (gestora-smart)
+A Controladoria é um dashboard gerencial alimentado por **Google Sheets**. Ele compara o realizado do mês contra o planejado (aba "Previsao_2026" da planilha), mostrando 6 KPIs no topo e gráficos de evolução.
 
----
-
-## Como Funciona
-
-O painel da Controladoria exibe:
-- **6 KPIs gerenciais** no topo (Receita, Custo, Margem, etc.)
-- **Comparativo vs Plano** (Realizado × Previsão do mês)
-- **Gráficos de evolução** mensal
-- **Alertas** de desvios
-
-Os dados vêm de duas fontes:
-1. **Google Sheets** — onde Miranda alimenta os dados reais e o plano
-2. **Sistema Gestora Smart** — faturamento e boletos (automático)
+A tela atualiza os dados a partir da planilha via **sincronização manual** ou automática.
 
 ---
 
-## 1. Atualizar o Google Sheets
+## 1. Atualizar os dados (sincronizar com Google Sheets)
 
-### Dados Realizados
+1. Acesse o menu **Controladoria**.
+2. No topo do dashboard, clique em **Sincronizar** (ou o ícone de atualização).
+3. Aguarde a mensagem de confirmação.
 
-1. Abra a planilha da Controladoria no Google Sheets (link salvo no Drive)
-2. Vá para a aba do mês atual
-3. Preencha os valores realizados nas colunas correspondentes:
-   - Receita bruta
-   - Deduções (impostos, etc.)
-   - Custo dos serviços
-   - Despesas operacionais
-   - Resultado final
-4. Salve a planilha (Ctrl+S ou automático)
+A sincronização lê as planilhas do Google Sheets e atualiza todos os KPIs e gráficos. Dados novos ficam disponíveis imediatamente.
 
-### Plano vs Realizado (aba Previsao_2026)
-
-Para que os cards "Realizado vs Plano" apareçam no painel:
-
-1. Acesse a aba **Previsao_2026** na planilha
-2. Localize o mês desejado
-3. Preencha as colunas de **Plano** (orçado/previsto)
-4. Salve
-
-> Se a coluna de Plano estiver vazia, os cards de comparativo não aparecem no painel.
+> A sincronização usa a credencial de serviço configurada em **Configurações → Integrações → Google Sheets**. Nunca altere essa credencial sem orientação do time técnico.
 
 ---
 
-## 2. Sincronizar com o Painel
+## 2. Entender os 6 KPIs do topo
 
-Após atualizar o Google Sheets:
+Os cards do topo comparam **Realizado vs. Plano** do mês atual.
 
-1. Acesse o painel da Controladoria
-2. Clique no botão **Sincronizar** (canto superior direito ou na aba Configurações)
-3. Aguarde a mensagem de confirmação
-4. Os dados são atualizados em tempo real no painel
-
-> A sincronização leva alguns segundos. Se demorar mais de 1 minuto, verifique a conexão com o Google Sheets nas Configurações.
-
----
-
-## 3. Verificar os KPIs
-
-### KPIs do topo
-
-Após sincronizar, os 6 cards do topo mostram:
-
-| KPI | O que é |
+| KPI | O que mede |
 |---|---|
-| Receita Bruta | Total faturado no mês |
-| Deduções | Impostos e abatimentos |
-| Receita Líquida | Bruta − Deduções |
-| Custo dos Serviços | CPV / CMV |
-| Margem Bruta | Líquida − Custo |
-| Resultado Operacional | Margem − Despesas |
+| **Receita** | Faturamento realizado vs. previsto |
+| **Despesas** | Gastos realizados vs. previstos |
+| **EBITDA** | Resultado operacional realizado vs. previsto |
+| **Margem** | % de margem realizada vs. prevista |
+| **Inadimplência** | % de boletos em atraso vs. previsto |
+| **Clientes** | Base ativa vs. previsão |
 
-Cada card mostra também:
-- **Variação vs mês anterior** (seta verde/vermelha)
-- **Variação vs Plano** (se plano preenchido)
+> Se o plano do mês não foi preenchido na planilha (aba "Previsao_2026"), os cards mostram só o realizado sem a comparação. Preencha o plano no Sheets antes de sincronizar.
 
 ---
 
-## 4. Verificar Alertas
+## 3. Preencher o planejado no Google Sheets
 
-O painel mostra alertas automáticos quando:
-- Um KPI desvia mais de X% do plano
-- Dados de um mês não foram atualizados há mais de 7 dias
-
-Clique no alerta para ver o detalhe e o mês afetado.
-
----
-
-## 5. Configurar Credenciais do Google Sheets (se necessário)
-
-Se a sincronização falhar com erro de autenticação:
-
-1. Acesse **Configurações** no menu da Controladoria
-2. Clique em **Integrações → Google Sheets**
-3. Cole a nova credencial (arquivo JSON da Service Account)
-4. Clique em **Salvar e Testar**
-
-> As credenciais são gerenciadas pelo Diego (TI). Solicite o novo arquivo se necessário.
+1. Abra a planilha da Controladoria no Google Sheets.
+2. Vá na aba **Previsao_2026**.
+3. Preencha as colunas do mês desejado (Receita, Despesas, EBITDA, etc.).
+4. Salve a planilha.
+5. Volte ao sistema e clique em **Sincronizar**.
 
 ---
 
-## Se Der Errado
+## 4. Gráficos disponíveis
 
-| Problema | O que fazer |
+| Gráfico | O que mostra |
 |---|---|
-| "Erro de autenticação" ao sincronizar | Verificar se a credencial do Sheets está válida (pedir para Diego) |
-| Dados desatualizados mesmo após sincronizar | Verificar se a planilha correta está configurada em Configurações |
-| Cards "vs Plano" mostram zero | Verificar se a aba Previsao_2026 está preenchida para o mês |
-| Painel não abre / erro 403 | Verificar login e permissão (pedir para Admin) |
-| KPIs mostram valores zerados | A sincronização pode ter falhado — clique em Sincronizar novamente |
+| **Receita mensal** | Barras com realizado e linha de planejado por mês |
+| **Evolução de KPIs** | Sparklines por KPI com comparação ao mês anterior |
+| **Waterfall** | Composição do resultado (DRE simplificado) |
+| **Alertas** | Indicadores com desvio acima do tolerado |
 
 ---
 
-## Pontos de Atenção
+## 5. Exportar / compartilhar
 
-- **A planilha do Google Sheets é a fonte de dados principal** — erros de digitação lá aparecem no painel
-- Os dados do sistema (faturamento/boletos) são puxados automaticamente — não precisam ser digitados no Sheets
-- O painel da Controladoria tem login **separado** do sistema principal — se esquecer a senha, pedir para Admin resetar
-- Manter a aba **Previsao_2026** sempre preenchida para o mês vigente e o próximo
+O dashboard não tem exportação direta. Para compartilhar:
+- Tire um print da tela (Print Screen ou ferramenta de captura).
+- Ou copie os dados direto do Google Sheets.
+
+---
+
+## 6. Login na Controladoria
+
+O acesso à Controladoria usa o mesmo login do sistema principal (Gestora Smart). Não é necessário um login separado.
+
+---
+
+## 7. Problemas comuns
+
+| Problema | Causa provável | O que fazer |
+|---|---|---|
+| KPIs não atualizam | Sincronização não foi executada | Clique em Sincronizar |
+| Cards mostram só realizado, sem plano | Aba Previsao_2026 não preenchida no mês | Preencha o Sheets e sincronize |
+| Erro de sincronização | Credencial do Google expirada ou revogada | Contate o time técnico para reautenticar |
+| Dashboard não carrega | Falta a permissão `can_view_controladoria` | Peça ao admin para adicionar a permissão |
+| Dados desatualizados mesmo após sincronizar | Planilha do Sheets não foi salva | Certifique-se que a planilha está salva antes de sincronizar |

@@ -1,119 +1,130 @@
-# Manual Operacional — Comissionamento dos Analistas
+# Comissionamento dos Analistas — Manual de Uso
 
-> Para: Miranda (gestão das metas) e Analistas (acompanhar resultados)  
-> Perfil necessário: **Admin** ou **Gestor** para configurar; **Analista** para visualizar
-
----
-
-## O que é
-
-O módulo de comissionamento calcula automaticamente o valor de comissão de cada analista de contas a receber, com base na **adimplência** dos clientes nos dias de vencimento (10, 15, 20 e 25).
+> Para quem é: **Analistas de Contas a Receber** (ver resultado) e **Gestores/Admin** (configurar metas).
+> Quando usar: a partir da semana 3 do mês, para acompanhar o desempenho de recebimentos.
 
 ---
 
-## Como Funciona a Comissão
+## O que é o Comissionamento dos Analistas
 
-### Vencimentos monitorados
+O comissionamento mede quanto cada analista de Contas a Receber "recebeu no dia" de cada vencimento (10, 15, 20 ou 25 do mês) e calcula a comissão com base na meta configurada.
 
-| Dia de vencimento | Janela "pago no dia" |
+**Regra principal:** o pagamento conta como "recebido no dia" somente se chegar dentro da janela do vencimento (vencimento + 1 dia depois do próximo dia útil).
+
+---
+
+## 1. Ver o resultado do comissionamento
+
+### Responsável: Analista
+
+1. Acesse **Faturamento** → clique no **ciclo do mês atual**
+2. No detalhe do ciclo, acesse a aba **Comissionamento**
+3. Você verá uma tabela por dia de vencimento:
+
+| Coluna | Significado |
 |---|---|
-| Dia 10 (dia útil) | Pago no dia 10 até o dia 11 |
-| Dia 10 (sábado) | Pago sábado (10) até terça (13) |
-| Dia 15 | Pago no dia 15 até o dia 16 |
-| Dia 20 | Pago no dia 20 até o dia 21 |
-| Dia 25 | Pago no dia 25 até o dia 26 |
-| Dia 25 (domingo) | Pago domingo (25) até terça (27) |
+| **Vencimento** | Dia do mês (10, 15, 20 ou 25) |
+| **Faturado** | Total do ciclo para aquele vencimento (o que era para receber) |
+| **Recebido** | Total efetivamente pago dentro da janela do dia |
+| **Alcance** | Recebido ÷ Faturado (em %) |
+| **Meta** | Valor mínimo para liberar a comissão |
+| **Comissão** | Percentual × Recebido (só aparece se a meta foi atingida) |
+| **Atingida** | Selo verde quando o alcance ≥ 95% da meta |
 
-> Pagamentos antecipados ou fora da janela **não contam** para o comissionamento.
-
-### Regra da margem de meta
-
-A meta é considerada **atingida a partir de 95%** do valor configurado (margem de 5%). Ou seja, se a meta é R$ 100.000 e o recebido foi R$ 95.500 (95,5%), a comissão é liberada.
-
-A margem é configurável em `system_settings.analistas_margem_meta_pct` (padrão: 5%).
+4. Abaixo da tabela: **Salário base** (bloco separado)
 
 ---
 
-## Visualizar o Comissionamento
+## 2. Regra da janela de pagamento
 
-1. Acesse **Faturamento → (ciclo atual)**
-2. Clique na aba **Comissionamento**
-3. Selecione o analista e o mês
+O "recebido no dia" considera apenas pagamentos dentro da janela:
 
-A tela mostra, por dia de vencimento:
-
-| Coluna | O que é |
+| Vencimento | Janela aceita |
 |---|---|
-| Faturado | Total de boletos do ciclo com esse vencimento |
-| Recebido | Total pago dentro da janela do dia |
-| % Alcance | Recebido ÷ Faturado × 100 |
-| Meta (R$) | Valor mínimo a receber para ganhar a comissão |
-| Meta atingida | Sim (≥ 95% da meta) ou Não |
-| Comissão (%) | Percentual do salário aplicado |
-| Comissão (R$) | Valor calculado da comissão |
+| Dia útil comum (ex: quarta 10) | Pago dia 10 ou 11 |
+| Sábado (ex: sábado 10) | Pago sábado 10, domingo 11, segunda 12 ou terça 13 |
+| Domingo (ex: domingo 25) | Pago domingo 25, segunda 26 ou terça 27 |
+
+> Pagamentos antecipados (antes do vencimento) **não** contam no comissionamento — mas aparecem no Painel de Fluxo de Caixa.
+
+> Feriados ainda não são considerados (sem calendário de feriados implementado).
 
 ---
 
-## Configurar Metas e Percentuais
+## 3. Meta e margem de 5%
 
-Apenas gestores/admin podem alterar as configurações de comissão.
+A meta é considerada **atingida a partir de 95%** do valor configurado.
 
-1. Acesse **Faturamento → Configuração de Comissões** (ou dentro da aba Comissionamento)
-2. Selecione o mês
-3. Para cada dia de vencimento, configure:
-   - **Meta (R$)**: valor mínimo a receber. Use 0 para não aplicar meta
-   - **Percentual (%)**: percentual do salário que a comissão representa
+**Exemplo:**
+- Meta configurada: R$ 100.000
+- Recebido: R$ 96.000 → **atingida** (96% ≥ 95%)
+- Recebido: R$ 94.000 → **não atingida** (94% < 95%)
 
-> Se um mês não tiver configuração, o sistema herda a configuração do mês anterior.
+> A margem de 5% é configurável em Configurações do sistema (`analistas_margem_meta_pct`).
 
 ---
 
-## Fontes de Dados do Recebido
+## 4. Atualização dos dados
 
-O sistema cruza duas fontes:
+A aba Comissionamento **sempre busca dados frescos** (não usa cache). Os dados mudam quando:
+- Novo extrato do Itaú é importado
+- Dados do Asaas são sincronizados
+- Novo pagamento manual é registrado no dashboard
 
-| Fonte | O que inclui |
+Após importar o extrato do Itaú, basta voltar para a aba Comissionamento — ela já mostrará os novos valores.
+
+---
+
+## 5. Configurar metas e percentuais (gestor/admin)
+
+### Responsável: Gestor ou Admin
+
+1. Acesse **Faturamento** → clique no ciclo do mês
+2. Na aba **Comissionamento**, clique em **Configurar metas**
+3. Para cada vencimento (10/15/20/25), configure:
+   - **Percentual** (% sobre o valor recebido no dia)
+   - **Meta** (valor mínimo em R$; use 0 para não exigir meta)
+4. Clique em **Salvar**
+
+> Meses sem configuração **herdam do mês anterior** — configure uma vez e só atualize quando mudar.
+
+---
+
+## 6. Qual vencimento é de qual boleto?
+
+O sistema usa o **vencimento original** do boleto para agrupar (não o vencimento atual se houver renegociação):
+
+- **Boletos Asaas:** usa `original_due_date` (data original antes de qualquer prorrogação)
+- **Boletos Itaú:** usa a data de vencimento do extrato importado
+- Boleto com vencimento deslocado 1 dia (ex: dia 16) conta no dia anterior (15)
+
+---
+
+## 7. Situações comuns
+
+| Situação | Explicação |
 |---|---|
-| **Asaas** | Boletos pagos via API do Asaas (vencimento original do boleto) |
-| **Itaú** | Boletos importados manualmente (data de pagamento do extrato) |
-
-Para o Asaas, o sistema usa o **vencimento original** (`original_due_date`) — a data original antes de renegociações — para garantir que boletos com vencimento prorrogado sejam contados no dia correto.
-
-### Clientes sem vencimento no ciclo
-
-Clientes que não vieram no arquivo de Vencimentos ficam sem `due_date` no ciclo. Esses clientes:
-- Aparecem no **Faturado**
-- NÃO aparecem no Recebido (pagamentos do Asaas para eles ficam fora da janela)
-
-> Verificar se o arquivo de Vencimentos do mês está completo antes de processar o ciclo.
+| Recebido muito abaixo do esperado | Verifique se o extrato Itaú foi importado — sem ele os pagamentos do Itaú não entram |
+| Cliente com vencimento mas sem valor no Recebido | Boleto não foi pago dentro da janela — ou foi pago antes/depois |
+| "Meta: R$ 0" sem comissão | Meta 0 significa sem meta definida — sem meta, sem comissão |
+| Vencimento não aparece na tabela | Nenhum boleto do ciclo tem esse vencimento |
+| Dados desatualizados | A aba sempre busca ao entrar — se parecer antigo, saia e volte |
 
 ---
 
-## Situações Especiais
+## 8. Fonte dos dados
 
-### Recebido parece desatualizado
+O comissionamento cruza:
+- Boletos do Asaas (sincronizados automaticamente)
+- Boletos do Itaú (importados manualmente — ver [04_boletos_itau_manual.md](04_boletos_itau_manual.md))
+- Sumários do ciclo de faturamento (clientes + vencimentos)
 
-O recebido usa `staleTime: 0` — atualiza sempre que a aba é aberta. Se um pagamento foi registrado e não aparece:
-1. Feche e reabra a aba Comissionamento
-2. Verifique se o pagamento foi importado no extrato Itaú (se for Itaú)
-3. Verifique se a sincronização do Asaas foi feita (Dashboard → Sincronizar Asaas)
-
-### Comissionamento do mês de dezembro
-
-Boletos do ciclo de dezembro têm vencimento em janeiro. O recebido de janeiro entra no cálculo de dezembro do comissionamento — para isso, o extrato Itaú de janeiro precisa estar importado.
+**Clientes sem vencimento no arquivo de Vencimentos** ficam sem `due_date` no ciclo → o comissionamento usa o vencimento do boleto do Asaas diretamente. Se um cliente não está em nenhum dos dois, não aparece.
 
 ---
 
-## Perguntas Frequentes
+## Veja também
 
-**Por que um pagamento do Asaas não aparece no recebido?**  
-Verifique se o pagamento foi feito dentro da janela do dia de vencimento (não antes, não depois). Pagamentos antecipados não contam.
-
-**O sistema calcula comissão por analista individualmente?**  
-Por enquanto o cálculo é consolidado — não há carteira de clientes por analista. A divisão individual está prevista para uma evolução futura.
-
-**A meta era de R$ 50.000 e recebemos R$ 47.600 (95,2%). Comissão liberada?**  
-Sim. 47.600 ÷ 50.000 = 95,2%, que é ≥ 95%. A comissão é liberada.
-
-**O salário base aparece na tela?**  
-Sim, o salário base fica em um bloco separado na tela de comissionamento.
+- [01_ciclo_mensal.md](01_ciclo_mensal.md) — semana 3: quando olhar o comissionamento
+- [04_boletos_itau_manual.md](04_boletos_itau_manual.md) — importar extrato (atualiza o comissionamento)
+- [02_faturamento_manual.md](02_faturamento_manual.md) — onde fica a aba Comissionamento

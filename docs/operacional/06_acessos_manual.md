@@ -1,124 +1,173 @@
-# Manual Operacional — Gestão de Acessos
+# Gestão de Acessos — Manual de Uso
 
-> Para: Administradores do sistema  
-> Perfil necessário: **Admin**
-
----
-
-## O que é
-
-O módulo de Gestão de Acessos permite criar usuários, definir perfis e controlar quais módulos cada pessoa pode acessar no sistema.
+> Para quem é: **Admin** (criar qualquer usuário) e **Gestores de Área** (criar analistas da própria área).
+> Quando usar: ao contratar um novo colaborador, quando precisar ajustar permissões, ou ao desligar alguém.
 
 ---
 
-## Perfis Padrão
+## O que é a Gestão de Acessos
 
-| Perfil | O que pode fazer |
-|---|---|
-| **Admin** | Tudo — sem restrições |
-| **Gestor** | Ver tudo + aprovar faturamento + configurar cobrança |
-| **Contas a Receber** | Editar faturamento + criar ajustes + operar fila de cobrança |
-| **Suporte Técnico** | Ver contestação apenas |
-
-Permissões individuais podem **sobrescrever** o perfil padrão — um analista pode ter permissões extras ou restritas em relação ao seu perfil.
+O sistema controla quem pode ver e fazer o quê através de **perfis** (roles) e **permissões individuais**. Cada usuário tem um perfil base, e as permissões podem ser ajustadas individualmente se necessário.
 
 ---
 
-## Criar um Novo Usuário
+## 1. Criar um novo usuário
 
-1. Acesse **Gestão de Acessos** no menu lateral (disponível apenas para Admin)
-2. Clique em **+ Novo Usuário**
+### Responsável: Admin (qualquer usuário) ou Gestor de Área (analistas da própria área)
+
+1. Acesse **Gestão de Acessos** no menu lateral
+2. Clique em **Novo Usuário**
 3. Preencha:
    - **Nome completo**
-   - **E-mail** (será usado como login)
-   - **Senha provisória** (o usuário deve trocar no primeiro acesso)
-   - **Perfil**: selecione o perfil base
-   - **Área** (opcional): Operações, Comercial ou Administrativo
+   - **E-mail** (será o login)
+   - **Senha inicial** (o usuário deve trocar no primeiro acesso)
+   - **Perfil** (veja tabela abaixo)
+4. Clique em **Salvar**
 
-4. Revise as permissões individuais (herdadas do perfil)
-5. Clique em **Criar usuário**
-
----
-
-## Editar um Usuário Existente
-
-1. Acesse **Gestão de Acessos**
-2. Localize o usuário pela busca
-3. Clique em **Editar**
-4. Modifique os campos necessários:
-   - Trocar o perfil base
-   - Ativar ou desativar permissões individuais
-   - Mudar a área
-5. Salve as alterações
+> O Admin não pode ser criado pela tela de Acessos — somente diretamente no banco ou pelo seed inicial.
 
 ---
 
-## Permissões Individuais
+## 2. Perfis disponíveis
 
-Além do perfil base, cada usuário pode ter permissões específicas habilitadas ou desabilitadas:
-
-| Permissão | Descrição |
+| Perfil | O que pode acessar |
 |---|---|
-| `can_edit_billing` | Editar faturamento, criar ajustes, operar fila de cobrança |
-| `can_approve_billing` | Aprovar ciclos, configurar régua, acessar Configuração |
-| `can_view_fat_diagnostico_ia` | *Removida em outubro/2026 — dormente* |
+| **Administrador** | Tudo — sem restrições |
+| **Gestor** (Diretoria/Analista Adm) | Tudo exceto Gestão de Acessos; aprova ciclos e ajustes |
+| **Analista Financeiro** (Contas a Receber) | Faturamento, dashboard analista, régua de cobrança |
+| **Backoffice** | Faturamento (edição) e dashboard |
+| **Comercial** | Comissionamento e faturamento (somente visualização) |
+| **Suporte Técnico** | Contestação |
+| **Logística** | Faturamento (somente visualização) |
 
 ---
 
-## Gestores de Área
+## 3. O que cada perfil pode fazer no Faturamento
 
-Um gestor de área tem acesso restrito: só pode gerenciar usuários e perfis **da própria área**.
-
-As áreas são:
-- **Operações**: equipe técnica e operacional
-- **Comercial**: vendas e relacionamento
-- **Administrativo**: financeiro, contábil, gestão
-
-Ao criar um gestor de área, marque o campo **Área** e garanta que o perfil seja **Gestor**.
-
----
-
-## Desativar um Usuário
-
-Para revogar o acesso sem apagar o histórico:
-
-1. Acesse o usuário em **Gestão de Acessos**
-2. Clique em **Desativar**
-3. Confirme — o usuário não conseguirá mais fazer login
-
-> Para reativar, clique em **Reativar** no mesmo usuário.
+| Ação | Admin | Gestor | Analista Financeiro | Backoffice |
+|---|---|---|---|---|
+| Processar ciclo | ✓ | ✓ | ✓ | ✓ |
+| Editar (ajustes, atenção) | ✓ | ✓ | ✓ | ✓ |
+| Aprovar ciclo | ✓ | ✓ | — | — |
+| Aprovar ajustes | ✓ | ✓ | — | — |
+| Ver valores financeiros | ✓ | ✓ | ✓ | ✓ |
+| Exportar Excel/PDF | ✓ | ✓ | ✓ | ✓ |
+| Configurar cobrança | ✓ | ✓ | — | — |
 
 ---
 
-## Redefinir Senha
+## 4. Ajustar permissões individuais
 
-Se um usuário esquecer a senha:
+Quando um usuário precisa de acesso diferente do padrão do perfil:
 
-1. Acesse **Gestão de Acessos → (usuário)**
-2. Clique em **Redefinir senha**
-3. Informe uma nova senha provisória
-4. O usuário deve trocar no próximo login
+1. Na lista de usuários, clique no usuário
+2. Acesse a aba de **Permissões**
+3. Veja as seções por módulo: FATURAMENTO, COMISSIONAMENTO, GUARDIÃO, CONTROLADORIA, ORGANOGRAMA, SMT, ESTOQUE
+4. Ative ou desative cada permissão individualmente
+5. Clique em **Salvar**
 
----
-
-## Segurança
-
-- Senhas são armazenadas com hash bcrypt — nenhum administrador pode ver a senha real
-- Sessões expiram após inatividade (token JWT)
-- Todas as ações de gestão de acesso ficam registradas no log de auditoria
+> Permissões individuais têm **prioridade sobre o perfil**. Se você desativar uma permissão que o perfil teria, o usuário perde. Se ativar uma que o perfil não teria, o usuário ganha.
 
 ---
 
-## Perguntas Frequentes
+## 5. Permissões granulares por módulo
 
-**Posso criar um usuário sem área definida?**  
-Sim. Área é opcional — só é relevante para gestores de área.
+### Faturamento (páginas)
+| Permissão | O que permite |
+|---|---|
+| `can_view_fat_ciclos` | Ver a lista de ciclos |
+| `can_view_fat_ciclo_detalhe` | Abrir o detalhe de um ciclo |
+| `can_view_fat_cliente_detalhe` | Ver detalhes de um cliente |
+| `can_view_fat_clientes` | Ver CNPJ, e-mail e telefone dos clientes |
 
-**Um gestor pode criar outro administrador?**  
-Não. Apenas admins podem criar ou promover outros admins.
+### Controladoria (abas)
+| Permissão | Aba |
+|---|---|
+| `can_view_ctrl_indicadores` | Resumo Executivo |
+| `can_view_ctrl_dre` | Resumo Financeiro |
+| `can_view_ctrl_sales` | Vendas & Performance |
+| `can_view_ctrl_ops` | Operação |
+| `can_view_ctrl_logistics` | Logística |
+| `can_view_ctrl_rh` | RH |
+| `can_view_ctrl_fluxo_caixa` | DFC Gerencial |
 
-**Um usuário pode ter dois perfis?**  
-Não, cada usuário tem um único perfil base. Use permissões individuais para ajustes finos.
+---
 
-**Usuário desativado aparece em relatórios?**  
-Sim, o histórico de ações é preservado. O usuário só não consegue mais fazer login.
+## 6. Perfis personalizados
+
+Para criar um perfil com permissões diferentes do padrão (ex: um analista que pode aprovar só algumas coisas):
+
+1. Acesse **Gestão de Acessos → Perfis personalizados** (disponível para admin)
+2. Clique em **Novo perfil**
+3. Dê um nome ao perfil
+4. Configure as permissões do perfil
+5. Clique em **Salvar**
+6. Aplique o perfil personalizado ao usuário no cadastro dele
+
+---
+
+## 7. Gestores de área
+
+Gestores de área têm acesso **restrito à própria área organizacional**:
+
+| Área | Módulos sob gestão |
+|---|---|
+| Operações | Organograma, Guardião, Estoque |
+| Comercial | Comissionamento |
+| Administrativo | Faturamento |
+
+Um gestor de área:
+- Só vê e edita usuários analistas da própria área
+- Não pode criar ou editar Administradores ou Gestores globais
+- Não pode alterar permissões fora dos módulos da sua área
+
+---
+
+## 8. Desativar um usuário (desligamento)
+
+Quando um colaborador sai da empresa:
+
+1. Na lista de usuários, encontre o usuário
+2. Clique no ícone de exclusão/desativação
+3. Confirme a desativação
+
+O usuário desativado **não consegue mais fazer login**, mas seus dados históricos (ajustes aprovados, ciclos processados) ficam registrados no sistema.
+
+---
+
+## 9. Trocar a própria senha
+
+Qualquer usuário pode trocar sua senha:
+
+1. Clique no seu nome/avatar no canto superior
+2. Selecione **Alterar senha**
+3. Digite a senha atual e a nova senha
+4. Clique em **Salvar**
+
+---
+
+## 10. Log de auditoria (admin)
+
+O admin pode ver o histórico completo de ações críticas:
+
+1. Acesse **Gestão de Acessos → Auditoria**
+2. Veja: criação de cobranças, aprovação de ciclos, alterações de usuários, etc.
+3. Cada linha mostra: data/hora, usuário, ação, entidade afetada
+
+---
+
+## 11. Situações comuns
+
+| Situação | O que fazer |
+|---|---|
+| Usuário não consegue acessar um módulo | Verifique se tem a permissão `can_view_<módulo>` ativa |
+| Preciso que um analista aprove ciclos | Ative `can_approve_billing` individualmente (ou mude o perfil para Gestor) |
+| Novo colaborador não vê valores financeiros | Ative `can_view_financial_values` |
+| Esqueceu a senha | Admin redefine a senha diretamente no cadastro do usuário |
+| Perfil errado atribuído | Edite o usuário e troque o perfil; revise as permissões individuais |
+
+---
+
+## Veja também
+
+- [07_controladoria_manual.md](07_controladoria_manual.md) — permissões da Controladoria por aba

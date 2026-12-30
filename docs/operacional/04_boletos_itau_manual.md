@@ -1,109 +1,100 @@
-# Boletos Itaú — Manual de Importação
+# Manual Operacional — Boletos Itaú
 
-> Para quem é: **Analistas de Contas a Receber** e **Miranda**.
-> Quando usar: mensalmente (ou quando chegar um novo arquivo do Itaú) para importar o extrato de boletos.
+## Objetivo
 
----
-
-## O que é esta função
-
-A tela de **Comunicação de Cobrança → Itaú Boletos** (aba da seção de cobrança) permite importar os extratos de boletos do Itaú. Após a importação, o sistema:
-- Registra os pagamentos recebidos
-- Atualiza o comissionamento dos analistas (invalidação automática do cache)
-- Permite que a régua de cobrança use os dados do Itaú (extrato válido por até 3 dias)
+Importar o extrato de boletos do Itaú, vincular PDFs dos boletos e acompanhar a carteira de cobrança bancária.
 
 ---
 
-## 1. Baixar o extrato no Itaú
+## Quando usar
 
-Antes de importar, você precisa do arquivo gerado pelo internet banking do Itaú:
+- Todo mês, após a data de cada vencimento (10, 15, 20 e 25): importar o extrato do Itaú para registrar pagamentos
+- Quando precisar vincular o PDF de um boleto a um cliente
+- Para verificar o status de pagamento de boletos bancários
 
-1. Acesse o internet banking do Itaú (gerente de conta ou portal de cobranças)
-2. Exporte o relatório de boletos do período desejado
-3. O arquivo vem com 13 colunas padrão, incluindo:
-   - Nosso Número (= número do boleto no sistema)
-   - Data de vencimento
+---
+
+## Conceito — Ciclo rolante no Itaú
+
+Os boletos Itaú seguem o mesmo ciclo rolante do sistema:
+
+- **Ciclo de dezembro/2026** → boletos com **vencimento em janeiro/2027**
+- Para ver o ciclo de dezembro no sistema, é preciso importar um extrato que cubra datas de janeiro/2027
+
+Portanto, ao baixar o extrato no portal do Itaú, certifique-se de que o período cobre os **vencimentos** do ciclo desejado, não o mês de emissão.
+
+---
+
+## Passo a passo — Baixar o extrato no portal Itaú
+
+1. Acesse o internet banking do Itaú (conta da Gestora Smart)
+2. Vá em **Cobranças → Extrato de boletos**
+3. Selecione o **período** que cobre os vencimentos do ciclo desejado (ex: 01/01/2027 a 31/01/2027 para o ciclo de dezembro/2026)
+4. Escolha o formato de exportação compatível (relatório com colunas padrão)
+5. Baixe o arquivo
+
+> O extrato deve ter 13 colunas, incluindo: Nosso Número, Valor, Data de Vencimento, Data de Pagamento e Situação.
+
+---
+
+## Passo a passo — Importar o extrato no sistema
+
+1. No menu lateral, acesse **Faturamento → Cobrança → Boletos Itaú** (ou acesse pelo Painel do Analista)
+2. Clique em **Importar extrato**
+3. Selecione o arquivo baixado do portal Itaú
+4. Clique em **Enviar**
+5. O sistema processa o arquivo e exibe um resumo:
+   - Boletos inseridos (novos)
+   - Boletos atualizados (pagamento registrado)
+   - Erros (se houver)
+6. Confira o resumo e feche o modal
+
+> Importar o mesmo arquivo novamente é seguro — o sistema usa **upsert** (atualiza sem duplicar).
+
+---
+
+## Passo a passo — Verificar boletos por ciclo
+
+1. Acesse **Cobrança → Boletos Itaú**
+2. Use o seletor de **Ciclo** para escolher o mês de referência
+3. A lista mostra todos os boletos do ciclo com:
+   - Número do boleto (Nosso Número)
+   - Cliente
    - Valor
-   - Data de pagamento (se pago)
-   - Status
-
-> ⚠️ **Ciclo de dezembro**: os boletos do ciclo de dezembro têm **vencimento em janeiro**. Para ver o ciclo de dezembro no sistema, você precisa de um extrato que inclua boletos com vencimento em janeiro.
-
----
-
-## 2. Importar o arquivo
-
-1. Acesse **Comunicação de Cobrança**
-2. Clique na aba **Itaú Boletos**
-3. Selecione o **Ciclo** de referência no seletor (ex: "Dezembro 2026")
-   - O ciclo no seletor corresponde ao **mês de competência do faturamento**, não ao mês de vencimento
-4. Clique em **Selecionar arquivo** e escolha o arquivo baixado do Itaú
-5. Clique em **Importar**
-
-O sistema faz o processamento e exibe:
-- Quantidade de boletos importados
-- Quantidade de boletos atualizados (já existiam, foram atualizados)
-- Erros, se houver
+   - Vencimento
+   - Status (Em aberto / Pago / Vencido)
+4. Use a busca para localizar um cliente específico
 
 ---
 
-## 3. O que acontece após a importação
+## Passo a passo — Vincular PDF de um boleto
 
-- Os boletos aparecem na aba com as colunas: Nº Boleto, Nosso Número, Cliente, Vencimento, Valor, Status, Data Pagamento
-- O comissionamento dos analistas é atualizado automaticamente (recalcula "recebido no dia")
-- A régua de cobrança passa a usar os novos dados (válidos por 3 dias)
-- Importar o mesmo arquivo novamente **não duplica** (upsert por Nosso Número)
+1. Na lista de boletos, localize o boleto desejado
+2. Clique no botão **Vincular PDF** (ícone de clipe ou upload)
+3. Selecione o arquivo PDF do boleto
+4. Clique em **Enviar**
+5. O PDF fica disponível para download e para envio pela régua de cobrança
 
----
-
-## 4. Subir PDFs dos boletos
-
-Além do extrato, você pode subir os PDFs individuais dos boletos para disponibilizá-los na régua de cobrança (enviados como anexo nos e-mails):
-
-1. Na aba **Itaú Boletos**, selecione o ciclo
-2. Clique em **Subir PDFs**
-3. Selecione os arquivos PDF (pode ser vários de uma vez)
-4. Aguarde o upload
-
-Os PDFs ficam associados ao boleto pelo Nosso Número.
+> O PDF vinculado é o que a régua de cobrança envia por e-mail para o cliente.
 
 ---
 
-## 5. Verificar os boletos importados
+## Troubleshooting
 
-Após a importação, você pode:
-
-1. **Buscar por cliente**: use a barra de busca para filtrar por nome ou CNPJ
-2. **Filtrar por status**: Pago / Em aberto / Vencido
-3. **Verificar a data de pagamento**: boletos pagos mostram a data
-
----
-
-## 6. Situações comuns
-
-| Situação | Explicação e solução |
-|---|---|
-| Ciclo de dezembro não aparece no seletor | Boletos do ciclo de dezembro vencem em janeiro — baixe um extrato que inclua vencimentos de janeiro e importe com o ciclo = Dezembro |
-| Boleto importado mas sem data de pagamento | O boleto está em aberto (não foi pago ainda) — normal |
-| Importação com erros | Verifique se o arquivo está no formato correto (13 colunas padrão do Itaú) |
-| Dados do Itaú "desatualizados" na régua | Importe um extrato novo — a régua para de usar os dados depois de 3 dias |
-| Comissionamento não atualizou após importação | Aguarde alguns segundos e recarregue a aba Comissionamento |
+| Problema | Causa provável | Solução |
+|---|---|---|
+| Ciclo de dezembro não aparece no seletor | Nenhum boleto com vencimento em janeiro foi importado | Baixar extrato do Itaú cobrindo janeiro e importar |
+| Boleto pago não aparece como pago | Extrato desatualizado | Baixar extrato mais recente e reimportar |
+| Erro ao importar — colunas não reconhecidas | Formato do extrato diferente do esperado | Verificar se o relatório tem as 13 colunas padrão; acionar TI se necessário |
+| "Nosso Número" vazio em alguns boletos | Campo ausente no extrato do Itaú | Verificar o relatório no portal Itaú (pode ser necessário outro tipo de exportação) |
+| Upload trava ou demora muito | Arquivo muito grande | Dividir o extrato por período menor e importar em partes |
+| Comissionamento não atualizou após import | Cache da tela | Recarregar a página (F5) — o sistema invalida o cache automaticamente |
 
 ---
 
-## 7. Glossário
+## Notas importantes
 
-| Termo | Significado |
-|---|---|
-| **Nosso Número** | Código único do boleto no sistema da Gestora Smart (chave de identificação) |
-| **Ciclo** | Mês de competência do faturamento (ex: Dezembro = boletos que cobram os SIM cards de dezembro, com vencimento em janeiro) |
-| **Upsert** | Importar sem duplicar — se o boleto já existe, atualiza; se não existe, cria |
-| **Extrato válido** | O Itaú precisa ter sido importado nos últimos 3 dias para a régua usar seus dados |
-
----
-
-## Veja também
-
-- [01_ciclo_mensal.md](01_ciclo_mensal.md) — ritmo mensal e quando importar
-- [03_cobranca_manual.md](03_cobranca_manual.md) — como a régua usa os dados do Itaú
-- [05_comissionamento_manual.md](05_comissionamento_manual.md) — como o comissionamento usa os dados do Itaú
+- O campo **Ciclo** exibido para cada boleto é calculado automaticamente: boleto com vencimento em janeiro → ciclo de dezembro (mês anterior ao vencimento)
+- O campo **Nº Boleto** exibe o Nosso Número do Itaú — é único por boleto e usado como identificador no sistema
+- Após a importação, o comissionamento dos analistas é atualizado automaticamente (recebido no dia)
+- O extrato deve cobrir o mês de **vencimento** dos boletos, não o mês de emissão ou faturamento
