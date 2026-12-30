@@ -200,6 +200,7 @@ async def upload_itau_boletos(
                 desc_val = None
 
         valores = {
+            "nosso_numero":    nosso_num,
             "carteira":        str(row[0]).strip() if row[0] else None,
             "pagador":         str(row[1]).strip()[:300] if row[1] else None,
             "cpf_cnpj":        str(row[2]).strip()[:20] if row[2] else None,
@@ -214,20 +215,41 @@ async def upload_itau_boletos(
             "status":          status_raw,
             "description":     desc_val,
             "upload_ref":      upload_ref,
-            # Atualiza o carimbo em TODA importação (insert e update) — antes só
-            # o server_default do insert preenchia, então reenviar a mesma planilha
-            # não avançava o "última importação" do Resumo por banco (ficava travado).
-            "uploaded_at":     func.now(),
         }
 
-        existing = db.query(ItauBoleto).filter(ItauBoleto.nosso_numero == nosso_num).first()
-        if existing:
-            for k, v in valores.items():
-                setattr(existing, k, v)
-            atualizados += 1
-        else:
-            db.add(ItauBoleto(nosso_numero=nosso_num, **valores))
+        # Upsert atômico: evita race condition do SELECT→INSERT
+        result = db.execute(text("""
+            INSERT INTO itau_boletos
+                (nosso_numero, carteira, pagador, cpf_cnpj, tipo, seu_numero,
+                 data_emissao, data_vencimento, data_pagamento, data_baixa,
+                 valor_titulo, valor_pago, status, description, upload_ref, uploaded_at)
+            VALUES
+                (:nosso_numero, :carteira, :pagador, :cpf_cnpj, :tipo, :seu_numero,
+                 :data_emissao, :data_vencimento, :data_pagamento, :data_baixa,
+                 :valor_titulo, :valor_pago, :status, :description, :upload_ref, now())
+            ON CONFLICT (nosso_numero) DO UPDATE SET
+                carteira        = EXCLUDED.carteira,
+                pagador         = EXCLUDED.pagador,
+                cpf_cnpj        = EXCLUDED.cpf_cnpj,
+                tipo            = EXCLUDED.tipo,
+                seu_numero      = EXCLUDED.seu_numero,
+                data_emissao    = EXCLUDED.data_emissao,
+                data_vencimento = EXCLUDED.data_vencimento,
+                data_pagamento  = EXCLUDED.data_pagamento,
+                data_baixa      = EXCLUDED.data_baixa,
+                valor_titulo    = EXCLUDED.valor_titulo,
+                valor_pago      = EXCLUDED.valor_pago,
+                status          = EXCLUDED.status,
+                description     = EXCLUDED.description,
+                upload_ref      = EXCLUDED.upload_ref,
+                uploaded_at     = now()
+            RETURNING (xmax = 0) AS inserted
+        """), valores)
+        row_result = result.fetchone()
+        if row_result and row_result.inserted:
             inseridos += 1
+        else:
+            atualizados += 1
 
     db.commit()
     return {
