@@ -1,84 +1,68 @@
-# Auditoria Gestora Smart — 2026-12-31
-**Escopo:** varredura completa dos 8 módulos do sistema  
-**Método:** leitura de código-fonte, sem alterações  
+# Auditoria Completa — Gestora Smart
+**Data:** 2026-12-31  
+**Escopo:** Sistema completo — Faturamento, Comissionamento, Logística, Controladoria, Guardião, Estoque, Organograma, Gestão de Acesso  
+**Metodologia:** Somente leitura — varredura de código, nenhuma alteração realizada
 
 ---
 
-## Índice de Relatórios
+## Relatórios por Dimensão
 
-| Arquivo | Módulo | Achados Altos | Achados Médios | Achados Baixos |
-|---------|--------|--------------|----------------|----------------|
-| [01_faturamento.md](01_faturamento.md) | Faturamento | 0 | 1 | 2 |
-| [02_comissionamento.md](02_comissionamento.md) | Comissionamento Parceiros | 0 | 2 | 2 |
-| [03_logistica_cobranca.md](03_logistica_cobranca.md) | Cobrança / Boletos Itaú | 1 | 2 | 2 |
-| [04_controladoria.md](04_controladoria.md) | Controladoria | 0 | 2 | 3 |
-| [05_guardiao.md](05_guardiao.md) | Guardião | 0 | 1 | 2 |
-| [06_estoque.md](06_estoque.md) | Estoque | 1 | 1 | 2 |
-| [07_organograma.md](07_organograma.md) | Organograma | 0 | 0 | 2 |
-| [08_gestao_acesso.md](08_gestao_acesso.md) | Gestão de Acessos / Auth | 0 | 3 | 2 |
-| [09_seguranca_infra.md](09_seguranca_infra.md) | Segurança / Infraestrutura | 2 | 2 | 2 |
-
----
-
-## Top Achados por Severidade
-
-### ALTO — Ação prioritária
-
-| # | Módulo | Achado |
-|---|--------|--------|
-| 1 | Segurança/Infra | `SECRET_KEY` com fallback fraco no código-fonte — se `.env` faltar, JWT forjável |
-| 2 | Segurança/Infra | Sem rate limiting no login — força bruta possível |
-| 3 | Cobrança | Número oficial de WhatsApp — sem redundância, perda = régua para |
-| 4 | Estoque | `CANCELAMENTO_SHEET_ID` e `SAIDA_SHEET_ID` não configurados — funcionalidades inoperantes |
-
-### MÉDIO — Planejar correção
-
-| # | Módulo | Achado |
-|---|--------|--------|
-| 1 | Auth | Logout apenas no cliente — token JWT válido por 8h mesmo após logout |
-| 2 | Auth | Token SSO da Controladoria exposto em query string (logs de servidor) |
-| 3 | Auth | CORS com `allow_methods=["*"]` e `allow_headers=["*"]` — desnecessariamente amplo |
-| 4 | Faturamento | `billing.py` com 2803 linhas — risco de manutenção crescente |
-| 5 | Comissionamento | Motor de cálculo sem testes automatizados |
-| 6 | Cobrança | Fila sem monitoramento de saúde em produção |
-| 7 | Controladoria | Dashboard single-file de 4111 linhas |
-| 8 | Estoque | Dados 100% em Google Sheets — risco de perda sem backup |
-| 9 | Guardião | `GUARDIAO_DATABASE_URL` sem fail-fast (falha silenciosa) |
-
-### BAIXO — Melhoria incremental
-
-Ver relatórios individuais para lista completa.
+| # | Dimensão | Arquivo | Achado Principal |
+|---|----------|---------|-----------------|
+| 01 | Segurança | [01_seguranca.md](01_seguranca.md) | SECRET_KEY com valor padrão no código |
+| 02 | Motor de Faturamento | [02_motor_faturamento.md](02_motor_faturamento.md) | Regras implementadas corretamente; PDF pendente |
+| 03 | Régua de Cobrança | [03_cobranca_regua.md](03_cobranca_regua.md) | Estado WhatsApp "processando" indefinido |
+| 04 | Frontend / UX | [04_frontend_ux.md](04_frontend_ux.md) | JWT no localStorage (padrão SPA, risco baixo) |
+| 05 | Integrações | [05_integracoes.md](05_integracoes.md) | Validação de colunas do relatório Itaú |
+| 06 | Fluxos de Aprovação | [06_aprovacoes_controle.md](06_aprovacoes_controle.md) | delete_cycle com permissão muito baixa |
+| 07 | Comissionamento | [07_comissionamento.md](07_comissionamento.md) | Arquivo de Vencimentos incompleto sem alerta |
+| 08 | Banco de Dados | [08_banco_performance.md](08_banco_performance.md) | Ausência de Alembic (risco mais alto) |
+| 09 | Consistência Docs × Código | [09_consistencia_docs_codigo.md](09_consistencia_docs_codigo.md) | Contestação implementada mas descrita como "não iniciada" |
 
 ---
 
-## Regra #1 do Sistema
+## Top 10 Achados — Priorizados por Impacto
 
-> **Nada que fazemos pode quebrar o código.** Mudanças pequenas, isoladas e reversíveis. Verificar/testar antes de dar como pronto.
-
-Todos os achados foram avaliados com essa regra em mente. Nenhuma solução proposta aqui quebra funcionalidade existente — são adições e validações, não refatorações.
-
----
-
-## Pontos Fortes do Sistema
-
-- Arquitetura bem separada (backend FastAPI + frontend React + sistemas integrados isolados)
-- Permissões granulares implementadas no backend (não só no frontend)
-- Escopo de gestor de área validado no servidor
-- Audit log em operações sensíveis
-- Portas Docker vinculadas a 127.0.0.1 (correção de 24/10/2026)
-- Régua de cobrança publicada com tudo desligado por padrão
-- Advisory locks para concorrência no envio de e-mail e WhatsApp
-- Sanitização e rate limit no cadastro público de parceiros
-- Motor de faturamento testado em produção com ~692k linhas
+| # | Achado | Severidade | Módulo |
+|---|--------|-----------|--------|
+| 1 | **SECRET_KEY padrão no código** — se .env de produção não a sobrescreve, qualquer pessoa com acesso ao repo pode forjar token de admin | 🔴 Crítica | Segurança |
+| 2 | **Sem Alembic** — colunas novas não chegam ao banco automaticamente em deploy | 🔴 Alta | Banco |
+| 3 | **Contestação implementada mas documentada como não iniciada** — CLAUDE.md desatualizado | 🟡 Alta | Docs |
+| 4 | **delete_cycle com permissão can_upload_files** — analista pode deletar ciclo em REVISAO | 🟡 Média | Aprovações |
+| 5 | **PDF de boleto Itaú no banco** — crescimento ilimitado do banco | 🟡 Média | Banco |
+| 6 | **Estado WhatsApp fica "processando" indefinidamente** — se Umbler perder estado | 🟡 Média | Cobrança |
+| 7 | **Validação de colunas do relatório Itaú** — mudança no formato quebra import silenciosamente | 🟡 Média | Integrações |
+| 8 | **Arquivo de Vencimentos incompleto sem alerta** — clientes sem due_date não são sinalizados | 🟡 Média | Comissionamento |
+| 9 | **JWT no localStorage** — risco XSS (padrão da indústria, baixo risco em sistema interno) | 🟡 Média | Frontend |
+| 10 | **Sem rate limit no endpoint de login** — sem proteção contra brute force | 🟡 Média | Segurança |
 
 ---
 
-## Próximos Passos Recomendados (ordem de prioridade)
+## Achados Positivos (Sistema Bem Implementado)
 
-1. **Configurar SHEET_IDs do Estoque** (Saída e Cancelamento) — sem mudança de código
-2. **Rate limiting no login** — adicionar `slowapi` em `auth.py:138`
-3. **Fail-fast para SECRET_KEY** — validação no startup do FastAPI
-4. **Verificar GUARDIAO_CRON_SECRET** — garantir 32+ caracteres aleatórios
-5. **Configurar feriados municipais** na régua de cobrança
-6. **Verificar path traversal** no endpoint de fotos do organograma
-7. **Desligar Node.js legado** (:3000) se a migração do Sheets sync estiver estável
+- ✅ Permissões granulares via `require_permission()` em todos os endpoints críticos
+- ✅ Advisory locks corretos nos processos concorrentes (Asaas sync, cobrança, freeze)
+- ✅ Idempotência da régua de cobrança (unique constraint por etapa+boleto+canal)
+- ✅ Disjuntor WhatsApp automático
+- ✅ API docs desabilitados em produção
+- ✅ Upsert no import de boletos Itaú (fix recente)
+- ✅ Sandbox vs produção bem separados no Asaas
+- ✅ Regras de negócio do faturamento implementadas corretamente
+- ✅ Soft delete com `is_active` em usuários
+- ✅ Trilha de auditoria em ajustes (created_by, approved_by, created_at)
+- ✅ Reprocessamento de ciclo com parcelas protegido (liberar_ciclo)
+- ✅ Analista não vê comissionamento de outro (validação por role)
+
+---
+
+## Próximos Passos Recomendados (Ordem de Prioridade)
+
+1. **Verificar `SECRET_KEY` em .env de produção** — agir hoje se não estiver configurada
+2. **Inicializar Alembic** — antes do próximo deploy com mudança de schema
+3. **Atualizar CLAUDE.md** — Contestação como ✅ COMPLETO, Comissionamento como ✅ COMPLETO
+4. **Proteger delete_cycle em REVISAO** — adicionar verificação de `can_approve_billing`
+5. **Expirar estado WhatsApp "processando"** — após 48 horas marcar como "desconhecido"
+
+---
+
+*Auditoria realizada em 2026-12-31. Nenhum arquivo do sistema foi modificado.*

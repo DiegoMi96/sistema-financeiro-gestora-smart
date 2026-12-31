@@ -1,88 +1,152 @@
 # Auditoria — Módulo Controladoria
+
 **Data:** 2026-12-31  
-**Escopo:** Dashboard single-file, sincronização com Google Sheets, SSO, configurações  
-**Referências:** `controladoria/index.html`, `backend/app/routers/sheets.py`, `backend/app/routers/apresentacao.py`
+**Escopo:** `controladoria/index.html` (8479 linhas), `routers/sheets.py`, `routers/apresentacao.py`
 
 ---
 
-## Resumo Executivo
+## RESUMO EXECUTIVO
 
-A Controladoria funciona como um dashboard independente: um único arquivo HTML de ~4111 linhas servido estaticamente pelo nginx, com autenticação própria e integração com Google Sheets via FastAPI. A arquitetura é simples e funciona bem para o caso de uso atual (relatório para a gestão).
+| Severidade | Qtd |
+|---|---|
+| Alta | 0 |
+| Média | 2 |
+| Baixa | 1 |
+| Info / Melhoria | 2 |
 
-O maior risco arquitetural é a concentração em um único arquivo HTML massivo — difícil de manter e de auditar. A dependência do Google Sheets como fonte de dados cria fragilidade: se a planilha mudar de formato ou a credencial expirar, o dashboard para de funcionar sem log de erro visível ao usuário.
-
----
-
-## Achados
-
-### [MÉDIO] Token SSO exposto em query string (já registrado em 08_gestao_acesso.md)
-**Arquivo:** `backend/app/routers/auth.py:434`  
-**Severidade:** MÉDIO  
-**Detalhe:** A URL de acesso ao dashboard da Controladoria inclui o token SSO como parâmetro GET (`?key=...`). Isso o expõe em logs de servidor, histórico do navegador e Referer headers.  
-**Solução proposta:** Passar o token via fragmento de URL (`#key=...`) ou cookie HttpOnly com TTL curto.
+**Top 3 mais críticos:**
+1. Proteção anti-brute-force do login da Controladoria está no **frontend** (localStorage) — pode ser bypassada fazendo requests direto ao `/api/auth/verify`
+2. Scripts externos (Chart.js) carregados de CDN sem `integrity` (SRI) — se o CDN for comprometido, scripts maliciosos executam na página
+3. Arquivo HTML monolítico de 8479 linhas — altamente difícil de manter e auditar
 
 ---
 
-### [MÉDIO] Dashboard single-file de 4111 linhas — risco de manutenção
-**Arquivo:** `controladoria/index.html`  
-**Severidade:** MÉDIO (manutenção, não funcional)  
-**Detalhe:** Toda a lógica (autenticação, fetch de dados, renderização, gráficos, KPIs, alertas) está em um único arquivo HTML. Qualquer mudança de layout ou lógica exige edição direta nesse arquivo, sem modularidade.  
-**Solução proposta:** Nenhuma ação imediata. Se a Controladoria for expandida significativamente, considerar migrar para React (como os outros módulos). Por ora, manter e documentar bem.
+## Achados Detalhados
 
 ---
 
-### [BAIXO] Falha da credencial do Google Sheets sem alerta visível
-**Arquivo:** `backend/app/routers/sheets.py`  
-**Severidade:** BAIXO  
-**Detalhe:** A sincronização com o Google Sheets (`POST /sheets/sync`) usa uma credencial de service account armazenada em `system_settings`. Se a credencial expirar ou a planilha mudar de formato, o erro é logado no backend mas o dashboard simplesmente para de atualizar, sem mensagem clara para o usuário.  
-**Solução proposta:** O endpoint de sync deveria retornar o erro para o frontend, que exibiria um banner de "Última sincronização com erro: HH:MM — verifique a credencial".
+### [MÉDIA] 1. Proteção anti-brute-force apenas no frontend
 
----
+**Arquivo:** `controladoria/index.html:2782`
 
-### [BAIXO] Legado Node.js (:3000) ainda no ar como fallback
-**Referência:** memória `controladoria_integracao.md`  
-**Severidade:** BAIXO  
-**Detalhe:** O sync do Google Sheets foi migrado do Node legado (porta 3000) para o FastAPI, mas o serviço Node ainda está rodando como fallback.  
-**Solução proposta:** Desligar o processo Node.js e remover do docker-compose assim que a migração para FastAPI estiver estável (já deveria estar — verificar).
-
----
-
-### [BAIXO] Comparação "Realizado vs Plano" requer dados preenchidos na aba Previsao_2026
-**Arquivo:** `controladoria/index.html`  
-**Severidade:** BAIXO  
-**Detalhe:** Os 6 KPIs do topo que comparam Realizado vs Plano dependem da aba `Previsao_2026` da planilha Google Sheets estar preenchida com o mês. Se o mês não estiver preenchido, os cards aparecem zerados sem mensagem explicativa.  
-**Solução proposta:** Adicionar tooltip ou texto "Plano não preenchido para este mês" quando o valor planejado for zero/nulo.
-
----
-
-## Arquitetura do Módulo
-
-```
-controladoria/index.html    → SPA estático servido pelo nginx
-                              Auth própria com JWT do mesmo sistema
-                              Fetch de dados via FastAPI /sheets/*
-
-backend/app/routers/sheets.py    → sincroniza planilha Google Sheets
-backend/app/routers/apresentacao.py → endpoint público para apresentação SSO
+**O que foi encontrado:**
+```javascript
+// ── Brute-force: verifica bloqueio ─────────────────────────────────────
+const bf = _getBF(email);
+if (bf.u > Date.now()) {
+  // bloqueia no frontend
+  return;
+}
 ```
 
-**Deploy:** git push → nginx serve o arquivo estático. Sem rebuild. Zero downtime.
+O bloqueio de tentativas repetidas usa `localStorage` no browser — qualquer atacante que faça requests diretamente ao endpoint `/api/auth/verify` bypassa completamente essa proteção. O servidor precisa implementar rate limiting independente.
+
+**Risco:** Ataque de força bruta direto ao endpoint de login da Controladoria (sem passar pelo browser) não tem proteção server-side.
+
+**Proposta:** Verificar se `/api/auth/verify` (no backend) tem rate limiting por IP ou por e-mail. Se não tiver, adicionar (mesmo mecanismo sugerido para o login principal — `slowapi`).
+
+**Risco de quebrar:** Nenhum — adiciona camada, não muda lógica existente.
 
 ---
 
-## Pontos Positivos
+### [MÉDIA] 2. Scripts de CDN sem Subresource Integrity (SRI)
 
-- Deploy simples: só nginx, sem rebuild
-- Cache de 5 minutos com thread lock no endpoint de apresentação
-- Security headers configurados na apresentação pública
-- Token SSO usa `secrets.compare_digest` (timing-safe)
-- Sync migrado do Node legado para FastAPI (byte-idêntico)
-- Credencial da planilha em `system_settings` (banco), não em arquivo de configuração
+**Arquivo:** `controladoria/index.html:8-9`
+
+**O que foi encontrado:**
+```html
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+```
+
+Versões fixas (4.4.1, 2.2.0) — bom. Mas sem atributo `integrity` (SRI). Se o jsDelivr for comprometido e a versão 4.4.1 for substituída por script malicioso, o browser aceita sem questionar.
+
+**Risco:** Supply chain attack via CDN comprometido. Baixo na prática (jsDelivr é confiável), mas sem SRI o browser não detecta a adulteração.
+
+**Proposta:** Adicionar hash SRI:
+```html
+<script 
+  src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+  integrity="sha384-..." 
+  crossorigin="anonymous"></script>
+```
+
+Gerar hashes em: `https://www.srihash.org/` ou `openssl dgst -sha384 -binary chart.min.js | openssl base64 -A`
+
+**Risco de quebrar:** Nenhum — apenas adiciona verificação. Se o hash estiver correto, funciona igual.
 
 ---
 
-## Pendências Conhecidas
+### [BAIXA] 3. Arquivo HTML monolítico de 8479 linhas
 
-- Miolo pesado do Redesign do Resumo Executivo (sparklines, waterfall, alertas) — pendente por limite de API em sessão anterior
-- Verificar se o processo Node.js (:3000) ainda está rodando e desligá-lo
-- Confirmar preenchimento da aba `Previsao_2026` para jan/2027
+**Arquivo:** `controladoria/index.html`
+
+**O que foi encontrado:**
+Todo o dashboard da Controladoria é um único arquivo HTML com CSS e JavaScript inline de 8479 linhas.
+
+**Risco técnico:** Sem risco funcional imediato. Mas:
+- Qualquer mudança exige navegar 8479 linhas
+- Merge conflicts em git são devastadores
+- Bugs são difíceis de isolar (tudo no mesmo escopo)
+- Auditoria de segurança é demorada (como esta)
+
+**Proposta (médio/longo prazo):** Migrar para componentes React/Vite alinhado com o resto do sistema. No curto prazo, extrair CSS e JS para arquivos separados (`controladoria.css`, `controladoria.js`). Deploy continua igual (nginx serve estático).
+
+---
+
+### [INFO] 4. Proteção de acesso ao HTML bem implementada
+
+**Arquivo:** `controladoria/index.html:882`
+
+**O que foi encontrado:**
+```javascript
+// Sem token no localStorage, redireciona ANTES de renderizar qualquer conteúdo
+if (!localStorage.getItem('token')) {
+  (window.top || window).location.replace('/');
+  return;
+}
+```
+
+A verificação no `<script>` imediato (antes do body renderizar) impede que conteúdo sensível seja exibido antes da autenticação. Adiciona `.gsm-has-session` ao `<html>` para controlar CSS de visibilidade.
+
+**Avaliação:** Implementação consciente. O token do localStorage é do sistema principal — sem ele não há dados disponíveis (os endpoints de API também requerem auth).
+
+---
+
+### [INFO] 5. Endpoint de apresentação pública bem protegido
+
+**Arquivo:** `backend/app/routers/apresentacao.py`
+
+**O que foi encontrado:**
+- Token com `secrets.compare_digest` (tempo constante, sem timing attack)
+- Whitelist de abas: regex `r"^(?:\d{4}|Saidas_\d{4}|Operadoras_\d{4}|Previsao_\d{4})$"`
+- Cache de 5 min por aba
+- Headers de segurança: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Robots-Tag`
+- Sem token = 404 (não revela que o endpoint existe)
+
+**Avaliação:** Implementação de alta qualidade para um endpoint público. Referência para outros endpoints públicos do sistema.
+
+---
+
+## O que foi verificado e está OK
+
+| Ponto | Status |
+|---|---|
+| Verificação de token antes de renderizar qualquer conteúdo | ✅ |
+| Scripts CDN com versões fixas (não @latest) | ✅ |
+| Endpoint de apresentação pública com token de tempo constante | ✅ |
+| Whitelist de abas no endpoint de apresentação | ✅ |
+| Cache de dados do Google Sheets (evita rate limit) | ✅ |
+| Dados do Google Sheets só em rotas autenticadas | ✅ |
+| Credenciais do Google Sheets em `system_settings` (não hardcoded) | ✅ |
+
+---
+
+## Resumo de ações sugeridas
+
+| Prioridade | Ação | Arquivo | Risco de quebrar |
+|---|---|---|---|
+| Média | Verificar rate limiting server-side no `/api/auth/verify` | sheets.py ou auth.py | Nenhum |
+| Média | Adicionar SRI nos scripts do CDN | controladoria/index.html | Nenhum |
+| Baixa | Extrair CSS e JS para arquivos separados | controladoria/ | Baixo — testar após split |
+| Info | Planejar migração para React (médio/longo prazo) | — | Feature |
