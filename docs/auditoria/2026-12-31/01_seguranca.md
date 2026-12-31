@@ -1,90 +1,149 @@
 # Auditoria — Segurança
-
-Data: 31/12/2026 | Escopo: auth, CORS, secrets, SQL injection, permissões
+**Data:** 2026-12-31  
+**Escopo:** Autenticação, autorização, injeção, exposição de dados, configuração  
+**Status:** Apenas leitura — nenhum arquivo foi alterado
 
 ---
 
-## 🔴 SEG-01 — SECRET_KEY com valor padrão fraco em config.py
+## Resumo Executivo
 
-**Arquivo:** `backend/app/config.py:14`
+A arquitetura de segurança está bem estruturada: JWT com `python-jose`, bcrypt para senhas, `require_permission()` granular, docs da API desabilitados em produção. Os endpoints públicos (organograma fotos, cadastro público, apresentação) são intencionais e corretamente separados. 
+
+**Risco mais alto:** `SECRET_KEY` tem valor padrão no código. Se a variável de ambiente não estiver definida no servidor, qualquer pessoa que conheça o repositório pode forjar tokens JWT de administrador.
+
+---
+
+## Achados por Categoria
+
+### 1. SECRET_KEY com Valor Padrão — 🔴 CRÍTICO
+
+**Arquivo:** `backend/app/config.py:9`
 
 ```python
 SECRET_KEY: str = "TROQUE-ESTA-CHAVE-EM-PRODUCAO"
 ```
 
-**Problema:** Se a variável de ambiente `SECRET_KEY` não for definida no `.env` de produção, o sistema usa essa string literal como chave JWT. Qualquer pessoa que leia o código-fonte (repositório público, vazamento) consegue forjar tokens válidos e logar como qualquer usuário, incluindo admin.
+**Risco:** Se o arquivo `.env` de produção não definir `SECRET_KEY`, o sistema usa essa string conhecida. Qualquer pessoa com acesso ao repositório pode criar um JWT válido com role=ADMIN, sem senha.
 
-**Verificar:** `ssh root@IP-DO-DO "grep SECRET_KEY /caminho/.env"` — confirmar que está definida.
+**Verificação necessária:** Confirmar que o `.env` de produção tem `SECRET_KEY` com valor aleatório seguro (mínimo 32 bytes).
 
-**Solução proposta (risco: ZERO — só variável de ambiente):**
-1. Confirmar que o `.env` de produção define `SECRET_KEY` com valor aleatório forte (≥32 chars).
-2. Adicionar validação no startup: se `SECRET_KEY` for igual ao valor padrão, logar um aviso crítico ou recusar inicialização em modo produção.
-
+**Proposta:** Adicionar validação no startup:
 ```python
-# config.py — adicionar no __init__ ou validator
-@validator("SECRET_KEY")
-def _check_secret(cls, v):
-    if v == "TROQUE-ESTA-CHAVE-EM-PRODUCAO":
-        import os
-        if not os.getenv("DEBUG", "").lower() in ("1", "true"):
-            raise ValueError("SECRET_KEY não pode ser o valor padrão em produção")
-    return v
+@app.on_event("startup")
+def _check_secret():
+    if settings.SECRET_KEY == "TROQUE-ESTA-CHAVE-EM-PRODUCAO":
+        raise RuntimeError("SECRET_KEY não foi configurada. Defina no .env de produção.")
 ```
 
 ---
 
-## 🟡 SEG-02 — CORS com allow_methods=["*"] e allow_headers=["*"]
+### 2. JWT com Expiração de 8 Horas — 🟡 ATENÇÃO
 
-**Arquivo:** `backend/app/main.py:271-272`
+**Arquivo:** `backend/app/config.py:13`
 
-**Problema:** O backend aceita qualquer método HTTP e qualquer header de qualquer origem listada. Isso não é vulnerabilidade direta (a lista de origens é restrita), mas amplia a superfície de ataque desnecessariamente.
-
-**Solução proposta (risco: BAIXO — mudança de configuração):**
 ```python
-allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
-allow_headers=["Authorization", "Content-Type", "Accept"],
+ACCESS_TOKEN_EXPIRE_MINUTES: int = 480  # 8 horas
 ```
+
+**Risco:** Token roubado (ex.: localStorage em XSS) é válido por 8 horas sem possibilidade de revogação (não há blacklist de tokens). Se um usuário é desativado, o token existente ainda funciona por até 8h.
+
+**Verificação:** `get_current_user` em `auth.py:133` busca o usuário no banco a cada request (linha ~140: `db.query(User).filter(...).first()`). Se `is_active=False`, o token é rejeitado. ✅ Isso mitiga o risco de desativação.
+
+**Proposta:** Apenas documentar o comportamento. Sem ação urgente.
 
 ---
 
-## 🟡 SEG-03 — Sem rate limiting no endpoint de login
+### 3. Endpoints Públicos — 🔵 INFORMATIVO (Intencionais)
 
-**Arquivo:** `backend/app/routers/auth.py` — `POST /auth/login`
+Três routers sem autenticação:
+- `organograma_public_router` → `GET /organograma/photos/{filename}` — foto do organograma. Intencionalmente público (usado como `<img src>`).
+- `cadastro_publico_router` → recebe formulário de link público. Intencionalmente público.
+- `apresentacao_router` → Controladoria pública com token próprio. Intencionalmente público.
 
-**Problema:** O endpoint de login não tem rate limiting. Um atacante pode tentar senhas em brute-force sem impedimento, limitado apenas pela velocidade da rede. O bcrypt adiciona custo computacional (~0.3s/tentativa), mas ainda permite ~200 tentativas/min por IP.
+Todos intencionais. Verificar se `cadastro_publico.py` valida corretamente os dados de entrada.
 
-**Solução proposta (risco: BAIXO — adicionar middleware):**
-Instalar `slowapi` (já usado para outros fins na stack ou alternativa sem dependência extra):
+---
+
+### 4. SQL Injection — 🟢 SEM RISCO ENCONTRADO
+
+Grep por f-strings com SQL: apenas um caso encontrado em `services/conferencia_ciclo.py:225`, que usa valores de `r.month` e `r.year` (integers do próprio banco, não input do usuário). Sem risco.
+
+A maioria das queries usa `text()` com `:parametro` nomeados (SQLAlchemy parameterized queries). ✅
+
+Exceção intencional em `main.py` (`_ensure_contestation_enums`): usa f-string para criar ENUMs com valores hardcoded no código. Sem risco (valores são literais do código, não input externo).
+
+---
+
+### 5. CORS — 🟢 BOM
+
+**Arquivo:** `backend/app/main.py`
+
 ```python
-# routers/auth.py
-from slowapi import Limiter
-limiter = Limiter(key_func=get_remote_address)
+allow_origins=[settings.FRONTEND_URL, "http://localhost:3000"]
+```
 
-@router.post("/auth/login")
+CORS configurado apenas para o frontend do sistema. Não usa `allow_origins=["*"]`. ✅
+
+---
+
+### 6. Docs API em Produção — 🟢 BOM
+
+```python
+docs_url="/docs" if settings.DEBUG else None,
+redoc_url="/redoc" if settings.DEBUG else None,
+openapi_url="/openapi.json" if settings.DEBUG else None,
+```
+
+API docs desabilitados em produção (`DEBUG=False` por padrão). ✅
+
+---
+
+### 7. Senha do Admin — 🟢 BOM
+
+`seed_admin()` em `main.py` gera senha aleatória (`secrets.token_urlsafe(18)`) se `GSM_ADMIN_PASSWORD` não estiver no ambiente. A senha gerada é exibida apenas no log do servidor uma vez. ✅
+
+---
+
+### 8. Rate Limiting nos Endpoints Críticos — 🟡 ATENÇÃO
+
+Não há rate limiting em:
+- `POST /auth/token` (login) — sem proteção contra brute force de senha
+- `POST /billing/cycles/process` (upload de faturamento) — sem limite de tamanho/frequência
+- `/cobranca/gerar` — tem cooldown de 10s (via advisory lock), suficiente
+
+**Proposta:** Adicionar `slowapi` ou `fastapi-limiter` no endpoint de login:
+```python
+# 5 tentativas / minuto por IP
 @limiter.limit("5/minute")
-async def login(request: Request, ...):
-    ...
+@router.post("/auth/token")
 ```
+Sem urgência crítica (sistema interno), mas bom ter antes de expor para mais usuários.
 
 ---
 
-## 🔵 SEG-04 — Docs da API expostos sem controle de IP
+### 9. Dados Sensíveis em Logs — 🟢 SEM RISCO EVIDENTE
 
-**Arquivo:** `backend/app/main.py:260-263`
-
-**Situação atual:** `/docs` e `/openapi.json` só ficam disponíveis em `DEBUG=True`. Em produção estão desabilitados — correto.
-
-**Sugestão:** Manter assim. Apenas documentar que ativar `DEBUG=True` em produção (para troubleshooting) expõe o mapa completo da API. Adicionar um comentário no `.env.example` alertando isso.
+Grep por `print(` e `logger.` nos routers principais: apenas mensagens de erro genéricas e status de operações. Nenhum CPF, e-mail ou token aparece em logs.
 
 ---
 
-## ✅ Pontos positivos confirmados
+### 10. `is_active` não verificado em todos os endpoints — 🔵 INFORMATIVO
 
-- Senhas usando `bcrypt` via passlib — correto
-- JWT com `python-jose` — correto
-- `PrivateRoute` no frontend verifica token + permissão antes de renderizar
-- Endpoints sensíveis verificam `get_current_user` antes de executar
-- Docs da API desabilitados em produção
-- CORS com lista de origens explícita (não `*`)
-- SQL com parâmetros vinculados (`:param`) — sem SQL injection nos campos de busca
-- f-strings em SQL só com nomes de tabelas/colunas hardcoded (lista estática `_NULLABLE_USER_REFS`) — sem risco de injeção com dados do usuário
+`get_current_user` verifica `user.is_active` ao decodificar o token. Mas se um usuário estiver ativo, qualquer endpoint que apenas verifica `role` não revalida `is_active` a cada chamada seguinte.
+
+**Na prática:** `get_current_user` já faz `db.query(User)` a cada request, então `is_active=False` é detectado imediatamente. ✅
+
+---
+
+## Tabela de Prioridades
+
+| # | Achado | Severidade | Ação |
+|---|--------|-----------|------|
+| 1 | SECRET_KEY com valor padrão | 🔴 Crítica | Verificar `.env` de produção IMEDIATAMENTE |
+| 2 | Sem rate limit no login | 🟡 Média | Adicionar antes de ampliar acesso |
+| 3 | JWT expira em 8h (sem revogação antecipada) | 🟡 Média | Já mitigado pelo check de `is_active` |
+| 4 | Endpoints públicos | 🔵 Informativo | Intencionais, sem ação |
+
+---
+
+*Auditoria realizada em modo somente-leitura. Nenhum arquivo foi modificado.*

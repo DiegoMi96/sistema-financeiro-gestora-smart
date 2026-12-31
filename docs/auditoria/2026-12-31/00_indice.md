@@ -1,109 +1,117 @@
-# Auditoria do Sistema Gestora Smart — 31/12/2026
-
-**Data:** 31/12/2026  
-**Executado por:** Claude Sonnet 4.6 (múltiplos agentes em paralelo)  
-**Regra principal:** Apenas leitura — nenhum arquivo do sistema foi modificado  
-**Objetivo:** Identificar bugs, riscos de segurança, falhas de design e oportunidades de melhoria
+# Auditoria Completa do Sistema — 31/12/2026
+**Executada por:** Claude Sonnet 4.6  
+**Regra:** APENAS LEITURA — nenhum arquivo de código foi modificado.  
+**Escopo:** Todos os 8 módulos + aspectos transversais
 
 ---
 
-## Arquivos desta auditoria
+## Índice dos Relatórios
 
-### Segurança e Acesso
-
-| Arquivo | Conteúdo |
-|---|---|
-| [01_seguranca.md](01_seguranca.md) | Auth JWT, CORS, secrets, SQL injection, rate limiting |
-| [06_organograma_acessos.md](06_organograma_acessos.md) | Organograma RH, Gestão de Acessos, permissões granulares |
-| [06_acessos.md](06_acessos.md) | Resumo de acessos e permissões por módulo |
-
-### Módulos de Negócio
-
-| Arquivo | Conteúdo |
-|---|---|
-| [01_faturamento.md](01_faturamento.md) | Motor de faturamento, ciclos, ajustes, Excel, PDF |
-| [02_faturamento.md](02_faturamento.md) | Faturamento — análise complementar de endpoints |
-| [02_comissionamento.md](02_comissionamento.md) | Comissionamento de analistas (adimplência, janelas) |
-| [04_comissionamento.md](04_comissionamento.md) | Comissionamento — análise complementar |
-| [03_logistica.md](03_logistica.md) | Boletos Itaú, régua de cobrança, painel analista |
-| [03_logistica_cobranca.md](03_logistica_cobranca.md) | Cobrança — análise profunda de segurança e fluxo |
-| [03_cobranca_logistica.md](03_cobranca_logistica.md) | Cobrança — e-mail, WhatsApp, devoluções |
-| [03_cobranca.md](03_cobranca.md) | Cobrança — resumo |
-
-### Sistemas Integrados
-
-| Arquivo | Conteúdo |
-|---|---|
-| [04_controladoria.md](04_controladoria.md) | Dashboard Controladoria, Google Sheets, SheetIndicator |
-| [05_controladoria.md](05_controladoria.md) | Controladoria — análise complementar |
-| [05_guardiao.md](05_guardiao.md) | Sistema Guardião (Next.js + Neon), login unificado |
-| [06_estoque.md](06_estoque.md) | Controle de Estoque (Next.js, Google Sheets) |
-| [04_integracoes_infra.md](04_integracoes_infra.md) | Integrações externas (Asaas, Umbler, Google) |
-
-### Design, Performance e Infraestrutura
-
-| Arquivo | Conteúdo |
-|---|---|
-| [07_design_ux.md](07_design_ux.md) | Design, UX, acessibilidade, responsividade |
-| [08_banco_dados.md](08_banco_dados.md) | Modelo de dados, índices, constraints |
-| [08_banco_performance.md](08_banco_performance.md) | Performance de banco, queries lentas, otimizações |
-| [09_infraestrutura.md](09_infraestrutura.md) | Docker, DigitalOcean, SSL, backup, monitoramento |
+| # | Módulo | Arquivo | Achados |
+|---|--------|---------|---------|
+| 01 | [Faturamento](01_faturamento.md) | billing.py | 19 (2🔴 5🟡 10🟢 2✅) |
+| 02 | [Comissionamento](02_comissionamento.md) | analyst_commission.py | 8 (0🔴 3🟡 5🟢) |
+| 03 | [Logística / Cobrança / Itaú](03_logistica_cobranca.md) | cobranca.py | 12 (2🔴 4🟡 4🟢 2✅) |
+| 04 | [Controladoria](04_controladoria.md) | controladoria/index.html | 9 (2🔴 3🟡 4🟢) |
+| 05 | [Guardião](05_guardiao.md) | Integração Next.js/Neon | 7 (2🔴 2🟡 3🟢) |
+| 06 | [Estoque](06_estoque.md) | Integração Google Sheets | 8 (2🔴 2🟡 4🟢) |
+| 07 | [Organograma](07_organograma.md) | routers/organograma.py | 5 (0🔴 2🟡 3🟢) |
+| 08 | [Gestão de Acessos](08_gestao_acessos.md) | auth.py, permissions.py | 10 (2🔴 3🟡 5🟢) |
+| 09 | [Transversal (Infra/Segurança)](09_cross_cutting.md) | docker, nginx, SSL, deploy | 13 (2🔴 6🟡 5🟢) |
 
 ---
 
-## Resumo executivo de achados
+## Top 10 — Achados Mais Críticos (Ação Prioritária)
 
-### 🔴 Críticos — Endereçar antes do próximo ciclo
-
-1. **Bug `client_id` NOT NULL em `billing_adjustments`** — impede criação de ajustes manuais (`01_faturamento.md`)
-2. **PDF por cliente não implementado** — layout aprovado pelo board, endpoint ausente (`01_faturamento.md`)
-3. **`DATABASE_URL` real do Guardião não configurada** — risco de dados em banco errado (`05_guardiao.md`)
-4. **`SECRET_KEY` com valor padrão se `.env` não estiver configurado** — risco de forjamento de token JWT (`01_seguranca.md`)
-5. **Sem backup automático do PostgreSQL** — todos os dados financeiros sem redundância (`09_infraestrutura.md`)
-6. **`SHEET_IDs` de Saída/Cancelamento do Estoque não configurados** (`06_estoque.md`)
-
-### 🟠 Altos — Planejar para próximas semanas
-
-- Certificado SSL vence 05/03/2027 — verificar renovação automática
-- Credenciais sensíveis (service account Google, token Umbler, senha IMAP) em `system_settings` como texto puro
-- Número oficial do WhatsApp: procedimento de recuperação não documentado
-- Server.js legado (porta 3000) ainda no ar com autenticação fraca
-- Sem monitoramento de uptime (ninguém é notificado quando o sistema cai)
-- 26 rotas do Guardião protegidas — verificar se todas têm o middleware aplicado
-
-### 🟡 Médios — Backlog de qualidade
-
-- Discrepância residual ~R$27k no Ciclo 11 não totalmente investigada
-- `asaas_payments_sync` sem índice adequado para buscas de comissionamento
-- Comissionamento de analistas sem extrato gravado por mês (cálculo retroativo mudaria com dados novos)
-- `MONTHS_BACK=2` no sync do Asaas (boletos antigos sem `original_due_date`)
-- Sem rate limiting no endpoint de login (força bruta desprotegida)
-- `CNPJ_EXCLUIDOS` hardcoded no motor de faturamento
-
-### 🟢 Baixos / Melhorias
-
-- Tabelas dormentes `ai_analyses` / `operational_diagnoses` — dropar
-- Logs do Docker sem rotação (`max-size`)
-- Sem `.env.example` versionado no repositório
-- Dashboard Controladoria em single-file HTML (4111 linhas) — difícil de manter
-- `SheetIndicator` sem constraint UNIQUE `(year, month, chave)`
+| Prio | Módulo | Achado | Risco |
+|------|--------|--------|-------|
+| 1 | Transversal | **SSL expira 05/03/2027** — testar renovação AGORA | 🔴 |
+| 2 | Faturamento | **Excel/task state em `/tmp` worker-local** — 50% das downloads falham | 🔴 |
+| 3 | Faturamento | **Race condition na criação de ciclo** (TOCTOU) | 🔴 |
+| 4 | Cobrança | **Advisory lock WhatsApp pode ficar órfão** (bloqueia canal por horas) | 🔴 |
+| 5 | Cobrança | **Disjuntor pode pausar número oficial** por erro temporário da Umbler | 🔴 |
+| 6 | Controladoria | **Login próprio não integrado** — ex-funcionários retêm acesso | 🔴 |
+| 7 | Controladoria | **Credencial Google Sheets no banco** (risco de exposição) | 🔴 |
+| 8 | Guardião | **`DATABASE_URL` real pendente** — verificar se produção usa banco correto | 🔴 |
+| 9 | Estoque | **Google Sheets sem controle de concorrência** (race condition de estoque) | 🔴 |
+| 10 | Transversal | **Backup do banco não documentado** — risco de perda de dados | 🟡 |
 
 ---
 
-## O que está muito bem
+## Achados por Módulo (Resumo)
 
-- Autenticação JWT com permissões granulares por módulo em toda a API
-- Upsert correto no import de boletos Itaú (ON CONFLICT DO UPDATE)
-- Separação rigorosa entre modo sandbox e produção no Asaas
-- Fórmula CICLO_SQL correta para ciclo rolante (`vencimento − 1 mês`)
-- Régua de cobrança com modo teste isolado e disjuntor automático no WhatsApp
-- Advisory locks para operações críticas (WhatsApp: 7731001, e-mail: 7731002)
-- Histórico de auditoria completo em `cobranca_envios`
-- IMAP somente leitura (`BODY.PEEK`) — não altera estado dos e-mails
-- Motor de faturamento com janela real (correção 18/11/2026) aplicada corretamente
-- Paginação obrigatória de 200/página em todos os endpoints de linhas
-- Login unificado entre sistema principal, Guardião e Estoque
+### Faturamento (19 achados)
+- 🔴 Worker-local `/tmp` para Excel (solução: volume compartilhado ou banco)
+- 🔴 Race condition na criação de ciclo (solução: advisory lock)
+- 🟡 Background task sem watchdog, delete de ajuste aprovado sem verificação, AuditLog ausente em aprovações, float acumulado em 692k linhas, janela de 45 dias hardcoded
+
+### Comissionamento (8 achados)
+- 🟡 `original_due_date` só cobre 2 meses, sem extrato histórico gravado, feriados não considerados na janela
+
+### Cobrança/Logística (12 achados)
+- 🔴 Advisory lock órfão do WhatsApp, disjuntor pode pausar número oficial
+- 🟡 Rotina sem alerta de falha, IMAP com credenciais SMTP, cooldown 429 sem retry no frontend
+
+### Controladoria (9 achados)
+- 🔴 Login próprio não integrado com sistema principal, credencial Google Sheets no banco
+- 🟡 Node.js legado ainda no ar, dashboard sem testes
+
+### Guardião (7 achados)
+- 🔴 `DATABASE_URL` real pendente, auth `mainAuth.ts` a verificar
+- 🟡 26 rotas — confirmar cobertura completa, sem sync de permissões granulares
+
+### Estoque (8 achados)
+- 🔴 Google Sheets sem controle de concorrência, `SHEET_IDs` pendentes
+- 🟡 Server→Client Components: verificar auth real, volume Docker sem backup documentado
+
+### Organograma (5 achados)
+- 🟡 Verificar endpoint sem auth, sem histórico de versões
+
+### Gestão de Acessos (10 achados)
+- 🔴 `permission:null` — verificar módulos novos, bcrypt rounds a verificar
+- 🟡 Mapa de áreas hardcoded, advisory lock Asaas, `/clientes` sem auth (verificar)
+
+### Transversal (13 achados)
+- 🔴 SSL expira 05/03/2027 (ação imediata), workers `/tmp` worker-local
+- 🟡 Deploy sem CI, sem monitoramento de saúde, `.env` no git?, auditoria billing_engine pendente
 
 ---
 
-*Auditoria executada por Claude Sonnet 4.6 em 31/12/2026. Nenhum arquivo do sistema foi modificado.*
+## O Que Está Funcionando Bem (Pontos Fortes do Sistema)
+
+1. **Processamento de 692k linhas em chunks** — solução correta para RAM limitada
+2. **Upsert (ON CONFLICT DO UPDATE)** no Itaú — sem UniqueViolation no reimport
+3. **Pré-geração de Excel na aprovação** — download instantâneo
+4. **Idempotência da régua de cobrança** — sem e-mails duplicados
+5. **Permissões granulares por módulo** — controle fino de acesso
+6. **Clube Smart integrado ao motor** — desconto, parcelamento, linha de mensalidade
+7. **Vencimento original do Asaas** para comissionamento — sem distorção por prorrogação
+8. **Status ERRO com mensagem** — ciclo não fica preso em RASCUNHO mudo
+9. **Layout de e-mail com CID** — sem dependência de hospedagem de imagens
+10. **AuditLog na criação de ajuste e aprovação de ciclo** — boa rastreabilidade parcial
+
+---
+
+## Próximos Passos Recomendados
+
+### Imediato (esta semana)
+1. Testar `certbot renew --dry-run` e confirmar renovação automática do SSL
+2. Verificar `DATABASE_URL` do Guardião em produção
+3. Verificar se `.env` está no `.gitignore` e nunca foi commitado
+4. Confirmar estratégia de backup do banco PostgreSQL
+
+### Curto Prazo (janeiro/2027)
+5. Resolver o worker-local `/tmp` para Excel (volume Docker compartilhado)
+6. Adicionar verificação de ajuste aprovado no `delete_adjustment`
+7. Desligar Node.js legado da Controladoria
+8. Adicionar AuditLog na aprovação/rejeição de ajustes
+
+### Médio Prazo (fevereiro/2027)
+9. Integrar login da Controladoria com sistema principal
+10. Mover credencial Google Sheets para variáveis de ambiente
+11. Adicionar CI básico no pipeline de deploy
+12. Auditoria dedicada do `billing_engine.py` (pendente desde agosto)
+
+---
+
+*Todos os 9 relatórios foram gerados por análise estática de código. Nenhum arquivo foi modificado.*
