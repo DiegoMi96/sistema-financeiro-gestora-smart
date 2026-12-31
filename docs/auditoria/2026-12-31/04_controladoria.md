@@ -1,81 +1,88 @@
 # Auditoria — Módulo Controladoria
-**Data:** 31/12/2026  
-**Escopo:** controladoria/index.html, backend/app/routers/sheets.py, estrutura de integração Google Sheets  
-**Regra:** Apenas leitura. Nenhum arquivo foi modificado.
+**Data:** 2026-12-31  
+**Escopo:** Dashboard single-file, sincronização com Google Sheets, SSO, configurações  
+**Referências:** `controladoria/index.html`, `backend/app/routers/sheets.py`, `backend/app/routers/apresentacao.py`
 
 ---
 
 ## Resumo Executivo
 
-A Controladoria é um dashboard single-file HTML (~4.111 linhas) com login próprio, servido estaticamente pelo nginx. Integra com Google Sheets via FastAPI (`/sheets/sync`). Foram identificados **9 achados**.
+A Controladoria funciona como um dashboard independente: um único arquivo HTML de ~4111 linhas servido estaticamente pelo nginx, com autenticação própria e integração com Google Sheets via FastAPI. A arquitetura é simples e funciona bem para o caso de uso atual (relatório para a gestão).
+
+O maior risco arquitetural é a concentração em um único arquivo HTML massivo — difícil de manter e de auditar. A dependência do Google Sheets como fonte de dados cria fragilidade: se a planilha mudar de formato ou a credencial expirar, o dashboard para de funcionar sem log de erro visível ao usuário.
 
 ---
 
-## Achados por Categoria
+## Achados
 
-### 🔴 Alta — Risco Operacional Real
-
-#### A1 — Login próprio da Controladoria não está integrado com o sistema principal
-**Problema:** A Controladoria tem autenticação independente do sistema principal. Se um usuário é removido do sistema principal (ex.: funcionário demitido), seu acesso à Controladoria **não é automaticamente revogado** — são dois sistemas de auth separados.  
-**Risco:** Ex-funcionários com as credenciais da Controladoria continuam acessando dados financeiros sensíveis.  
-**Documentado em:** CLAUDE.md: "login próprio e iframe ainda não unificados"  
-**Solução proposta:** Redirecionar auth da Controladoria para o endpoint `/auth/token` do sistema principal (JWT compartilhado), ou verificar o token do sistema principal num middleware nginx.
-
-#### A2 — Credencial do Google Sheets armazenada em `system_settings` (banco de dados)
-**Problema:** A credencial do Google Sheets (provavelmente JSON de service account) fica em `system_settings.value` no banco. Se o banco for comprometido, as credenciais do Google Workspace são expostas.  
-**Risco:** Acesso não autorizado a todas as planilhas do Google Drive da organização.  
-**Solução proposta:** Mover credenciais para variáveis de ambiente ou secret manager (AWS Secrets Manager, DigitalOcean Secrets). O banco deve armazenar apenas referências (nome do secret), não os valores.
+### [MÉDIO] Token SSO exposto em query string (já registrado em 08_gestao_acesso.md)
+**Arquivo:** `backend/app/routers/auth.py:434`  
+**Severidade:** MÉDIO  
+**Detalhe:** A URL de acesso ao dashboard da Controladoria inclui o token SSO como parâmetro GET (`?key=...`). Isso o expõe em logs de servidor, histórico do navegador e Referer headers.  
+**Solução proposta:** Passar o token via fragmento de URL (`#key=...`) ou cookie HttpOnly com TTL curto.
 
 ---
 
-### 🟡 Médio — Risco Latente
-
-#### B1 — Servidor Node.js legado (:3000) ainda no ar como fallback
-**Documentado em:** CLAUDE.md: "legado ainda no ar como fallback (matar depois)"  
-**Problema:** Dois sistemas fazendo sync do Google Sheets aumenta o risco de conflito de dados (duas escritas simultâneas), duplicidade de logs e superfície de ataque adicional.  
-**Solução proposta:** Desligar o Node.js após confirmar que o FastAPI `/sheets/sync` está funcionando por pelo menos 1 mês sem incidentes.
-
-#### B2 — Dashboard single-file de 4.111 linhas — sem testes
-**Problema:** Um arquivo HTML/JS de 4k linhas sem cobertura de testes automatizados. Qualquer edição direta pode quebrar funcionalidades sem feedback imediato.  
-**Risco:** Alto acoplamento — um erro de sintaxe JS derruba o dashboard inteiro.  
-**Solução proposta:** Adicionar smoke tests com Playwright ou Cypress para as funcionalidades críticas (login, carregamento dos KPIs, comparativo vs planejado).
-
-#### B3 — 6 KPIs vs Plano dependem da aba `Previsao_2026` estar preenchida
-**Documentado em:** CLAUDE.md: "precisa do plano preenchido no mês pra aparecer"  
-**Problema:** Se a aba não for preenchida a tempo (início do mês), os cards ficam sem dados — o usuário pode interpretar como erro do sistema.  
-**Solução proposta:** Exibir "Plano não preenchido para [mês]" em vez de zero/vazio. Alertar por e-mail quando o mês vira e o plano ainda não foi preenchido.
+### [MÉDIO] Dashboard single-file de 4111 linhas — risco de manutenção
+**Arquivo:** `controladoria/index.html`  
+**Severidade:** MÉDIO (manutenção, não funcional)  
+**Detalhe:** Toda a lógica (autenticação, fetch de dados, renderização, gráficos, KPIs, alertas) está em um único arquivo HTML. Qualquer mudança de layout ou lógica exige edição direta nesse arquivo, sem modularidade.  
+**Solução proposta:** Nenhuma ação imediata. Se a Controladoria for expandida significativamente, considerar migrar para React (como os outros módulos). Por ora, manter e documentar bem.
 
 ---
 
-### 🟢 Baixo — Melhoria / Ajuste de Qualidade
-
-#### C1 — Sync do Google Sheets é manual (botão)
-**Problema:** A tela de Configurações foi reativada para o sync manual. Dados podem ficar desatualizados por horas entre syncs.  
-**Solução proposta:** Agendar sync automático (a cada 30 min ou 1h) como cron job no FastAPI + BackgroundScheduler, com possibilidade de forçar sync manual.
-
-#### C2 — iframe ainda não unificado com o sistema principal
-**Documentado em:** CLAUDE.md: "iframe ainda não unificado"  
-**Problema:** Navegar entre o sistema principal e a Controladoria exige dois logins separados, URL diferente, sem contexto compartilhado.  
-**Solução proposta (fase 2):** Unificar via SSO (token do sistema principal passado como query param na abertura do iframe) ou redirecionar diretamente para `/controladoria/`.
-
-#### C3 — Deploy via git push — sem ambiente de staging
-**Problema:** Alterações no `controladoria/index.html` vão direto para produção via `git push`. Não há como testar uma versão antes de publicar.  
-**Solução proposta:** Manter uma branch `controladoria-staging` que serve em `/controladoria-preview/` para validação visual antes de fazer merge para main.
-
-#### C4 — Sem versionamento do schema da planilha Google Sheets
-**Problema:** Se alguém renomear uma aba ou coluna na planilha do Google Sheets, o sync quebra silenciosamente. Não há validação do schema esperado.  
-**Solução proposta:** No início do sync, verificar que as abas e colunas esperadas existem. Em caso de divergência, retornar erro claro ao invés de dados incorretos.
+### [BAIXO] Falha da credencial do Google Sheets sem alerta visível
+**Arquivo:** `backend/app/routers/sheets.py`  
+**Severidade:** BAIXO  
+**Detalhe:** A sincronização com o Google Sheets (`POST /sheets/sync`) usa uma credencial de service account armazenada em `system_settings`. Se a credencial expirar ou a planilha mudar de formato, o erro é logado no backend mas o dashboard simplesmente para de atualizar, sem mensagem clara para o usuário.  
+**Solução proposta:** O endpoint de sync deveria retornar o erro para o frontend, que exibiria um banner de "Última sincronização com erro: HH:MM — verifique a credencial".
 
 ---
 
-## O Que Está Muito Bem
-
-- **Dashboard single-file**: deploy trivial via git push, sem processo de build
-- **Dados locais no HTML**: funcionamento offline parcial (após primeiro carregamento)
-- **Comparativo vs Planejado**: diferencial competitivo para a diretoria
-- **Migração Node.js → FastAPI**: elimina dependência do servidor Node legado (quando finalizado)
-- **Credencial mascarada na API**: valor não exposto em `/sheets/sync` GET
+### [BAIXO] Legado Node.js (:3000) ainda no ar como fallback
+**Referência:** memória `controladoria_integracao.md`  
+**Severidade:** BAIXO  
+**Detalhe:** O sync do Google Sheets foi migrado do Node legado (porta 3000) para o FastAPI, mas o serviço Node ainda está rodando como fallback.  
+**Solução proposta:** Desligar o processo Node.js e remover do docker-compose assim que a migração para FastAPI estiver estável (já deveria estar — verificar).
 
 ---
 
-*Auditoria executada por Claude Sonnet 4.6 em 31/12/2026. Nenhum arquivo foi modificado.*
+### [BAIXO] Comparação "Realizado vs Plano" requer dados preenchidos na aba Previsao_2026
+**Arquivo:** `controladoria/index.html`  
+**Severidade:** BAIXO  
+**Detalhe:** Os 6 KPIs do topo que comparam Realizado vs Plano dependem da aba `Previsao_2026` da planilha Google Sheets estar preenchida com o mês. Se o mês não estiver preenchido, os cards aparecem zerados sem mensagem explicativa.  
+**Solução proposta:** Adicionar tooltip ou texto "Plano não preenchido para este mês" quando o valor planejado for zero/nulo.
+
+---
+
+## Arquitetura do Módulo
+
+```
+controladoria/index.html    → SPA estático servido pelo nginx
+                              Auth própria com JWT do mesmo sistema
+                              Fetch de dados via FastAPI /sheets/*
+
+backend/app/routers/sheets.py    → sincroniza planilha Google Sheets
+backend/app/routers/apresentacao.py → endpoint público para apresentação SSO
+```
+
+**Deploy:** git push → nginx serve o arquivo estático. Sem rebuild. Zero downtime.
+
+---
+
+## Pontos Positivos
+
+- Deploy simples: só nginx, sem rebuild
+- Cache de 5 minutos com thread lock no endpoint de apresentação
+- Security headers configurados na apresentação pública
+- Token SSO usa `secrets.compare_digest` (timing-safe)
+- Sync migrado do Node legado para FastAPI (byte-idêntico)
+- Credencial da planilha em `system_settings` (banco), não em arquivo de configuração
+
+---
+
+## Pendências Conhecidas
+
+- Miolo pesado do Redesign do Resumo Executivo (sparklines, waterfall, alertas) — pendente por limite de API em sessão anterior
+- Verificar se o processo Node.js (:3000) ainda está rodando e desligá-lo
+- Confirmar preenchimento da aba `Previsao_2026` para jan/2027

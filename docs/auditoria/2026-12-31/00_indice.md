@@ -1,117 +1,84 @@
-# Auditoria Completa do Sistema — 31/12/2026
-**Executada por:** Claude Sonnet 4.6  
-**Regra:** APENAS LEITURA — nenhum arquivo de código foi modificado.  
-**Escopo:** Todos os 8 módulos + aspectos transversais
+# Auditoria Gestora Smart — 2026-12-31
+**Escopo:** varredura completa dos 8 módulos do sistema  
+**Método:** leitura de código-fonte, sem alterações  
 
 ---
 
-## Índice dos Relatórios
+## Índice de Relatórios
 
-| # | Módulo | Arquivo | Achados |
-|---|--------|---------|---------|
-| 01 | [Faturamento](01_faturamento.md) | billing.py | 19 (2🔴 5🟡 10🟢 2✅) |
-| 02 | [Comissionamento](02_comissionamento.md) | analyst_commission.py | 8 (0🔴 3🟡 5🟢) |
-| 03 | [Logística / Cobrança / Itaú](03_logistica_cobranca.md) | cobranca.py | 12 (2🔴 4🟡 4🟢 2✅) |
-| 04 | [Controladoria](04_controladoria.md) | controladoria/index.html | 9 (2🔴 3🟡 4🟢) |
-| 05 | [Guardião](05_guardiao.md) | Integração Next.js/Neon | 7 (2🔴 2🟡 3🟢) |
-| 06 | [Estoque](06_estoque.md) | Integração Google Sheets | 8 (2🔴 2🟡 4🟢) |
-| 07 | [Organograma](07_organograma.md) | routers/organograma.py | 5 (0🔴 2🟡 3🟢) |
-| 08 | [Gestão de Acessos](08_gestao_acessos.md) | auth.py, permissions.py | 10 (2🔴 3🟡 5🟢) |
-| 09 | [Transversal (Infra/Segurança)](09_cross_cutting.md) | docker, nginx, SSL, deploy | 13 (2🔴 6🟡 5🟢) |
-
----
-
-## Top 10 — Achados Mais Críticos (Ação Prioritária)
-
-| Prio | Módulo | Achado | Risco |
-|------|--------|--------|-------|
-| 1 | Transversal | **SSL expira 05/03/2027** — testar renovação AGORA | 🔴 |
-| 2 | Faturamento | **Excel/task state em `/tmp` worker-local** — 50% das downloads falham | 🔴 |
-| 3 | Faturamento | **Race condition na criação de ciclo** (TOCTOU) | 🔴 |
-| 4 | Cobrança | **Advisory lock WhatsApp pode ficar órfão** (bloqueia canal por horas) | 🔴 |
-| 5 | Cobrança | **Disjuntor pode pausar número oficial** por erro temporário da Umbler | 🔴 |
-| 6 | Controladoria | **Login próprio não integrado** — ex-funcionários retêm acesso | 🔴 |
-| 7 | Controladoria | **Credencial Google Sheets no banco** (risco de exposição) | 🔴 |
-| 8 | Guardião | **`DATABASE_URL` real pendente** — verificar se produção usa banco correto | 🔴 |
-| 9 | Estoque | **Google Sheets sem controle de concorrência** (race condition de estoque) | 🔴 |
-| 10 | Transversal | **Backup do banco não documentado** — risco de perda de dados | 🟡 |
+| Arquivo | Módulo | Achados Altos | Achados Médios | Achados Baixos |
+|---------|--------|--------------|----------------|----------------|
+| [01_faturamento.md](01_faturamento.md) | Faturamento | 0 | 1 | 2 |
+| [02_comissionamento.md](02_comissionamento.md) | Comissionamento Parceiros | 0 | 2 | 2 |
+| [03_logistica_cobranca.md](03_logistica_cobranca.md) | Cobrança / Boletos Itaú | 1 | 2 | 2 |
+| [04_controladoria.md](04_controladoria.md) | Controladoria | 0 | 2 | 3 |
+| [05_guardiao.md](05_guardiao.md) | Guardião | 0 | 1 | 2 |
+| [06_estoque.md](06_estoque.md) | Estoque | 1 | 1 | 2 |
+| [07_organograma.md](07_organograma.md) | Organograma | 0 | 0 | 2 |
+| [08_gestao_acesso.md](08_gestao_acesso.md) | Gestão de Acessos / Auth | 0 | 3 | 2 |
+| [09_seguranca_infra.md](09_seguranca_infra.md) | Segurança / Infraestrutura | 2 | 2 | 2 |
 
 ---
 
-## Achados por Módulo (Resumo)
+## Top Achados por Severidade
 
-### Faturamento (19 achados)
-- 🔴 Worker-local `/tmp` para Excel (solução: volume compartilhado ou banco)
-- 🔴 Race condition na criação de ciclo (solução: advisory lock)
-- 🟡 Background task sem watchdog, delete de ajuste aprovado sem verificação, AuditLog ausente em aprovações, float acumulado em 692k linhas, janela de 45 dias hardcoded
+### ALTO — Ação prioritária
 
-### Comissionamento (8 achados)
-- 🟡 `original_due_date` só cobre 2 meses, sem extrato histórico gravado, feriados não considerados na janela
+| # | Módulo | Achado |
+|---|--------|--------|
+| 1 | Segurança/Infra | `SECRET_KEY` com fallback fraco no código-fonte — se `.env` faltar, JWT forjável |
+| 2 | Segurança/Infra | Sem rate limiting no login — força bruta possível |
+| 3 | Cobrança | Número oficial de WhatsApp — sem redundância, perda = régua para |
+| 4 | Estoque | `CANCELAMENTO_SHEET_ID` e `SAIDA_SHEET_ID` não configurados — funcionalidades inoperantes |
 
-### Cobrança/Logística (12 achados)
-- 🔴 Advisory lock órfão do WhatsApp, disjuntor pode pausar número oficial
-- 🟡 Rotina sem alerta de falha, IMAP com credenciais SMTP, cooldown 429 sem retry no frontend
+### MÉDIO — Planejar correção
 
-### Controladoria (9 achados)
-- 🔴 Login próprio não integrado com sistema principal, credencial Google Sheets no banco
-- 🟡 Node.js legado ainda no ar, dashboard sem testes
+| # | Módulo | Achado |
+|---|--------|--------|
+| 1 | Auth | Logout apenas no cliente — token JWT válido por 8h mesmo após logout |
+| 2 | Auth | Token SSO da Controladoria exposto em query string (logs de servidor) |
+| 3 | Auth | CORS com `allow_methods=["*"]` e `allow_headers=["*"]` — desnecessariamente amplo |
+| 4 | Faturamento | `billing.py` com 2803 linhas — risco de manutenção crescente |
+| 5 | Comissionamento | Motor de cálculo sem testes automatizados |
+| 6 | Cobrança | Fila sem monitoramento de saúde em produção |
+| 7 | Controladoria | Dashboard single-file de 4111 linhas |
+| 8 | Estoque | Dados 100% em Google Sheets — risco de perda sem backup |
+| 9 | Guardião | `GUARDIAO_DATABASE_URL` sem fail-fast (falha silenciosa) |
 
-### Guardião (7 achados)
-- 🔴 `DATABASE_URL` real pendente, auth `mainAuth.ts` a verificar
-- 🟡 26 rotas — confirmar cobertura completa, sem sync de permissões granulares
+### BAIXO — Melhoria incremental
 
-### Estoque (8 achados)
-- 🔴 Google Sheets sem controle de concorrência, `SHEET_IDs` pendentes
-- 🟡 Server→Client Components: verificar auth real, volume Docker sem backup documentado
-
-### Organograma (5 achados)
-- 🟡 Verificar endpoint sem auth, sem histórico de versões
-
-### Gestão de Acessos (10 achados)
-- 🔴 `permission:null` — verificar módulos novos, bcrypt rounds a verificar
-- 🟡 Mapa de áreas hardcoded, advisory lock Asaas, `/clientes` sem auth (verificar)
-
-### Transversal (13 achados)
-- 🔴 SSL expira 05/03/2027 (ação imediata), workers `/tmp` worker-local
-- 🟡 Deploy sem CI, sem monitoramento de saúde, `.env` no git?, auditoria billing_engine pendente
+Ver relatórios individuais para lista completa.
 
 ---
 
-## O Que Está Funcionando Bem (Pontos Fortes do Sistema)
+## Regra #1 do Sistema
 
-1. **Processamento de 692k linhas em chunks** — solução correta para RAM limitada
-2. **Upsert (ON CONFLICT DO UPDATE)** no Itaú — sem UniqueViolation no reimport
-3. **Pré-geração de Excel na aprovação** — download instantâneo
-4. **Idempotência da régua de cobrança** — sem e-mails duplicados
-5. **Permissões granulares por módulo** — controle fino de acesso
-6. **Clube Smart integrado ao motor** — desconto, parcelamento, linha de mensalidade
-7. **Vencimento original do Asaas** para comissionamento — sem distorção por prorrogação
-8. **Status ERRO com mensagem** — ciclo não fica preso em RASCUNHO mudo
-9. **Layout de e-mail com CID** — sem dependência de hospedagem de imagens
-10. **AuditLog na criação de ajuste e aprovação de ciclo** — boa rastreabilidade parcial
+> **Nada que fazemos pode quebrar o código.** Mudanças pequenas, isoladas e reversíveis. Verificar/testar antes de dar como pronto.
+
+Todos os achados foram avaliados com essa regra em mente. Nenhuma solução proposta aqui quebra funcionalidade existente — são adições e validações, não refatorações.
 
 ---
 
-## Próximos Passos Recomendados
+## Pontos Fortes do Sistema
 
-### Imediato (esta semana)
-1. Testar `certbot renew --dry-run` e confirmar renovação automática do SSL
-2. Verificar `DATABASE_URL` do Guardião em produção
-3. Verificar se `.env` está no `.gitignore` e nunca foi commitado
-4. Confirmar estratégia de backup do banco PostgreSQL
-
-### Curto Prazo (janeiro/2027)
-5. Resolver o worker-local `/tmp` para Excel (volume Docker compartilhado)
-6. Adicionar verificação de ajuste aprovado no `delete_adjustment`
-7. Desligar Node.js legado da Controladoria
-8. Adicionar AuditLog na aprovação/rejeição de ajustes
-
-### Médio Prazo (fevereiro/2027)
-9. Integrar login da Controladoria com sistema principal
-10. Mover credencial Google Sheets para variáveis de ambiente
-11. Adicionar CI básico no pipeline de deploy
-12. Auditoria dedicada do `billing_engine.py` (pendente desde agosto)
+- Arquitetura bem separada (backend FastAPI + frontend React + sistemas integrados isolados)
+- Permissões granulares implementadas no backend (não só no frontend)
+- Escopo de gestor de área validado no servidor
+- Audit log em operações sensíveis
+- Portas Docker vinculadas a 127.0.0.1 (correção de 24/10/2026)
+- Régua de cobrança publicada com tudo desligado por padrão
+- Advisory locks para concorrência no envio de e-mail e WhatsApp
+- Sanitização e rate limit no cadastro público de parceiros
+- Motor de faturamento testado em produção com ~692k linhas
 
 ---
 
-*Todos os 9 relatórios foram gerados por análise estática de código. Nenhum arquivo foi modificado.*
+## Próximos Passos Recomendados (ordem de prioridade)
+
+1. **Configurar SHEET_IDs do Estoque** (Saída e Cancelamento) — sem mudança de código
+2. **Rate limiting no login** — adicionar `slowapi` em `auth.py:138`
+3. **Fail-fast para SECRET_KEY** — validação no startup do FastAPI
+4. **Verificar GUARDIAO_CRON_SECRET** — garantir 32+ caracteres aleatórios
+5. **Configurar feriados municipais** na régua de cobrança
+6. **Verificar path traversal** no endpoint de fotos do organograma
+7. **Desligar Node.js legado** (:3000) se a migração do Sheets sync estiver estável
