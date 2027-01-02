@@ -230,6 +230,9 @@ def _run_migrations():
                 END $$;
             """))
         db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"[migrations] add columns skipped: {e}")
 
     # C1 (auditoria 02/01/2027): client_id de billing_adjustments era NOT NULL
     # no banco mas o modelo Python já declara nullable=True. Ajuste nunca foi
