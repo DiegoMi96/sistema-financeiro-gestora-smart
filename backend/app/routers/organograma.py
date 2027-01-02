@@ -180,7 +180,8 @@ def remove_photo(member_id: int, db: Session = Depends(get_db)):
 
 @public_router.get("/photos/{filename}")
 def get_photo(filename: str):
-    path = os.path.join(PHOTOS_DIR, filename)
-    if not os.path.exists(path):
+    safe = os.path.basename(filename)
+    path = os.path.join(PHOTOS_DIR, safe)
+    if not safe or not os.path.exists(path):
         raise HTTPException(404, "Foto não encontrada")
     return FileResponse(path)

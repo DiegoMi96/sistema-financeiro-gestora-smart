@@ -1408,6 +1408,7 @@ def _liberar_lock(conn, chave: int) -> None:
     try:
         conn.execute(_t("SELECT pg_advisory_unlock(:k)"), {"k": chave})
     finally:
+        conn.detach()  # garante fechamento real, não devolução ao pool
         conn.close()
 
 

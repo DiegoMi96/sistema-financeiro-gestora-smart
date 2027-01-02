@@ -365,6 +365,9 @@ async def process_billing(
     if _ini and _fim and _fim < _ini:
         raise HTTPException(status_code=422, detail="A data de término não pode ser anterior à data de início.")
 
+    # Previne criação simultânea do mesmo ciclo (race condition em uploads duplos)
+    db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": year * 100 + month})
+
     # Verifica se já existe ciclo para este mês
     existing = db.query(BillingCycle).filter(
         BillingCycle.year == year, BillingCycle.month == month

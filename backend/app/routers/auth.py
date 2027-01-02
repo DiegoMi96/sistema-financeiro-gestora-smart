@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -6,6 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel, EmailStr, create_model
 from typing import Optional, List
 from datetime import datetime
+import time
+from collections import defaultdict
 
 from app.database import get_db
 from app.models import User, UserRole, AuditLog
@@ -17,6 +19,20 @@ from app.core.permissions import (
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+_LOGIN_ATTEMPTS: dict[str, list[float]] = defaultdict(list)
+_LOGIN_MAX = 5
+_LOGIN_WINDOW = 15 * 60  # 15 minutos
+
+
+def _check_rate_limit(ip: str) -> None:
+    now = time.time()
+    _LOGIN_ATTEMPTS[ip] = [t for t in _LOGIN_ATTEMPTS[ip] if now - t < _LOGIN_WINDOW]
+    if len(_LOGIN_ATTEMPTS[ip]) >= _LOGIN_MAX:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Muitas tentativas de login. Aguarde 15 minutos.",
+        )
 
 
 # ─────────────────────────────────────────────
@@ -160,11 +176,16 @@ def get_current_user(
 
 @router.post("/login", response_model=Token)
 def login(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
+    ip = request.client.host if request.client else "unknown"
+    _check_rate_limit(ip)
+
     user = db.query(User).filter(User.email == form_data.username).first()
     if not user or not verify_password(form_data.password, user.hashed_password):
+        _LOGIN_ATTEMPTS[ip].append(time.time())
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email ou senha incorretos",
@@ -172,6 +193,7 @@ def login(
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Usuário inativo")
 
+    _LOGIN_ATTEMPTS.pop(ip, None)
     token = create_access_token({"sub": str(user.id), "role": user.role})
 
     # Auditoria
