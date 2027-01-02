@@ -230,6 +230,20 @@ def _run_migrations():
                 END $$;
             """))
         db.commit()
+
+    # C1 (auditoria 02/01/2027): client_id de billing_adjustments era NOT NULL
+    # no banco mas o modelo Python já declara nullable=True. Ajuste nunca foi
+    # criado no sistema legado, impedindo qualquer ajuste manual.
+    try:
+        db.execute(text("""
+            ALTER TABLE billing_adjustments
+                ALTER COLUMN client_id DROP NOT NULL;
+        """))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"[migrations] billing_adjustments.client_id nullable: {e}")
+
     finally:
         db.close()
 

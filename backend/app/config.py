@@ -33,3 +33,15 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 settings = Settings()
+
+_DEFAULT_KEYS = {
+    "TROQUE-ESTA-CHAVE-EM-PRODUCAO",
+    "TROQUE-EM-PRODUCAO-USE-OPENSSL-RAND-HEX-32",
+}
+if not settings.DEBUG and settings.SECRET_KEY in _DEFAULT_KEYS:
+    raise RuntimeError(
+        "\n\n[SEGURANÇA] SECRET_KEY está com o valor padrão!\n"
+        "Gere uma chave segura e adicione ao .env do servidor:\n"
+        "  openssl rand -hex 32\n"
+        "Depois adicione: SECRET_KEY=<resultado>\n"
+    )
