@@ -5,11 +5,11 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 // withCredentials: envia o cookie HttpOnly em todas as requisições (A2)
 const api = axios.create({ baseURL: API_URL, withCredentials: true })
 
-// Redireciona para login se 401 (cookie expirado ou inválido)
+// Redireciona para login se 401 (cookie expirado ou inválido), exceto se já estiver na tela de login
 api.interceptors.response.use(
   (r) => r,
   (err) => {
-    if (err.response?.status === 401) {
+    if (err.response?.status === 401 && window.location.pathname !== '/login') {
       localStorage.removeItem('user')
       window.location.href = '/login'
     }
