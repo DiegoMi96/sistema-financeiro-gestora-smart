@@ -8,27 +8,23 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      authApi.me()
-        .then(r => { setUser(r.data); localStorage.setItem('user', JSON.stringify(r.data)) })
-        .catch(() => { localStorage.removeItem('token'); localStorage.removeItem('user'); setUser(null) })
-        .finally(() => setLoading(false))
-    } else {
-      setLoading(false)
-    }
+    // Cookie HttpOnly é enviado automaticamente; não precisamos mais do localStorage.
+    authApi.me()
+      .then(r => { setUser(r.data); localStorage.setItem('user', JSON.stringify(r.data)) })
+      .catch(() => { localStorage.removeItem('user'); setUser(null) })
+      .finally(() => setLoading(false))
   }, [])
 
   const login = async (email, password) => {
     const r = await authApi.login(email, password)
-    localStorage.setItem('token', r.data.access_token)
+    // Token não fica no localStorage — o backend seta o cookie HttpOnly (A2).
     localStorage.setItem('user', JSON.stringify(r.data.user))
     setUser(r.data.user)
     return r.data.user
   }
 
-  const logout = () => {
-    localStorage.removeItem('token')
+  const logout = async () => {
+    try { await authApi.logout() } catch (_) {}  // limpa o cookie no servidor
     localStorage.removeItem('user')
     setUser(null)
   }

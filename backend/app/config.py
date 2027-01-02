@@ -27,6 +27,10 @@ class Settings(BaseSettings):
 
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
+    CONTROLADORIA_URL: str = ""  # ex.: https://dashboard.gestorasmart.com.br
+
+    # Cookie (A2)
+    COOKIE_DOMAIN: str = ""  # vazio = domínio exato; produção: .gestorasmart.com.br
 
     class Config:
         env_file = ".env"

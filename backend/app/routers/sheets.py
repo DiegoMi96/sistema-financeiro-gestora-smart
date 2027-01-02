@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
-import json, logging
+import json, logging, os
 
 from app.database import get_db
 from app.models import SheetIndicator
@@ -39,8 +39,9 @@ def _set_setting(db: Session, key: str, value: str):
 
 
 def _get_sheets_config(db: Session):
-    spreadsheet_id    = _get_setting(db, "sheets_spreadsheet_id") or ""
-    service_account    = _get_setting(db, "sheets_service_account") or ""
+    spreadsheet_id = _get_setting(db, "sheets_spreadsheet_id") or ""
+    # A7: env var tem prioridade sobre o banco (credencial sensível fora do DB)
+    service_account = os.environ.get("GOOGLE_SHEETS_CREDENTIALS") or _get_setting(db, "sheets_service_account") or ""
     return spreadsheet_id, service_account
 
 

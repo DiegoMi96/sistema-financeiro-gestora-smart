@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -18,7 +18,9 @@ from app.core.permissions import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+# auto_error=False: retorna None (em vez de 401) quando Authorization header ausente,
+# permitindo que get_current_user tente o cookie antes de rejeitar.
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
 _LOGIN_ATTEMPTS: dict[str, list[float]] = defaultdict(list)
 _LOGIN_MAX = 5
@@ -147,14 +149,20 @@ def user_to_dict(user: User, db=None) -> dict:
 # ─────────────────────────────────────────────
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    token_header: Optional[str] = Depends(oauth2_scheme),
+    access_token: Optional[str] = Cookie(default=None),
     db: Session = Depends(get_db),
 ) -> User:
+    # Cookie tem prioridade (A2); header Bearer fica como fallback para compatibilidade.
+    token = access_token or token_header
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Token inválido ou expirado",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    if not token:
+        raise credentials_exception
+
     payload = decode_token(token)
     if not payload:
         raise credentials_exception
@@ -174,9 +182,24 @@ def get_current_user(
 # ROTAS
 # ─────────────────────────────────────────────
 
+def _set_auth_cookie(response: Response, token: str) -> None:
+    from app.config import settings
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="lax",
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        domain=settings.COOKIE_DOMAIN or None,
+        path="/",
+    )
+
+
 @router.post("/login", response_model=Token)
 def login(
     request: Request,
+    response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -195,12 +218,24 @@ def login(
 
     _LOGIN_ATTEMPTS.pop(ip, None)
     token = create_access_token({"sub": str(user.id), "role": user.role})
+    _set_auth_cookie(response, token)
 
     # Auditoria
     db.add(AuditLog(user_id=user.id, action="auth.login", entity="user", entity_id=user.id))
     db.commit()
 
     return {"access_token": token, "token_type": "bearer", "user": user_to_dict(user, db)}
+
+
+@router.post("/logout")
+def logout(response: Response):
+    from app.config import settings
+    response.delete_cookie(
+        key="access_token",
+        domain=settings.COOKIE_DOMAIN or None,
+        path="/",
+    )
+    return {"message": "Logout realizado"}
 
 
 @router.get("/me")

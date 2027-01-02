@@ -878,19 +878,19 @@ body.logged-out > .sidebar, body.logged-out > .main { display: none; }
 <div id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
 <!-- Auth gerenciada pelo sistema principal — login único via sistema.gestorasmart.com.br -->
 <script>
-(function(){
-  // Segurança: o acesso à Controladoria exige sessão do sistema principal.
-  // Sem token no localStorage, redireciona JÁ para o sistema (fecha o acesso
-  // anônimo) — antes de renderizar qualquer conteúdo do dashboard.
-  try {
-    if (!localStorage.getItem('token')) {
-      (window.top || window).location.replace('/');
-      return;
+// A2: cookie HttpOnly — injeta credentials em todas as requisições à /api/
+// para que o cookie seja enviado automaticamente pelo browser.
+(function() {
+  var _orig = window.fetch.bind(window);
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.indexOf('/api/') === 0) {
+      opts = Object.assign({ credentials: 'include' }, opts || {});
     }
-  } catch(e) {}
-  // Com token: esconde o loginScreen imediatamente (auth pelo sistema principal).
-  document.documentElement.classList.add('gsm-has-session');
+    return _orig(url, opts);
+  };
 })();
+// Esconde o loginScreen imediatamente; initUsers() verifica o cookie e redireciona se inválido.
+document.documentElement.classList.add('gsm-has-session');
 </script>
 
 <!-- ============ LOGIN SCREEN ============ -->
@@ -2693,13 +2693,11 @@ function _clearBF(email) {
   try { const d = JSON.parse(localStorage.getItem(BF_KEY)||'{}'); delete d[email]; localStorage.setItem(BF_KEY,JSON.stringify(d)); } catch(e) {}
 }
 
-// Autenticação real nas chamadas à API: usa o MESMO token de sessão do sistema
-// principal (localStorage 'token', definido pelo login em sistema.gestorasmart.com.br).
-// Substituiu a antiga chave fixa 'GestoraSmart2026', que ficava embutida neste
-// arquivo público e dava acesso aos dados a qualquer pessoa (corrigido 24/10/2026).
+// A2: autenticação via cookie HttpOnly — o monkey-patch (script de auth acima)
+// já injeta credentials: 'include' em todos os fetches para /api/. Não é mais
+// necessário ler o token do localStorage nem injetar Authorization header.
 function _authHeaders(extra) {
-  const token = (function () { try { return localStorage.getItem('token') || ''; } catch (e) { return ''; } })();
-  return Object.assign({ 'Authorization': 'Bearer ' + token }, extra || {});
+  return Object.assign({}, extra || {});
 }
 
 function loadUsers() {
@@ -3066,10 +3064,9 @@ const ebitdaIsReal = new Array(12).fill(false);
   // Exibe tela de login e remove classe CSS de sessão
   function showLogin() {
     try { if (window._gsmLoginFallback) { clearTimeout(window._gsmLoginFallback); window._gsmLoginFallback = null; } } catch(e) {}
-    // Login único: havendo sessão do sistema principal (JWT em localStorage['token']),
-    // o initUsers() assume a autenticação via /api/auth/me — não exibimos o login
-    // próprio deste dashboard (evita o "flash" de login ao entrar pelo sistema).
-    try { if (localStorage.getItem('token')) return; } catch(e) {}
+    // A2: autenticação via cookie — initUsers() verifica o cookie e redireciona se inválido.
+    // Não é mais necessário verificar localStorage aqui; aguardamos initUsers().
+    return;
     document.documentElement.classList.remove('gsm-has-session');
     if (loginScreen) loginScreen.style.display = 'flex';
   }
@@ -6920,31 +6917,29 @@ if (confirmNovoUser) confirmNovoUser.addEventListener('click', async () => {
     catch(e) { try { window.location.replace('/'); } catch(_) {} }
   }
   try {
-    const jwt = localStorage.getItem('token');
-    if (jwt) {
-      const r = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + jwt } });
-      if (r.ok) {
-        const me = await r.json();
-        const perms = me.permissions || {};
-        // Segurança: exige a permissão de Controladoria (mesma regra da rota
-        // /controladoria/dash no app principal). Sem ela, nega o acesso.
-        if (!perms.can_view_controladoria) { _negarAcessoControladoria(); return; }
-        const allowedTabs = Object.entries(PERM_TO_TAB)
-          .filter(([perm]) => perms[perm] !== false)
-          .map(([, tab]) => tab);
-        const hasAllTabs = allowedTabs.length === Object.keys(PERM_TO_TAB).length;
-        const perfil = hasAllTabs ? 'Adm' : 'Leitura';
-        const pages  = hasAllTabs ? [] : allowedTabs;
-        const autoUser = { nome: me.name, email: me.email, hash: '', salt: '', perfil, pages, ultimo: '—' };
-        saveUsers([autoUser]);
-        gsmUsers = [autoUser];
-        _completeLogin(autoUser, [autoUser]);
-        return;
-      }
+    // A2: cookie HttpOnly — monkey-patch (script de auth) adiciona credentials: 'include'.
+    // Não é mais necessário ler o token do localStorage.
+    const r = await fetch('/api/auth/me');
+    if (r.ok) {
+      const me = await r.json();
+      const perms = me.permissions || {};
+      // Segurança: exige a permissão de Controladoria (mesma regra da rota
+      // /controladoria/dash no app principal). Sem ela, nega o acesso.
+      if (!perms.can_view_controladoria) { _negarAcessoControladoria(); return; }
+      const allowedTabs = Object.entries(PERM_TO_TAB)
+        .filter(([perm]) => perms[perm] !== false)
+        .map(([, tab]) => tab);
+      const hasAllTabs = allowedTabs.length === Object.keys(PERM_TO_TAB).length;
+      const perfil = hasAllTabs ? 'Adm' : 'Leitura';
+      const pages  = hasAllTabs ? [] : allowedTabs;
+      const autoUser = { nome: me.name, email: me.email, hash: '', salt: '', perfil, pages, ultimo: '—' };
+      saveUsers([autoUser]);
+      gsmUsers = [autoUser];
+      _completeLogin(autoUser, [autoUser]);
+      return;
     }
   } catch(e) {}
-  // Sem sessão válida do sistema principal → NÃO libera acesso (fecha o furo de
-  // acesso anônimo/total). Redireciona para o sistema, que exige login + permissão.
+  // Sem sessão válida (cookie inválido ou ausente) → redireciona para o sistema.
   _negarAcessoControladoria();
 })();
 renderAcessos();
@@ -7796,9 +7791,8 @@ window.addEventListener('pageshow', (e) => {
   } else {
     // Sessão pode ter expirado enquanto a página estava no bfcache — re-avalia
     const raw = (() => { try { return localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY); } catch(e) { return null; } })();
-    // Login único: não exibe o login próprio se há sessão do sistema principal (JWT)
-    let _hasMainToken = false; try { _hasMainToken = !!localStorage.getItem('token'); } catch(e) {}
-    if (!raw && !_hasMainToken && loginScreen) loginScreen.style.display = 'flex';
+    // A2: cookie — gsm-has-session já oculta o login; initUsers() verificou o cookie.
+    if (!raw && loginScreen) loginScreen.style.display = 'flex';
   }
 });
 function getOpMes(mesIdx) {
@@ -8360,9 +8354,8 @@ function toggleSheetId() {
   if (i) i.type = (i.type === 'password') ? 'text' : 'password';
 }
 async function loadSheetsConfig() {
-  const tok = localStorage.getItem('token'); if (!tok) return;
   try {
-    const r = await fetch('/api/sheets/config', { headers: { Authorization: 'Bearer ' + tok } });
+    const r = await fetch('/api/sheets/config');
     if (!r.ok) return;
     const d = await r.json();
     const inp = document.getElementById('sheetIdInput');
@@ -8372,7 +8365,6 @@ async function loadSheetsConfig() {
   } catch (e) {}
 }
 async function saveSheetsConfig() {
-  const tok = localStorage.getItem('token');
   const inp = document.getElementById('sheetIdInput');
   const st  = document.getElementById('sheetCfgStatus');
   const id  = (inp && inp.value || '').trim();
@@ -8382,7 +8374,7 @@ async function saveSheetsConfig() {
   try {
     const r = await fetch('/api/sheets/config', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ spreadsheet_id: id }),
     });
     if (r.ok) {
@@ -8396,12 +8388,11 @@ async function saveSheetsConfig() {
   } catch (e) { setSt('Erro de conexão', 'var(--negative)'); }
 }
 async function testSheetsConnection() {
-  const tok = localStorage.getItem('token');
   const st  = document.getElementById('sheetCfgStatus');
   const setSt = (msg, col) => { if (st) { st.textContent = msg; st.style.color = col; } };
   setSt('Testando...', 'var(--muted)');
   try {
-    const r = await fetch('/api/sheets/test-connection', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
+    const r = await fetch('/api/sheets/test-connection', { method: 'POST' });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.ok) setSt('Conectado: "' + d.title + '" · ' + ((d.sheets || []).length) + ' abas ✓', 'var(--positive)');
     else setSt(d.detail || 'Falha na conexão', 'var(--negative)');

@@ -2,21 +2,14 @@ import axios from 'axios'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
-const api = axios.create({ baseURL: API_URL })
+// withCredentials: envia o cookie HttpOnly em todas as requisições (A2)
+const api = axios.create({ baseURL: API_URL, withCredentials: true })
 
-// Injeta token em toda requisição
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
-
-// Redireciona para login se 401
+// Redireciona para login se 401 (cookie expirado ou inválido)
 api.interceptors.response.use(
   (r) => r,
   (err) => {
     if (err.response?.status === 401) {
-      localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'
     }
@@ -27,6 +20,7 @@ api.interceptors.response.use(
 // ── Auth ─────────────────────────────────────────────────────
 export const authApi = {
   login:  (email, password) => api.post('/auth/login', new URLSearchParams({ username: email, password })),
+  logout: ()                => api.post('/auth/logout'),
   me:     ()                => api.get('/auth/me'),
   users:  ()                => api.get('/auth/users'),
   createUser: (data)        => api.post('/auth/users', data),
